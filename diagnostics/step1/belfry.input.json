@@ -1,0 +1,464 @@
+{
+  "id": "belfry",
+  "mission": {
+    "id": "belfry",
+    "op": "静默回收",
+    "codename": "SILENT RECOVERY",
+    "scene": "img/scene_atrium_px.jpg",
+    "type": "rescue",
+    "typeLabel": "异常收容 · 救援",
+    "difficulty": 2,
+    "location": "异常管理部 · 07 号收容中庭",
+    "clock": "02:40",
+    "night": true,
+    "budget": 9,
+    "areaMode": true,
+    "objective": {
+      "title": "回收被困技师",
+      "text": "救出被困在收容架后的技师安娜，并清除中庭内全部空壳。",
+      "targetName": "安娜·维尔德"
+    },
+    "intel": {
+      "confidence": "较高",
+      "notes": [
+        "【难度 · 标准】常规收容流程。敌人数量、反应与现场压力处于基线。",
+        "【undefined】undefined",
+        "【现场布防】本次行动生成 3 个信号、6 处临时掩体；障碍与敌方站位每次行动不同。",
+        "中庭内有一名被困技师；至少一名甲壳看护贴身看守。",
+        "临时掩体与敌方站位每次行动不同，进入前只能确认大致分布。",
+        "主气闸为钢制，西侧检修门可静音开启，观察窗可攀爬但暴露。",
+        "潜伏型信号可能藏在移动掩体后，前两回合难以锁定。",
+        "当前区域警戒等级：0。异常装备的代价会实时改变这个数字。"
+      ],
+      "armedMin": 3,
+      "armedMax": 3
+    },
+    "briefing": [
+      "02:40。07 号收容中庭失去联络。一名技师被困，至少一名甲壳看护贴身看守。",
+      "中庭被临时隔断与移动掩体切成多个火力区，每次行动的布防都不同。",
+      "行动要求：技师生还，清除全部空壳，回收现场异常样本。"
+    ],
+    "narrative": {
+      "approach": "02:40。BR-04 进入 07 号收容中庭。顶部桁架灯只亮一半，临时掩体在积水上映出长影。",
+      "room": "中庭中央的收容环仍在低鸣。技师蜷在收容架后，一名甲壳看护贴着她。更深处有东西在移动。",
+      "success": "技师生还。中庭内空壳信号清零，样本已封存，收容环逐渐停转。",
+      "fail": "技师未能生还，或中庭内仍有活动信号。"
+    },
+    "hostageInfo": {
+      "label": "被困技师",
+      "name": "安娜·维尔德"
+    },
+    "spawnCount": [
+      3,
+      3
+    ],
+    "features": [
+      {
+        "label": "甲壳看护",
+        "short": "甲壳看护",
+        "weapon": "rifle",
+        "traits": [
+          "armor"
+        ],
+        "alert": 2
+      }
+    ],
+    "pool": [
+      {
+        "label": "甲壳护卫",
+        "short": "甲壳护卫",
+        "weapon": "rifle",
+        "traits": [
+          "armor"
+        ],
+        "weight": 2,
+        "alert": 1
+      },
+      {
+        "label": "潜伏空壳",
+        "short": "潜伏空壳",
+        "weapon": "smg",
+        "traits": [
+          "lurker"
+        ],
+        "weight": 1.4,
+        "alert": 2
+      },
+      {
+        "label": "自爆空壳",
+        "short": "自爆空壳",
+        "weapon": "pistol",
+        "traits": [
+          "volatile"
+        ],
+        "weight": 1,
+        "alert": 1
+      },
+      {
+        "label": "中庭空壳",
+        "short": "中庭空壳",
+        "weapon": "smg",
+        "weight": 3,
+        "alert": 1
+      },
+      {
+        "label": "步枪空壳",
+        "short": "步枪空壳",
+        "weapon": "rifle",
+        "weight": 2,
+        "alert": 1
+      }
+    ],
+    "nodeId": "DIAG-belfry",
+    "nodeType": "battle",
+    "nodeTier": 1,
+    "layout": {
+      "room": {
+        "x": 8,
+        "y": 8,
+        "w": 84,
+        "h": 46
+      },
+      "walls": [
+        {
+          "x": 44,
+          "y": 8,
+          "w": 2,
+          "h": 14,
+          "kind": "partition"
+        },
+        {
+          "x": 44,
+          "y": 36,
+          "w": 2,
+          "h": 18,
+          "kind": "partition"
+        },
+        {
+          "x": 60,
+          "y": 26,
+          "w": 14,
+          "h": 2,
+          "kind": "partition"
+        }
+      ],
+      "covers": [
+        {
+          "x": 56.5,
+          "y": 15,
+          "w": 11,
+          "h": 8,
+          "kind": "tank"
+        },
+        {
+          "x": 28.5,
+          "y": 40,
+          "w": 7,
+          "h": 8,
+          "kind": "container"
+        },
+        {
+          "x": 82.5,
+          "y": 35.5,
+          "w": 7,
+          "h": 7,
+          "kind": "crate"
+        },
+        {
+          "x": 15,
+          "y": 11,
+          "w": 10,
+          "h": 6,
+          "kind": "crate"
+        },
+        {
+          "x": 63,
+          "y": 36,
+          "w": 10,
+          "h": 6,
+          "kind": "tank"
+        },
+        {
+          "x": 52.5,
+          "y": 35.5,
+          "w": 7,
+          "h": 7,
+          "kind": "crate"
+        }
+      ],
+      "labels": [
+        {
+          "x": 50,
+          "y": 5.4,
+          "text": "07 号收容中庭",
+          "cls": "area"
+        },
+        {
+          "x": 66,
+          "y": 24.2,
+          "text": "内环",
+          "cls": "area-small"
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "main",
+        "code": "A",
+        "label": "南侧主气闸",
+        "type": "door",
+        "door": "steel",
+        "x": 50,
+        "y": 54,
+        "arrow": "up",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "desc": "南侧钢制主气闸，唯一的开启方式是定向爆破。巨响会传遍整个中庭。",
+        "tags": [
+          "钢制",
+          "仅爆破",
+          "主通道"
+        ]
+      },
+      {
+        "id": "side",
+        "code": "B",
+        "label": "西侧检修门",
+        "type": "door",
+        "door": "wood",
+        "x": 8,
+        "y": 42,
+        "arrow": "right",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "desc": "西侧木制检修门，可直接进入中庭下层。门轴老旧，可以静音开启。",
+        "tags": [
+          "木门",
+          "静音",
+          "下层"
+        ]
+      },
+      {
+        "id": "breach",
+        "code": "C",
+        "label": "西侧薄墙",
+        "type": "wall",
+        "door": "drywall",
+        "x": 8,
+        "y": 18,
+        "arrow": "right",
+        "zones": [
+          "far",
+          "mid"
+        ],
+        "desc": "西侧夹层的轻质砖墙，只有定向爆破能开洞。破口正对中庭内环。",
+        "tags": [
+          "仅爆破",
+          "直达内环",
+          "极响"
+        ]
+      },
+      {
+        "id": "window",
+        "code": "D",
+        "label": "东侧观察窗",
+        "type": "window",
+        "door": null,
+        "x": 92,
+        "y": 16,
+        "arrow": "left",
+        "zones": [
+          "far",
+          "mid"
+        ],
+        "exposed": true,
+        "desc": "东侧高处的观察窗，需要攀爬进入。可直接控制内环，但在窗口停留时非常暴露。",
+        "tags": [
+          "攀爬",
+          "高视角",
+          "暴露"
+        ]
+      }
+    ],
+    "overwatch": {
+      "available": true,
+      "label": "中庭桁架",
+      "x": 98,
+      "y": 8,
+      "note": "观察手占据中庭顶部桁架，可射击暴露在高台或观察窗附近的收容体。"
+    },
+    "hostage": {
+      "label": "被困技师",
+      "name": "安娜·维尔德",
+      "x": 34,
+      "y": 20,
+      "depth": "far"
+    },
+    "enemies": [
+      {
+        "id": "E1",
+        "label": "甲壳看护",
+        "short": "甲壳看护",
+        "depth": "far",
+        "x": 41,
+        "y": 21,
+        "cover": 0.06,
+        "weapon": "rifle",
+        "alert": 2,
+        "behavior": "guard",
+        "exposed": false,
+        "traits": [
+          "armor"
+        ]
+      },
+      {
+        "id": "E2",
+        "label": "中庭空壳",
+        "short": "中庭空壳",
+        "depth": "mid",
+        "x": 81,
+        "y": 33,
+        "cover": 0.16,
+        "weapon": "smg",
+        "alert": 1,
+        "behavior": "standard",
+        "exposed": false,
+        "traits": []
+      },
+      {
+        "id": "E3",
+        "label": "中庭空壳",
+        "short": "中庭空壳",
+        "depth": "near",
+        "x": 81,
+        "y": 49,
+        "cover": 0.1,
+        "weapon": "smg",
+        "alert": 1,
+        "behavior": "standard",
+        "exposed": true,
+        "traits": []
+      }
+    ]
+  },
+  "plan": {
+    "primaryEntry": "main",
+    "secondaryEntry": "breach",
+    "formation": "wedge",
+    "sniper": false,
+    "suppression": true,
+    "throwable": {
+      "type": "flash",
+      "count": 1,
+      "depth": "far",
+      "timing": "pre"
+    },
+    "timing": "sync",
+    "posture": "assault",
+    "priority": "threat",
+    "sweepOrder": "none",
+    "retreatHp": 0,
+    "retreatLoss": 0,
+    "reloadAt": 0.35,
+    "gearWhen": "auto"
+  },
+  "loadout": {
+    "breachTool": "explosive",
+    "gear": {
+      "nvg": true,
+      "breachShield": true,
+      "heavyArmor": true,
+      "redDot": true
+    },
+    "throwables": {
+      "flash": 1,
+      "smoke": 0,
+      "frag": 0
+    }
+  },
+  "roster": [
+    {
+      "id": "A1",
+      "callsign": "DIAG-1",
+      "role": "尖兵",
+      "weapon": "步枪",
+      "acc": 0.6,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A2",
+      "callsign": "DIAG-2",
+      "role": "破门手",
+      "weapon": "冲锋枪",
+      "acc": 0.55,
+      "exposure": 1.06,
+      "hpMax": 100
+    },
+    {
+      "id": "A3",
+      "callsign": "DIAG-3",
+      "role": "突击手",
+      "weapon": "步枪",
+      "acc": 0.58,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A4",
+      "callsign": "DIAG-4",
+      "role": "机枪手",
+      "weapon": "机枪",
+      "acc": 0.5,
+      "exposure": 1.15,
+      "hpMax": 100
+    }
+  ],
+  "seed": "combat-baseline-belfry",
+  "opts": {
+    "realtime": true,
+    "hold": true,
+    "difficulty": {
+      "id": "standard",
+      "name": "标准",
+      "tag": "STANDARD",
+      "desc": "常规收容流程。敌人数量、反应与现场压力处于基线。",
+      "detail": "适合首次行动或想稳定推进角色池。",
+      "enemyBonus": 0,
+      "alertBonus": 0,
+      "coverBonus": 0,
+      "enemyAcc": 0,
+      "dmgBonus": 0,
+      "woundMul": 1,
+      "darkChance": 0.35,
+      "reinforce": 0.66,
+      "reinforceRound": 5,
+      "genEnemyBonus": 1,
+      "accMul": 1.13,
+      "dmgMul": 1.13,
+      "cdMul": 0.89,
+      "timeMul": 1,
+      "crowdMul": 0.29,
+      "hpMul": 1.14,
+      "ai": {
+        "report": 1.35,
+        "feintP": 0.28,
+        "flankGate": 0.14,
+        "alertMul": 1.4,
+        "peekDown": 1.1,
+        "pincer": false
+      },
+      "xp": 1,
+      "recovery": 0.5,
+      "supply": 1,
+      "backlash": 1
+    },
+    "specials": {}
+  },
+  "dt": 0.1,
+  "maxSteps": 3600
+}

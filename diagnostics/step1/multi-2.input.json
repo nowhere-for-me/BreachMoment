@@ -1,0 +1,1213 @@
+{
+  "id": "multi-2",
+  "mission": {
+    "id": "gen-diag-multi-2",
+    "gen": true,
+    "op": "行动静默拆解",
+    "codename": "SILENT-HUNT 59",
+    "scene": "img/scene_atrium_px.jpg",
+    "type": "capture",
+    "typeLabel": "异常收容 · 核心处置",
+    "difficulty": 2,
+    "location": "异常管理部 · 多层设施（08 号档案办公区）",
+    "clock": "10:50",
+    "night": false,
+    "budget": 11,
+    "areaMode": true,
+    "objective": {
+      "title": "控制目标载体",
+      "text": "控制位于 F2 层的异常研究员 · 韦恩，清除其余收容体，阻止其从任何出口脱离。",
+      "targetName": "异常研究员 · 韦恩",
+      "kind": "capture",
+      "floor": 1
+    },
+    "intel": {
+      "confidence": "较高",
+      "armedMin": 4,
+      "armedMax": 5,
+      "notes": [
+        "楼层剖面：共 2 层（档案办公区 / 实验翼廊），每层 126×69 单位。",
+        "突入点仅在 1 层（4 处）；层间靠楼梯井连通，穿越约需 3 秒。",
+        "侦察显示 F2 存在照明失效区（暗区）：视距受限、命中下降。",
+        "侦察捕捉到大型信号：最后一层疑似存在收容体级目标（BOSS）。",
+        "临时掩体与敌方布防每次行动不同，进入前只能确认大致分布。"
+      ]
+    },
+    "briefing": [
+      "侦察确认目标位于 F2 层，设施共 2 层，靠楼梯井连通。",
+      "突入点在 1 层；目标完成后从任一入口统一撤离。",
+      "控制位于 F2 层的异常研究员 · 韦恩，清除其余收容体，阻止其从任何出口脱离。",
+      "注意：最后一层存在大型收容体信号，交火烈度将显著上升。"
+    ],
+    "narrative": {
+      "approach": "小队抵达设施外围。侦察链路已建立，布防确认以现场为准。",
+      "room": "多层设施内部比简报描述的更乱。楼梯井方向的回声表明威胁分布在多个楼层。",
+      "success": "目标完成。设施内威胁清除，小队从就近入口撤离。",
+      "fail": "行动失败，目标未能完成。"
+    },
+    "blastRisk": true,
+    "spawnCount": [
+      5,
+      5
+    ],
+    "features": [],
+    "pool": [
+      {
+        "label": "游荡空壳",
+        "short": "空壳",
+        "weapon": "smg",
+        "weight": 3,
+        "hp": 2,
+        "traits": []
+      },
+      {
+        "label": "步枪空壳",
+        "short": "空壳",
+        "weapon": "rifle",
+        "weight": 2,
+        "hp": 2,
+        "traits": []
+      },
+      {
+        "label": "甲壳护卫",
+        "short": "甲壳",
+        "weapon": "rifle",
+        "weight": 1.2,
+        "hp": 3,
+        "traits": [
+          "armor"
+        ]
+      },
+      {
+        "label": "潜伏空壳",
+        "short": "潜伏",
+        "weapon": "smg",
+        "weight": 1.2,
+        "hp": 2,
+        "traits": [
+          "lurker"
+        ]
+      },
+      {
+        "label": "自爆空壳",
+        "short": "自爆",
+        "weapon": "pistol",
+        "weight": 1,
+        "hp": 2,
+        "traits": [
+          "volatile"
+        ]
+      },
+      {
+        "label": "突进体",
+        "short": "突进",
+        "weapon": "shotgun",
+        "weight": 0.8,
+        "hp": 3,
+        "traits": []
+      }
+    ],
+    "floors": [
+      {
+        "index": 0,
+        "name": "F1 · 档案办公区",
+        "theme": "archive",
+        "layout": {
+          "room": {
+            "x": 8,
+            "y": 8,
+            "w": 126,
+            "h": 69
+          },
+          "walls": [
+            {
+              "x": 8,
+              "y": 34,
+              "w": 15,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 36,
+              "y": 34,
+              "w": 98,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 50,
+              "y": 8,
+              "w": 3,
+              "h": 7,
+              "kind": "partition"
+            },
+            {
+              "x": 50,
+              "y": 24,
+              "w": 3,
+              "h": 10,
+              "kind": "partition"
+            },
+            {
+              "x": 92,
+              "y": 8,
+              "w": 3,
+              "h": 2,
+              "kind": "partition"
+            },
+            {
+              "x": 92,
+              "y": 19,
+              "w": 3,
+              "h": 15,
+              "kind": "partition"
+            }
+          ],
+          "covers": [
+            {
+              "x": 57.01880112334217,
+              "y": 60.71105582499463,
+              "w": 6,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 81.25110532468462,
+              "y": 68.88183194033873,
+              "w": 6,
+              "h": 5,
+              "kind": "crate"
+            },
+            {
+              "x": 17.36753487736524,
+              "y": 46.160961244318926,
+              "w": 10,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 85.81088793391241,
+              "y": 52.11052167243521,
+              "w": 10,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 114.47474389034542,
+              "y": 61.121632608064594,
+              "w": 7,
+              "h": 3,
+              "kind": "crate"
+            },
+            {
+              "x": 21.758626912704166,
+              "y": 24.681808415345962,
+              "w": 12,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 71.65415399480642,
+              "y": 64.44306837085873,
+              "w": 4,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 93.18006574073154,
+              "y": 44.94995967109037,
+              "w": 7,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 70.28474103980763,
+              "y": 23.2515268816635,
+              "w": 7,
+              "h": 2,
+              "kind": "console"
+            },
+            {
+              "x": 17.843702833326635,
+              "y": 69.58153319041065,
+              "w": 6,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 120.98897110576493,
+              "y": 24.380217220249655,
+              "w": 10,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 109.31298955476775,
+              "y": 10.027355680733777,
+              "w": 4,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 41.35202695374155,
+              "y": 61.777485739405925,
+              "w": 9,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 40.39508126830127,
+              "y": 43.806177378657274,
+              "w": 7,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 38.869880481839544,
+              "y": 20.185998306093914,
+              "w": 5,
+              "h": 5,
+              "kind": "crate"
+            },
+            {
+              "x": 69.5903556467629,
+              "y": 48.66797593205158,
+              "w": 11,
+              "h": 2,
+              "kind": "shelf"
+            },
+            {
+              "x": 99.09894386116518,
+              "y": 69.31623162616212,
+              "w": 11,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 103.82568096048325,
+              "y": 20.90100416083986,
+              "w": 7,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 49.97889042377982,
+              "y": 51.907681288741664,
+              "w": 7,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 70.87023596995412,
+              "y": 14.333999687688006,
+              "w": 6,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 19.25729419964572,
+              "y": 58.980590374440716,
+              "w": 10,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 64.15035990593223,
+              "y": 41.13508094478043,
+              "w": 11,
+              "h": 2,
+              "kind": "shelf"
+            },
+            {
+              "x": 38.9396347502815,
+              "y": 11.770862634489028,
+              "w": 7,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 97.68448869220697,
+              "y": 10.406095723338545,
+              "w": 6,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 10.15262834090719,
+              "y": 12.603807458201235,
+              "w": 9,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 107.1555062313437,
+              "y": 41.22687693961537,
+              "w": 5,
+              "h": 4,
+              "kind": "crate"
+            }
+          ],
+          "labels": [
+            {
+              "x": 71,
+              "y": 5.4,
+              "text": "F1 · 档案办公区",
+              "cls": "area"
+            }
+          ]
+        },
+        "entries": [
+          {
+            "id": "e0",
+            "code": "A",
+            "label": "西侧木制通道门",
+            "type": "door",
+            "door": "wood",
+            "x": 8,
+            "y": 25,
+            "arrow": "right",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "木门"
+            ]
+          },
+          {
+            "id": "e1",
+            "code": "B",
+            "label": "南侧轻质隔墙",
+            "type": "wall",
+            "door": "drywall",
+            "x": 121,
+            "y": 77,
+            "arrow": "up",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "仅爆破"
+            ]
+          },
+          {
+            "id": "e2",
+            "code": "C",
+            "label": "西侧钢制气闸",
+            "type": "door",
+            "door": "steel",
+            "x": 8,
+            "y": 49,
+            "arrow": "right",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "钢制"
+            ]
+          },
+          {
+            "id": "e3",
+            "code": "D",
+            "label": "南侧钢制气闸",
+            "type": "door",
+            "door": "steel",
+            "x": 37,
+            "y": 77,
+            "arrow": "up",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "钢制"
+            ]
+          }
+        ],
+        "stairs": [
+          {
+            "id": "ST0F0",
+            "linkId": "shaft0",
+            "x": 118,
+            "y": 45,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              1
+            ],
+            "label": "楼梯井 1"
+          }
+        ],
+        "darkZones": []
+      },
+      {
+        "index": 1,
+        "name": "F2 · 实验翼廊",
+        "theme": "lab",
+        "layout": {
+          "room": {
+            "x": 8,
+            "y": 8,
+            "w": 126,
+            "h": 69
+          },
+          "walls": [
+            {
+              "x": 8,
+              "y": 30,
+              "w": 92,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 113,
+              "y": 30,
+              "w": 21,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 8,
+              "y": 55,
+              "w": 81,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 102,
+              "y": 55,
+              "w": 32,
+              "h": 3,
+              "kind": "partition"
+            }
+          ],
+          "covers": [
+            {
+              "x": 46.58147917253491,
+              "y": 10.875795600134884,
+              "w": 5,
+              "h": 5,
+              "kind": "crate"
+            },
+            {
+              "x": 10.244384439650803,
+              "y": 44.56008549097771,
+              "w": 7,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 30.34462507766495,
+              "y": 64.50373261125412,
+              "w": 5,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 103.86538237009292,
+              "y": 68.15562047828703,
+              "w": 7,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 25.87215743139442,
+              "y": 12.138079268949708,
+              "w": 10,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 41.73717855660084,
+              "y": 60.505223442561665,
+              "w": 8,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 83.28482796641845,
+              "y": 19.516448547105874,
+              "w": 9,
+              "h": 3,
+              "kind": "shelf"
+            },
+            {
+              "x": 60.68182911446143,
+              "y": 65.73333333642705,
+              "w": 5,
+              "h": 2,
+              "kind": "console"
+            },
+            {
+              "x": 81.73204060458765,
+              "y": 38.13475908054808,
+              "w": 6,
+              "h": 5,
+              "kind": "crate"
+            },
+            {
+              "x": 75.14722082442017,
+              "y": 60.733369276187766,
+              "w": 7,
+              "h": 5,
+              "kind": "machine"
+            },
+            {
+              "x": 39.555214828369884,
+              "y": 37.95005697854352,
+              "w": 6,
+              "h": 2,
+              "kind": "console"
+            },
+            {
+              "x": 100.78061192500192,
+              "y": 13.699695188818652,
+              "w": 5,
+              "h": 5,
+              "kind": "machine"
+            },
+            {
+              "x": 123.0978489231831,
+              "y": 66.17262884776096,
+              "w": 7,
+              "h": 3,
+              "kind": "console"
+            },
+            {
+              "x": 62.50636944374109,
+              "y": 23.609711248247955,
+              "w": 11,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 91.90490031036163,
+              "y": 60.40911480259013,
+              "w": 5,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 63.128511050460865,
+              "y": 13.20387567980059,
+              "w": 7,
+              "h": 5,
+              "kind": "machine"
+            }
+          ],
+          "labels": [
+            {
+              "x": 71,
+              "y": 5.4,
+              "text": "F2 · 实验翼廊",
+              "cls": "area"
+            }
+          ]
+        },
+        "entries": [],
+        "stairs": [
+          {
+            "id": "ST0F1",
+            "linkId": "shaft0",
+            "x": 118,
+            "y": 45,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              0
+            ],
+            "label": "楼梯井 1"
+          }
+        ],
+        "darkZones": [
+          {
+            "x": 84,
+            "y": 41,
+            "w": 24,
+            "h": 13
+          }
+        ]
+      }
+    ],
+    "enemies": [
+      {
+        "id": "E1",
+        "label": "步枪空壳",
+        "short": "空壳",
+        "floor": 0,
+        "depth": "far",
+        "x": 97,
+        "y": 25,
+        "cover": 0,
+        "weapon": "rifle",
+        "hp": 2,
+        "alert": 1,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [],
+        "exposed": false
+      },
+      {
+        "id": "E2",
+        "label": "潜伏空壳",
+        "short": "潜伏",
+        "floor": 1,
+        "depth": "near",
+        "x": 121,
+        "y": 61,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "lurker",
+        "traits": [
+          "lurker",
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "E3",
+        "label": "甲壳护卫",
+        "short": "甲壳",
+        "floor": 1,
+        "depth": "near",
+        "x": 29,
+        "y": 69,
+        "cover": 0.07,
+        "weapon": "rifle",
+        "hp": 3,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [
+          "armor",
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "E4",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 1,
+        "depth": "mid",
+        "x": 125,
+        "y": 37,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "BOSS",
+        "label": "渗漏聚合体",
+        "short": "收容体",
+        "floor": 1,
+        "depth": "far",
+        "x": 110.1,
+        "y": 29.9,
+        "cover": 0.1,
+        "weapon": "rifle",
+        "hp": 6,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "traits": [
+          "armor",
+          "fanatic"
+        ],
+        "isBoss": true,
+        "exposed": false
+      }
+    ],
+    "escape": {
+      "mode": "unified",
+      "label": "任一出口",
+      "entryId": null,
+      "timer": 3,
+      "carrier": "HVT"
+    },
+    "boss": {
+      "floor": 1,
+      "label": "渗漏聚合体"
+    },
+    "layout": {
+      "room": {
+        "x": 8,
+        "y": 8,
+        "w": 126,
+        "h": 69
+      },
+      "walls": [
+        {
+          "x": 8,
+          "y": 34,
+          "w": 15,
+          "h": 3,
+          "kind": "partition"
+        },
+        {
+          "x": 36,
+          "y": 34,
+          "w": 98,
+          "h": 3,
+          "kind": "partition"
+        },
+        {
+          "x": 50,
+          "y": 8,
+          "w": 3,
+          "h": 7,
+          "kind": "partition"
+        },
+        {
+          "x": 50,
+          "y": 24,
+          "w": 3,
+          "h": 10,
+          "kind": "partition"
+        },
+        {
+          "x": 92,
+          "y": 8,
+          "w": 3,
+          "h": 2,
+          "kind": "partition"
+        },
+        {
+          "x": 92,
+          "y": 19,
+          "w": 3,
+          "h": 15,
+          "kind": "partition"
+        }
+      ],
+      "covers": [
+        {
+          "x": 57.01880112334217,
+          "y": 60.71105582499463,
+          "w": 6,
+          "h": 3,
+          "kind": "console"
+        },
+        {
+          "x": 81.25110532468462,
+          "y": 68.88183194033873,
+          "w": 6,
+          "h": 5,
+          "kind": "crate"
+        },
+        {
+          "x": 17.36753487736524,
+          "y": 46.160961244318926,
+          "w": 10,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 85.81088793391241,
+          "y": 52.11052167243521,
+          "w": 10,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 114.47474389034542,
+          "y": 61.121632608064594,
+          "w": 7,
+          "h": 3,
+          "kind": "crate"
+        },
+        {
+          "x": 21.758626912704166,
+          "y": 24.681808415345962,
+          "w": 12,
+          "h": 3,
+          "kind": "shelf"
+        },
+        {
+          "x": 71.65415399480642,
+          "y": 64.44306837085873,
+          "w": 4,
+          "h": 4,
+          "kind": "crate"
+        },
+        {
+          "x": 93.18006574073154,
+          "y": 44.94995967109037,
+          "w": 7,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 70.28474103980763,
+          "y": 23.2515268816635,
+          "w": 7,
+          "h": 2,
+          "kind": "console"
+        },
+        {
+          "x": 17.843702833326635,
+          "y": 69.58153319041065,
+          "w": 6,
+          "h": 4,
+          "kind": "crate"
+        },
+        {
+          "x": 120.98897110576493,
+          "y": 24.380217220249655,
+          "w": 10,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 109.31298955476775,
+          "y": 10.027355680733777,
+          "w": 4,
+          "h": 4,
+          "kind": "crate"
+        },
+        {
+          "x": 41.35202695374155,
+          "y": 61.777485739405925,
+          "w": 9,
+          "h": 3,
+          "kind": "shelf"
+        },
+        {
+          "x": 40.39508126830127,
+          "y": 43.806177378657274,
+          "w": 7,
+          "h": 3,
+          "kind": "console"
+        },
+        {
+          "x": 38.869880481839544,
+          "y": 20.185998306093914,
+          "w": 5,
+          "h": 5,
+          "kind": "crate"
+        },
+        {
+          "x": 69.5903556467629,
+          "y": 48.66797593205158,
+          "w": 11,
+          "h": 2,
+          "kind": "shelf"
+        },
+        {
+          "x": 99.09894386116518,
+          "y": 69.31623162616212,
+          "w": 11,
+          "h": 3,
+          "kind": "shelf"
+        },
+        {
+          "x": 103.82568096048325,
+          "y": 20.90100416083986,
+          "w": 7,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 49.97889042377982,
+          "y": 51.907681288741664,
+          "w": 7,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 70.87023596995412,
+          "y": 14.333999687688006,
+          "w": 6,
+          "h": 3,
+          "kind": "console"
+        },
+        {
+          "x": 19.25729419964572,
+          "y": 58.980590374440716,
+          "w": 10,
+          "h": 3,
+          "kind": "shelf"
+        },
+        {
+          "x": 64.15035990593223,
+          "y": 41.13508094478043,
+          "w": 11,
+          "h": 2,
+          "kind": "shelf"
+        },
+        {
+          "x": 38.9396347502815,
+          "y": 11.770862634489028,
+          "w": 7,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 97.68448869220697,
+          "y": 10.406095723338545,
+          "w": 6,
+          "h": 3,
+          "kind": "console"
+        },
+        {
+          "x": 10.15262834090719,
+          "y": 12.603807458201235,
+          "w": 9,
+          "h": 3,
+          "kind": "shelf"
+        },
+        {
+          "x": 107.1555062313437,
+          "y": 41.22687693961537,
+          "w": 5,
+          "h": 4,
+          "kind": "crate"
+        }
+      ],
+      "labels": [
+        {
+          "x": 71,
+          "y": 5.4,
+          "text": "F1 · 档案办公区",
+          "cls": "area"
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "e0",
+        "code": "A",
+        "label": "西侧木制通道门",
+        "type": "door",
+        "door": "wood",
+        "x": 8,
+        "y": 25,
+        "arrow": "right",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "木门"
+        ]
+      },
+      {
+        "id": "e1",
+        "code": "B",
+        "label": "南侧轻质隔墙",
+        "type": "wall",
+        "door": "drywall",
+        "x": 121,
+        "y": 77,
+        "arrow": "up",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "仅爆破"
+        ]
+      },
+      {
+        "id": "e2",
+        "code": "C",
+        "label": "西侧钢制气闸",
+        "type": "door",
+        "door": "steel",
+        "x": 8,
+        "y": 49,
+        "arrow": "right",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "钢制"
+        ]
+      },
+      {
+        "id": "e3",
+        "code": "D",
+        "label": "南侧钢制气闸",
+        "type": "door",
+        "door": "steel",
+        "x": 37,
+        "y": 77,
+        "arrow": "up",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "钢制"
+        ]
+      }
+    ],
+    "overwatch": {
+      "available": true,
+      "label": "设施桁架",
+      "x": 124,
+      "y": 14,
+      "note": "观察手占据设施顶部桁架，可支援首层作战。"
+    },
+    "hvt": {
+      "label": "异常研究员 · 韦恩",
+      "name": "异常研究员 · 韦恩",
+      "x": 106.1,
+      "y": 26.9,
+      "floor": 1,
+      "depth": "far"
+    },
+    "hvtInfo": {
+      "label": "异常研究员 · 韦恩",
+      "name": "异常研究员 · 韦恩"
+    }
+  },
+  "plan": {
+    "primaryEntry": "e2",
+    "secondaryEntry": "e3",
+    "formation": "wedge",
+    "sniper": false,
+    "suppression": true,
+    "throwable": {
+      "type": "emp",
+      "count": 1,
+      "depth": "far",
+      "timing": "pre"
+    },
+    "timing": "sync",
+    "posture": "assault",
+    "priority": "threat",
+    "sweepOrder": "none",
+    "retreatHp": 0,
+    "retreatLoss": 0,
+    "reloadAt": 0.35,
+    "gearWhen": "auto"
+  },
+  "loadout": {
+    "breachTool": "explosive",
+    "gear": {
+      "thermal": true,
+      "breachShield": true,
+      "heavyArmor": true,
+      "extraMags": true
+    },
+    "throwables": {
+      "flash": 1,
+      "smoke": 0,
+      "frag": 0,
+      "emp": 1
+    },
+    "bonusThrow": "flash"
+  },
+  "roster": [
+    {
+      "id": "A1",
+      "callsign": "DIAG-1",
+      "role": "尖兵",
+      "weapon": "步枪",
+      "acc": 0.6,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A2",
+      "callsign": "DIAG-2",
+      "role": "破门手",
+      "weapon": "冲锋枪",
+      "acc": 0.55,
+      "exposure": 1.06,
+      "hpMax": 100
+    },
+    {
+      "id": "A3",
+      "callsign": "DIAG-3",
+      "role": "突击手",
+      "weapon": "步枪",
+      "acc": 0.58,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A4",
+      "callsign": "DIAG-4",
+      "role": "机枪手",
+      "weapon": "机枪",
+      "acc": 0.5,
+      "exposure": 1.15,
+      "hpMax": 100
+    }
+  ],
+  "seed": "combat-baseline-multi-2",
+  "opts": {
+    "realtime": true,
+    "hold": true,
+    "difficulty": {
+      "id": "standard",
+      "name": "标准",
+      "tag": "STANDARD",
+      "desc": "常规收容流程。敌人数量、反应与现场压力处于基线。",
+      "detail": "适合首次行动或想稳定推进角色池。",
+      "enemyBonus": 0,
+      "alertBonus": 0,
+      "coverBonus": 0,
+      "enemyAcc": 0,
+      "dmgBonus": 0,
+      "woundMul": 1,
+      "darkChance": 0.35,
+      "reinforce": 0.66,
+      "reinforceRound": 5,
+      "genEnemyBonus": 1,
+      "accMul": 1.13,
+      "dmgMul": 1.13,
+      "cdMul": 0.89,
+      "timeMul": 1,
+      "crowdMul": 0.29,
+      "hpMul": 1.14,
+      "ai": {
+        "report": 1.35,
+        "feintP": 0.28,
+        "flankGate": 0.14,
+        "alertMul": 1.4,
+        "peekDown": 1.1,
+        "pincer": false
+      },
+      "xp": 1,
+      "recovery": 0.5,
+      "supply": 1,
+      "backlash": 1
+    },
+    "specials": {}
+  },
+  "dt": 0.1,
+  "maxSteps": 3600
+}

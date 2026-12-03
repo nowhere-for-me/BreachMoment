@@ -1,0 +1,1627 @@
+{
+  "schema": 1,
+  "node": "v24.22.1",
+  "cases": [
+    {
+      "id": "belfry",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "b8f0d423dd9870fa11380296afd46b78a9f06944b10787a92b7617045710aab8",
+      "rng": {
+        "1": {
+          "seed": 702558204,
+          "count": 739,
+          "digest": "c76b02061748dac4ce757f52abee7f78d8f7a23a6e84007175a8197b3763cf1e"
+        },
+        "2": {
+          "seed": 1282123915,
+          "count": 15,
+          "digest": "cb82b6371fb6aae38455e72fd181f236ee9911773caa9fa2345a366b80b89fc7"
+        },
+        "3": {
+          "seed": 2999366615,
+          "count": 3,
+          "digest": "1c374fd4f8b9f3c2861035e043e42c6c9d3e5bbd0a9d15c4c79c024d9d249b50"
+        },
+        "4": {
+          "seed": 3441311916,
+          "count": 436,
+          "digest": "b622689fed2334dbcf561dbf5bf7d2e495c075cb468bc43fac8f5eb2a03ba51e"
+        }
+      },
+      "snapshotEventResultHash": "c82b5a2d8d53e52180d8d52b8c56f486a4ad90050fb3cb03df6db701cceee0aa",
+      "identical": true,
+      "completed": true,
+      "elapsed": 40.74000000000077,
+      "steps": 408,
+      "events": 246,
+      "counts": {
+        "engine-event": 257,
+        "shoot-enter": 177,
+        "opShoot-branch": 177,
+        "shoot-exit": 177,
+        "fire-cooldown": 177,
+        "sight": 351,
+        "score": 611,
+        "compare": 116,
+        "target": 117,
+        "move-enter": 80,
+        "move-target": 4,
+        "path-result": 25,
+        "route-request": 17,
+        "route-accepted": 17,
+        "opMove-branch": 80,
+        "move-exit": 80
+      },
+      "branches": {
+        "not_entered": 50,
+        "shot_resolved": 105,
+        "armor_absorbed": 5,
+        "hunt_route": 3,
+        "inactive_or_not_entered": 16,
+        "route_in_progress": 58,
+        "jam": 7,
+        "rescue_handled": 1,
+        "retreat": 10,
+        "retreat_delegate": 2
+      },
+      "rejects": {},
+      "targetChanges": 3,
+      "targetChangeExamples": [
+        {
+          "t": 8.259999999999913,
+          "op": "A1",
+          "from": "E3",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 10.159999999999872,
+          "op": "A1",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E2"
+        },
+        {
+          "t": 34.57999999999981,
+          "op": "A4",
+          "from": "E1",
+          "to": "E3",
+          "rawBest": "E2"
+        }
+      ],
+      "armorUndefinedCooldown": 5,
+      "stationaryRouteSamples": 65,
+      "stationaryExamples": [
+        {
+          "t": 8.979999999999897,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 1.4200000000000008,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 1.9600000000000013,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 2.4200000000000017,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E1",
+          "body": 1.2800000000000007,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.960000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 3.4200000000000026,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.2800000000000016,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 3.960000000000003,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 4.419999999999994,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E1",
+          "body": 3.2800000000000025,
+          "stuck": 0
+        },
+        {
+          "t": 12.979999999999812,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 4.959999999999982,
+          "stuck": 0
+        },
+        {
+          "t": 12.979999999999812,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 5.419999999999972,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "tinhouse",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "1a9571dcd7a41d5cc051855109c8c6a716abef2ac45d755c6eca3ceb6faa656e",
+      "rng": {
+        "1": {
+          "seed": 418346147,
+          "count": 739,
+          "digest": "414d41a40e724255d24f8a7ef952af36df0a215e9c7b8ea6e14263f7a28c477d"
+        },
+        "2": {
+          "seed": 3166288656,
+          "count": 5,
+          "digest": "fb40f66100130d3d71b0008918b07af2e09e1e324c48c0229c3a538a4d03ba39"
+        },
+        "3": {
+          "seed": 2585136844,
+          "count": 138,
+          "digest": "03f4244db51641af96bee7d8262b9839722d3028773e8109c9ea9d9a1c14bf43"
+        },
+        "4": {
+          "seed": 2512675379,
+          "count": 690,
+          "digest": "4a011ea6ecd901b4181963f835d033f3e3785ea7dedc50156635a3cd4a7626e2"
+        }
+      },
+      "snapshotEventResultHash": "03d94c2b6f39a88616d23f7215067b5c45e538be5c9445a138d27e1c7ef75547",
+      "identical": true,
+      "completed": true,
+      "elapsed": 43.400000000001185,
+      "steps": 435,
+      "events": 234,
+      "counts": {
+        "engine-event": 247,
+        "shoot-enter": 244,
+        "sight": 377,
+        "score": 768,
+        "compare": 161,
+        "target": 158,
+        "opShoot-branch": 286,
+        "shoot-exit": 244,
+        "fire-cooldown": 244,
+        "path-result": 30,
+        "route-request": 19,
+        "route-accepted": 19,
+        "move-enter": 84,
+        "move-target": 12,
+        "opMove-branch": 84,
+        "move-exit": 84
+      },
+      "branches": {
+        "shot_resolved": 148,
+        "not_entered": 49,
+        "hunt_route": 12,
+        "inactive_or_not_entered": 12,
+        "jam": 10,
+        "route_in_progress": 56,
+        "contain_target_excluded": 42,
+        "contain_busy": 4,
+        "busy_rescue_or_contain": 13,
+        "no_visible_pool": 24
+      },
+      "rejects": {},
+      "targetChanges": 9,
+      "targetChangeExamples": [
+        {
+          "t": 6.1199999999999575,
+          "op": "A1",
+          "from": "E3",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 13.879999999999793,
+          "op": "A2",
+          "from": "E3",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 14.999999999999769,
+          "op": "A2",
+          "from": "E4",
+          "to": "E3",
+          "rawBest": "E4"
+        },
+        {
+          "t": 27.039999999999512,
+          "op": "A4",
+          "from": "E4",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 27.499999999999503,
+          "op": "A3",
+          "from": "E4",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 27.519999999999502,
+          "op": "A1",
+          "from": "E4",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 28.47999999999948,
+          "op": "A1",
+          "from": "E3",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 28.53999999999948,
+          "op": "A2",
+          "from": "E3",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 29.239999999999466,
+          "op": "A3",
+          "from": "E3",
+          "to": "E1",
+          "rawBest": "E1"
+        }
+      ],
+      "armorUndefinedCooldown": 0,
+      "stationaryRouteSamples": 79,
+      "stationaryExamples": [
+        {
+          "t": 6.979999999999939,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E4",
+          "body": 1.2800000000000007,
+          "stuck": 0
+        },
+        {
+          "t": 7.979999999999918,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E4",
+          "body": 0.34,
+          "stuck": 0
+        },
+        {
+          "t": 7.979999999999918,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 1.2200000000000006,
+          "stuck": 0
+        },
+        {
+          "t": 8.979999999999897,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E4",
+          "body": 1.3400000000000007,
+          "stuck": 0
+        },
+        {
+          "t": 8.979999999999897,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 2.2200000000000015,
+          "stuck": 0
+        },
+        {
+          "t": 8.979999999999897,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E4",
+          "body": 1.3200000000000007,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E4",
+          "body": 2.3400000000000016,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 3.2200000000000024,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E4",
+          "body": 2.3200000000000016,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E4",
+          "body": 3.3400000000000025,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E3",
+          "body": 4.219999999999998,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E4",
+          "body": 3.3200000000000025,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "whitenoise",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "0811f66030bd9ce38bcb6796d4f5cfae65dd8f9757444673cf5b02d65d95e675",
+      "rng": {
+        "1": {
+          "seed": 1570570315,
+          "count": 688,
+          "digest": "6b15fa4b5e8ad715cf98282a2fc5deacbe38b66a91b1ef005f5a763f860456ed"
+        },
+        "2": {
+          "seed": 666410724,
+          "count": 14,
+          "digest": "9e8073b5f1e79e26282d0d276cdfcca5eaa6ce81896cf8c23cb287882e77216d"
+        },
+        "3": {
+          "seed": 2720249384,
+          "count": 3,
+          "digest": "e8ee9bbcf401c8c3367997755f4e6f6c46f179303667fd1db785e740765de0ec"
+        },
+        "4": {
+          "seed": 2277124251,
+          "count": 454,
+          "digest": "f1a8a28af6db90048df6421778575c52a855099615ddc8c8948f8bd9441bbcc3"
+        }
+      },
+      "snapshotEventResultHash": "ebe67b6e4595283b0acb21a26e3f4fe19ec78009580c26f4ca28aff19ffe1542",
+      "identical": true,
+      "completed": true,
+      "elapsed": 49.40000000000212,
+      "steps": 495,
+      "events": 249,
+      "counts": {
+        "engine-event": 263,
+        "shoot-enter": 220,
+        "sight": 356,
+        "opShoot-branch": 239,
+        "shoot-exit": 220,
+        "fire-cooldown": 220,
+        "score": 524,
+        "target": 144,
+        "path-result": 9,
+        "route-request": 7,
+        "route-accepted": 7,
+        "move-enter": 96,
+        "move-target": 4,
+        "opMove-branch": 96,
+        "move-exit": 96,
+        "compare": 92
+      },
+      "branches": {
+        "no_visible_pool": 62,
+        "shot_resolved": 133,
+        "hunt_route": 4,
+        "armor_absorbed": 5,
+        "route_in_progress": 88,
+        "jam": 6,
+        "contain_target_excluded": 19,
+        "contain_busy": 4,
+        "busy_rescue_or_contain": 14
+      },
+      "rejects": {},
+      "targetChanges": 12,
+      "targetChangeExamples": [
+        {
+          "t": 3.2600000000000025,
+          "op": "A1",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 5.839999999999963,
+          "op": "A2",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 9.599999999999884,
+          "op": "A3",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 9.879999999999878,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 11.019999999999854,
+          "op": "A1",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 11.339999999999847,
+          "op": "A4",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 14.779999999999774,
+          "op": "A2",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E2"
+        },
+        {
+          "t": 15.099999999999767,
+          "op": "A3",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E2"
+        },
+        {
+          "t": 15.259999999999764,
+          "op": "A1",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E2"
+        },
+        {
+          "t": 31.199999999999424,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        }
+      ],
+      "armorUndefinedCooldown": 5,
+      "stationaryRouteSamples": 100,
+      "stationaryExamples": [
+        {
+          "t": 11.979999999999833,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E2",
+          "body": 1.2200000000000006,
+          "stuck": 0
+        },
+        {
+          "t": 12.979999999999812,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E2",
+          "body": 2.2200000000000015,
+          "stuck": 0
+        },
+        {
+          "t": 12.979999999999812,
+          "id": "A4",
+          "reason": "push",
+          "contact": "E2",
+          "body": 1.1200000000000006,
+          "stuck": 0
+        },
+        {
+          "t": 13.97999999999979,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E2",
+          "body": 3.2200000000000024,
+          "stuck": 0
+        },
+        {
+          "t": 13.97999999999979,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 1.7800000000000011,
+          "stuck": 0
+        },
+        {
+          "t": 13.97999999999979,
+          "id": "A4",
+          "reason": "push",
+          "contact": "E2",
+          "body": 2.1200000000000014,
+          "stuck": 0
+        },
+        {
+          "t": 14.97999999999977,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 1.600000000000001,
+          "stuck": 0
+        },
+        {
+          "t": 14.97999999999977,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 4.219999999999998,
+          "stuck": 0
+        },
+        {
+          "t": 14.97999999999977,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.780000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 15.979999999999748,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.600000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 15.979999999999748,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 5.219999999999977,
+          "stuck": 0
+        },
+        {
+          "t": 15.979999999999748,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E1",
+          "body": 3.780000000000003,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "drydock",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "a4d63b688d5336a7b60333857915c172e81ccfea0721a3c1ea8036dcbe458409",
+      "rng": {
+        "1": {
+          "seed": 1285864652,
+          "count": 984,
+          "digest": "029020ee598871b62137b90145e85ed2bc5cb1374f31c9d0230585df68aa07dd"
+        },
+        "2": {
+          "seed": 2598243477,
+          "count": 14,
+          "digest": "be772b676a8c6afad0e2cfb61745814174ee60bfb0113c74e6ca9c51e2404234"
+        },
+        "3": {
+          "seed": 4070780953,
+          "count": 203,
+          "digest": "77c62a1cb7e4d37c4daf25cce379e9448155917e7cb075e9b3995bd2ef32d1d0"
+        },
+        "4": {
+          "seed": 3516707356,
+          "count": 818,
+          "digest": "23daf9de19e7dee3f45da029a7182deb81e93e6fe96635f798c7dd2315ea793e"
+        }
+      },
+      "snapshotEventResultHash": "379d965e260bb5dec444a88300441747235f246bb3dabd1d6c5b4b821752235a",
+      "identical": true,
+      "completed": true,
+      "elapsed": 53.40000000000275,
+      "steps": 535,
+      "events": 316,
+      "counts": {
+        "engine-event": 327,
+        "shoot-enter": 296,
+        "opShoot-branch": 340,
+        "shoot-exit": 296,
+        "fire-cooldown": 296,
+        "sight": 601,
+        "score": 1410,
+        "target": 200,
+        "compare": 387,
+        "move-enter": 104,
+        "move-target": 34,
+        "spot-score": 19,
+        "spot-choice": 22,
+        "path-result": 50,
+        "route-request": 33,
+        "route-accepted": 33,
+        "move-exit": 104,
+        "opMove-branch": 95
+      },
+      "branches": {
+        "not_entered": 49,
+        "shot_resolved": 189,
+        "jam": 6,
+        "inactive_or_not_entered": 12,
+        "route_in_progress": 54,
+        "near_spot_with_los": 13,
+        "armor_absorbed": 5,
+        "hunt_route": 12,
+        "no_visible_pool": 33,
+        "contain_target_excluded": 44,
+        "contain_busy": 4,
+        "busy_rescue_or_contain": 14
+      },
+      "rejects": {},
+      "targetChanges": 23,
+      "targetChangeExamples": [
+        {
+          "t": 2.680000000000002,
+          "op": "A3",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 3.6000000000000028,
+          "op": "A3",
+          "from": "E2",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 5.3199999999999745,
+          "op": "A3",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 19.67999999999967,
+          "op": "A1",
+          "from": "E3",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 19.959999999999663,
+          "op": "A2",
+          "from": "E3",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 22.01999999999962,
+          "op": "A1",
+          "from": "E1",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 22.47999999999961,
+          "op": "A2",
+          "from": "E1",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 22.639999999999606,
+          "op": "A3",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E2"
+        },
+        {
+          "t": 24.479999999999567,
+          "op": "A3",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 25.31999999999955,
+          "op": "A1",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        }
+      ],
+      "armorUndefinedCooldown": 5,
+      "stationaryRouteSamples": 65,
+      "stationaryExamples": [
+        {
+          "t": 25.979999999999535,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 1.520000000000001,
+          "stuck": 0
+        },
+        {
+          "t": 26.979999999999514,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 2.520000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 27.979999999999492,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 3.5200000000000027,
+          "stuck": 0
+        },
+        {
+          "t": 28.97999999999947,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E4",
+          "body": 0.9600000000000005,
+          "stuck": 0
+        },
+        {
+          "t": 28.97999999999947,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 4.519999999999992,
+          "stuck": 0
+        },
+        {
+          "t": 29.97999999999945,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E4",
+          "body": 1.9600000000000013,
+          "stuck": 0
+        },
+        {
+          "t": 29.97999999999945,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 5.51999999999997,
+          "stuck": 0
+        },
+        {
+          "t": 30.97999999999943,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E4",
+          "body": 2.960000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 30.97999999999943,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 6.519999999999949,
+          "stuck": 0
+        },
+        {
+          "t": 31.979999999999407,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E4",
+          "body": 3.960000000000003,
+          "stuck": 0
+        },
+        {
+          "t": 31.979999999999407,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E2",
+          "body": 7.519999999999928,
+          "stuck": 0
+        },
+        {
+          "t": 32.979999999999556,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E4",
+          "body": 4.959999999999982,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "ward",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "92b9059fc4435be3e2f6adb84f3f18c0aef04d6b6119b6c42aea92aef2d8abb4",
+      "rng": {
+        "1": {
+          "seed": 1163125748,
+          "count": 923,
+          "digest": "93a52676241c88944fb916c99935b47e23514141567ed2a0435f789f6b33af51"
+        },
+        "2": {
+          "seed": 36210199,
+          "count": 13,
+          "digest": "20089d03394ea7656247b08d3a503825271dd7bb3e1edacc9d5b505d6e7492f5"
+        },
+        "3": {
+          "seed": 1138908779,
+          "count": 3,
+          "digest": "11eac33667847e03ebdd1467396e6e9934b24c4ff245061c40dbccdad692e314"
+        },
+        "4": {
+          "seed": 320700196,
+          "count": 559,
+          "digest": "34a1831050f86a59a67a5cf06c13773ca013bcae63f4bcf0342fbbb1a0e1437d"
+        }
+      },
+      "snapshotEventResultHash": "32e420f5007bf5b34d2b984cd750d0d57f9fd4eebae10e9e055cb159dbf626fc",
+      "identical": true,
+      "completed": true,
+      "elapsed": 55.40000000000306,
+      "steps": 555,
+      "events": 295,
+      "counts": {
+        "engine-event": 307,
+        "shoot-enter": 272,
+        "sight": 426,
+        "score": 520,
+        "compare": 83,
+        "target": 170,
+        "opShoot-branch": 285,
+        "shoot-exit": 272,
+        "fire-cooldown": 272,
+        "move-enter": 108,
+        "move-target": 19,
+        "path-result": 27,
+        "route-request": 18,
+        "route-accepted": 18,
+        "opMove-branch": 108,
+        "move-exit": 108,
+        "spot-choice": 1
+      },
+      "branches": {
+        "shot_resolved": 154,
+        "not_entered": 48,
+        "armor_absorbed": 5,
+        "hunt_route": 10,
+        "inactive_or_not_entered": 12,
+        "route_in_progress": 73,
+        "jam": 11,
+        "contain_target_excluded": 13,
+        "no_visible_pool": 10,
+        "contain_busy": 4,
+        "busy_rescue_or_contain": 44,
+        "rescue_handled": 9
+      },
+      "rejects": {},
+      "targetChanges": 7,
+      "targetChangeExamples": [
+        {
+          "t": 1.540000000000001,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 2.4200000000000017,
+          "op": "A1",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E1"
+        },
+        {
+          "t": 5.119999999999979,
+          "op": "A2",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 8.619999999999905,
+          "op": "A1",
+          "from": "E2",
+          "to": "E1",
+          "rawBest": "E1"
+        },
+        {
+          "t": 18.2599999999997,
+          "op": "A3",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 27.899999999999494,
+          "op": "A1",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 28.15999999999949,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        }
+      ],
+      "armorUndefinedCooldown": 5,
+      "stationaryRouteSamples": 104,
+      "stationaryExamples": [
+        {
+          "t": 6.979999999999939,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 1.9000000000000012,
+          "stuck": 0
+        },
+        {
+          "t": 7.979999999999918,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.900000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 8.979999999999897,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 3.900000000000003,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 1.8000000000000012,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 4.8999999999999835,
+          "stuck": 0
+        },
+        {
+          "t": 9.979999999999876,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E3",
+          "body": 1.600000000000001,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 2.800000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 5.899999999999962,
+          "stuck": 0
+        },
+        {
+          "t": 10.979999999999855,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E3",
+          "body": 2.600000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A1",
+          "reason": "push",
+          "contact": "E1",
+          "body": 3.800000000000003,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A2",
+          "reason": "push",
+          "contact": "E1",
+          "body": 6.899999999999941,
+          "stuck": 0
+        },
+        {
+          "t": 11.979999999999833,
+          "id": "A3",
+          "reason": "push",
+          "contact": "E3",
+          "body": 3.6000000000000028,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "multi-1",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "27c2ce9d57e07a56bf503793f7a903e7a63c77cd523354d72f3dff9d24b52295",
+      "rng": {
+        "1": {
+          "seed": 1386753745,
+          "count": 1713,
+          "digest": "a77cb45f219837e763b22b74f5200e291d26f8eb33c3f47817aea8a8eb32157e"
+        },
+        "2": {
+          "seed": 801274808,
+          "count": 10,
+          "digest": "7062148b528cf5240cc3b0b99018791a5a6bd7cd937ce6322b26707d6761eb3d"
+        },
+        "3": {
+          "seed": 3429397980,
+          "count": 205,
+          "digest": "0903fa0e58452a3b445bb659ac6dafa4b08a19c93d33aa68bb7c8e139b0436ba"
+        },
+        "4": {
+          "seed": 3100277121,
+          "count": 730,
+          "digest": "ab503ba06b6220f2d110b98b0ab42e90d24310613dc78c16d84848c7a45af183"
+        }
+      },
+      "snapshotEventResultHash": "88415b95b6394dca9c59b6616b6f30f9cca0dc91bb65838d1b78aa6cdc663fc4",
+      "identical": true,
+      "completed": true,
+      "elapsed": 177.40000000001695,
+      "steps": 1775,
+      "events": 590,
+      "counts": {
+        "engine-event": 601,
+        "shoot-enter": 1173,
+        "opShoot-branch": 5307,
+        "sight": 1441,
+        "shoot-exit": 1173,
+        "fire-cooldown": 1173,
+        "move-enter": 352,
+        "move-target": 96,
+        "path-result": 116,
+        "route-request": 89,
+        "route-accepted": 88,
+        "opMove-branch": 331,
+        "move-exit": 352,
+        "score": 605,
+        "target": 341,
+        "spot-score": 106,
+        "spot-choice": 30,
+        "compare": 39,
+        "route-reject": 1
+      },
+      "branches": {
+        "other_floor_excluded": 3099,
+        "out_of_range_excluded": 987,
+        "no_visible_pool": 771,
+        "not_entered": 48,
+        "los_route": 18,
+        "inactive_or_not_entered": 12,
+        "route_in_progress": 240,
+        "shot_resolved": 322,
+        "jam": 14,
+        "near_spot_with_los": 9,
+        "stair_route": 8,
+        "stair_wait": 12,
+        "hunt_route": 28,
+        "armor_absorbed": 5,
+        "contain_target_excluded": 48,
+        "contain_busy": 4,
+        "busy_rescue_or_contain": 13
+      },
+      "rejects": {
+        "too_short": 1
+      },
+      "targetChanges": 29,
+      "targetChangeExamples": [
+        {
+          "t": 34.319999999999766,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 34.639999999999816,
+          "op": "A1",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 56.760000000003274,
+          "op": "A3",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 58.98000000000362,
+          "op": "A4",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 60.88000000000392,
+          "op": "A1",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 61.760000000004055,
+          "op": "A2",
+          "from": "E2",
+          "to": "E3",
+          "rawBest": "E3"
+        },
+        {
+          "t": 81.88000000000085,
+          "op": "A2",
+          "from": "E3",
+          "to": "E7",
+          "rawBest": "E7"
+        },
+        {
+          "t": 85.06000000000022,
+          "op": "A1",
+          "from": "E3",
+          "to": "E7",
+          "rawBest": "E7"
+        },
+        {
+          "t": 87.37999999999975,
+          "op": "A3",
+          "from": "E3",
+          "to": "E7",
+          "rawBest": "E7"
+        },
+        {
+          "t": 88.31999999999957,
+          "op": "A4",
+          "from": "E3",
+          "to": "E5",
+          "rawBest": "E5"
+        }
+      ],
+      "armorUndefinedCooldown": 5,
+      "stationaryRouteSamples": 107,
+      "stationaryExamples": [
+        {
+          "t": 14.97999999999977,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 1.600000000000001,
+          "stuck": 0
+        },
+        {
+          "t": 15.979999999999748,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 2.600000000000002,
+          "stuck": 0
+        },
+        {
+          "t": 16.979999999999727,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 3.6000000000000028,
+          "stuck": 0
+        },
+        {
+          "t": 17.979999999999706,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 4.59999999999999,
+          "stuck": 0
+        },
+        {
+          "t": 18.979999999999684,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 5.599999999999969,
+          "stuck": 0
+        },
+        {
+          "t": 19.979999999999663,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 6.599999999999947,
+          "stuck": 0
+        },
+        {
+          "t": 20.97999999999964,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 7.599999999999926,
+          "stuck": 0
+        },
+        {
+          "t": 21.97999999999962,
+          "id": "A2",
+          "reason": "los",
+          "contact": "E1",
+          "body": 8.599999999999905,
+          "stuck": 0
+        },
+        {
+          "t": 87.97999999999963,
+          "id": "A1",
+          "reason": "advance",
+          "contact": "E7",
+          "body": 1.2200000000000006,
+          "stuck": 0
+        },
+        {
+          "t": 88.97999999999944,
+          "id": "A1",
+          "reason": "advance",
+          "contact": "E7",
+          "body": 2.2200000000000015,
+          "stuck": 0
+        },
+        {
+          "t": 89.97999999999924,
+          "id": "A1",
+          "reason": "advance",
+          "contact": "E7",
+          "body": 3.2200000000000024,
+          "stuck": 0
+        },
+        {
+          "t": 90.97999999999904,
+          "id": "A1",
+          "reason": "advance",
+          "contact": "E7",
+          "body": 4.219999999999998,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    },
+    {
+      "id": "multi-2",
+      "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+      "inputHash": "d5a4877db6f00997bc7f0e6080199f242ce542f177b8836bdc9719827285053c",
+      "rng": {
+        "1": {
+          "seed": 1336420888,
+          "count": 848,
+          "digest": "15969e6865f20776797a492adc6ebc04151b30768cf143689a6ec3249d3b5954"
+        },
+        "2": {
+          "seed": 851607665,
+          "count": 18,
+          "digest": "dfe47dc8627e4e3802166c892e2f21cd92289731884b6cdbce39c53ba23c5935"
+        },
+        "3": {
+          "seed": 3479730837,
+          "count": 187,
+          "digest": "2f569c0c90a03deb3a555d4e0bc0a00e51fdf44438efbd3d77a74c416cbe94e5"
+        },
+        "4": {
+          "seed": 3049944264,
+          "count": 451,
+          "digest": "421cde259d8225e63d1de1b2a2403b45dd5143f757760c238481f6cd75986c67"
+        }
+      },
+      "snapshotEventResultHash": "cf57c8ed8c02451e2b669deee1bc590c8f2847c7f2454b2ae71948bdedaa7660",
+      "identical": true,
+      "completed": true,
+      "elapsed": 143.39999999999955,
+      "steps": 1435,
+      "events": 356,
+      "counts": {
+        "engine-event": 368,
+        "shoot-enter": 949,
+        "opShoot-branch": 3667,
+        "sight": 670,
+        "shoot-exit": 949,
+        "fire-cooldown": 949,
+        "move-enter": 284,
+        "move-target": 93,
+        "path-result": 66,
+        "route-request": 55,
+        "route-accepted": 51,
+        "opMove-branch": 270,
+        "move-exit": 284,
+        "score": 546,
+        "target": 150,
+        "spot-score": 49,
+        "spot-choice": 44,
+        "route-reject": 4,
+        "compare": 97
+      },
+      "branches": {
+        "other_floor_excluded": 2208,
+        "out_of_range_excluded": 410,
+        "no_visible_pool": 637,
+        "not_entered": 49,
+        "los_route": 10,
+        "inactive_or_not_entered": 38,
+        "route_in_progress": 143,
+        "shot_resolved": 131,
+        "jam": 9,
+        "contain_target_excluded": 100,
+        "contain_busy": 10,
+        "busy_rescue_or_contain": 113,
+        "stair_route": 4,
+        "stair_wait": 6,
+        "near_spot_with_los": 6,
+        "no_spot": 23,
+        "rescue_handled": 21,
+        "hunt_route": 9,
+        "armor_absorbed": 10
+      },
+      "rejects": {
+        "too_short": 4
+      },
+      "targetChanges": 19,
+      "targetChangeExamples": [
+        {
+          "t": 80.74000000000107,
+          "op": "A3",
+          "from": "E1",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 81.16000000000099,
+          "op": "A4",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 81.52000000000092,
+          "op": "A3",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 82.36000000000075,
+          "op": "A2",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 82.42000000000074,
+          "op": "A3",
+          "from": "E2",
+          "to": "E4",
+          "rawBest": "E2"
+        },
+        {
+          "t": 82.6600000000007,
+          "op": "A4",
+          "from": "E2",
+          "to": "E4",
+          "rawBest": "E2"
+        },
+        {
+          "t": 83.94000000000044,
+          "op": "A1",
+          "from": "E1",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 84.46000000000033,
+          "op": "A4",
+          "from": "E4",
+          "to": "E2",
+          "rawBest": "E2"
+        },
+        {
+          "t": 84.92000000000024,
+          "op": "A1",
+          "from": "E2",
+          "to": "E4",
+          "rawBest": "E4"
+        },
+        {
+          "t": 89.49999999999933,
+          "op": "A2",
+          "from": "E2",
+          "to": "E4",
+          "rawBest": "E4"
+        }
+      ],
+      "armorUndefinedCooldown": 10,
+      "stationaryRouteSamples": 24,
+      "stationaryExamples": [
+        {
+          "t": 93.97999999999844,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 1.3200000000000007,
+          "stuck": 0
+        },
+        {
+          "t": 94.97999999999824,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 2.3200000000000016,
+          "stuck": 0
+        },
+        {
+          "t": 95.97999999999804,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 3.3200000000000025,
+          "stuck": 0
+        },
+        {
+          "t": 95.97999999999804,
+          "id": "A3",
+          "reason": "contain",
+          "contact": "E4",
+          "body": 1.4400000000000008,
+          "stuck": 0
+        },
+        {
+          "t": 96.97999999999784,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 4.319999999999996,
+          "stuck": 0
+        },
+        {
+          "t": 96.97999999999784,
+          "id": "A3",
+          "reason": "contain",
+          "contact": "E4",
+          "body": 2.4400000000000017,
+          "stuck": 0
+        },
+        {
+          "t": 97.97999999999764,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 5.3199999999999745,
+          "stuck": 0
+        },
+        {
+          "t": 97.97999999999764,
+          "id": "A3",
+          "reason": "contain",
+          "contact": "E4",
+          "body": 3.4400000000000026,
+          "stuck": 0
+        },
+        {
+          "t": 98.97999999999745,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 6.319999999999953,
+          "stuck": 0
+        },
+        {
+          "t": 98.97999999999745,
+          "id": "A3",
+          "reason": "contain",
+          "contact": "E4",
+          "body": 4.439999999999993,
+          "stuck": 0
+        },
+        {
+          "t": 99.97999999999725,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 7.319999999999932,
+          "stuck": 0
+        },
+        {
+          "t": 100.97999999999705,
+          "id": "A1",
+          "reason": "rescue",
+          "contact": "E2",
+          "body": 8.319999999999911,
+          "stuck": 0
+        }
+      ],
+      "dropped": 0
+    }
+  ]
+}

@@ -1,0 +1,1551 @@
+{
+  "id": "multi-1",
+  "mission": {
+    "id": "gen-diag-multi-1",
+    "gen": true,
+    "op": "行动棱镜封锁",
+    "codename": "PRISM-DISMANTLE 89",
+    "scene": "img/scene_atrium_px.jpg",
+    "type": "clear",
+    "typeLabel": "异常收容 · 区域清除",
+    "difficulty": 3,
+    "location": "异常管理部 · 多层设施（33 号动力泵房）",
+    "clock": "00:40",
+    "night": false,
+    "budget": 11,
+    "areaMode": true,
+    "objective": {
+      "title": "歼灭清场",
+      "text": "清除设施内全部收容体信号，逐层推进，确保 F1 至 F3 无活动威胁。",
+      "targetName": "全部收容体",
+      "kind": "clear",
+      "floor": 2
+    },
+    "intel": {
+      "confidence": "中等",
+      "armedMin": 6,
+      "armedMax": 8,
+      "notes": [
+        "楼层剖面：共 3 层（动力泵房 / 动力泵房 / 转运通道），每层 126×69 单位。",
+        "突入点仅在 1 层（4 处）；层间靠楼梯井连通，穿越约需 3 秒。",
+        "侦察显示 F3 存在照明失效区（暗区）：视距受限、命中下降。",
+        "侦察捕捉到大型信号：最后一层疑似存在收容体级目标（BOSS）。",
+        "临时掩体与敌方布防每次行动不同，进入前只能确认大致分布。"
+      ]
+    },
+    "briefing": [
+      "侦察确认目标位于 F3 层，设施共 3 层，靠楼梯井连通。",
+      "突入点在 1 层；目标完成后从任一入口统一撤离。",
+      "清除设施内全部收容体信号，逐层推进，确保 F1 至 F3 无活动威胁。",
+      "注意：最后一层存在大型收容体信号，交火烈度将显著上升。"
+    ],
+    "narrative": {
+      "approach": "小队抵达设施外围。侦察链路已建立，布防确认以现场为准。",
+      "room": "多层设施内部比简报描述的更乱。楼梯井方向的回声表明威胁分布在多个楼层。",
+      "success": "目标完成。设施内威胁清除，小队从就近入口撤离。",
+      "fail": "行动失败，目标未能完成。"
+    },
+    "blastRisk": false,
+    "spawnCount": [
+      8,
+      8
+    ],
+    "features": [],
+    "pool": [
+      {
+        "label": "游荡空壳",
+        "short": "空壳",
+        "weapon": "smg",
+        "weight": 3,
+        "hp": 2,
+        "traits": []
+      },
+      {
+        "label": "步枪空壳",
+        "short": "空壳",
+        "weapon": "rifle",
+        "weight": 2,
+        "hp": 2,
+        "traits": []
+      },
+      {
+        "label": "甲壳护卫",
+        "short": "甲壳",
+        "weapon": "rifle",
+        "weight": 1.2,
+        "hp": 3,
+        "traits": [
+          "armor"
+        ]
+      },
+      {
+        "label": "潜伏空壳",
+        "short": "潜伏",
+        "weapon": "smg",
+        "weight": 1.2,
+        "hp": 2,
+        "traits": [
+          "lurker"
+        ]
+      },
+      {
+        "label": "自爆空壳",
+        "short": "自爆",
+        "weapon": "pistol",
+        "weight": 1,
+        "hp": 2,
+        "traits": [
+          "volatile"
+        ]
+      },
+      {
+        "label": "突进体",
+        "short": "突进",
+        "weapon": "shotgun",
+        "weight": 0.8,
+        "hp": 3,
+        "traits": []
+      }
+    ],
+    "floors": [
+      {
+        "index": 0,
+        "name": "F1 · 动力泵房",
+        "theme": "power",
+        "layout": {
+          "room": {
+            "x": 8,
+            "y": 8,
+            "w": 126,
+            "h": 69
+          },
+          "walls": [
+            {
+              "x": 66,
+              "y": 8,
+              "w": 3,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 66,
+              "y": 23,
+              "w": 3,
+              "h": 31,
+              "kind": "partition"
+            },
+            {
+              "x": 66,
+              "y": 66,
+              "w": 3,
+              "h": 11,
+              "kind": "partition"
+            },
+            {
+              "x": 8,
+              "y": 38,
+              "w": 12,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 34,
+              "y": 38,
+              "w": 37,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 85,
+              "y": 38,
+              "w": 49,
+              "h": 3,
+              "kind": "partition"
+            }
+          ],
+          "covers": [
+            {
+              "x": 104.93673989785133,
+              "y": 19.773670558379813,
+              "w": 8,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 118.06172444373877,
+              "y": 47.70762110349763,
+              "w": 3,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 86.78494542176998,
+              "y": 57.702553314785945,
+              "w": 4,
+              "h": 3,
+              "kind": "tank"
+            },
+            {
+              "x": 65.342707979447,
+              "y": 16.19621378632236,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 102.18653793483638,
+              "y": 45.53145749203352,
+              "w": 9,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 100.32313125033478,
+              "y": 66.02635210973108,
+              "w": 9,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 10.051460292070548,
+              "y": 65.0998070695347,
+              "w": 4,
+              "h": 5,
+              "kind": "tank"
+            },
+            {
+              "x": 88.41004458815165,
+              "y": 11.145555073466884,
+              "w": 8,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 128.09546593596843,
+              "y": 16.93887745475562,
+              "w": 3,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 37.89250939943211,
+              "y": 16.546802124525165,
+              "w": 5,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 88.74219164399494,
+              "y": 21.429055357737333,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 81.26942387820048,
+              "y": 48.87360060335537,
+              "w": 11,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 33.42640547104338,
+              "y": 71.41547294156439,
+              "w": 10,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 21.679107672501118,
+              "y": 47.64363765044663,
+              "w": 11,
+              "h": 5,
+              "kind": "container"
+            },
+            {
+              "x": 49.038625596409034,
+              "y": 29.149233716598683,
+              "w": 13,
+              "h": 6,
+              "kind": "container"
+            },
+            {
+              "x": 120.44323938614554,
+              "y": 66.47238546056059,
+              "w": 4,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 51.91436902751973,
+              "y": 69.58344416601513,
+              "w": 7,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 79.5549734605302,
+              "y": 68.8258995268935,
+              "w": 8,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 112.16581607569748,
+              "y": 29.812269015100522,
+              "w": 4,
+              "h": 3,
+              "kind": "tank"
+            },
+            {
+              "x": 25.92382620279261,
+              "y": 59.4969209084361,
+              "w": 8,
+              "h": 5,
+              "kind": "machine"
+            },
+            {
+              "x": 48.45789342023989,
+              "y": 17.514996850972977,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 25.21356654779998,
+              "y": 28.219841829192514,
+              "w": 10,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 75.5256751228715,
+              "y": 30.93392812944288,
+              "w": 7,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 70.75044015733948,
+              "y": 59.07813850889699,
+              "w": 5,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 121.40676301518387,
+              "y": 26.32419156900563,
+              "w": 6,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 102.22454298861437,
+              "y": 56.859043854686675,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            }
+          ],
+          "labels": [
+            {
+              "x": 71,
+              "y": 5.4,
+              "text": "F1 · 动力泵房",
+              "cls": "area"
+            }
+          ]
+        },
+        "entries": [
+          {
+            "id": "e0",
+            "code": "A",
+            "label": "西侧木制通道门",
+            "type": "door",
+            "door": "wood",
+            "x": 8,
+            "y": 20,
+            "arrow": "right",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "木门"
+            ]
+          },
+          {
+            "id": "e1",
+            "code": "B",
+            "label": "南侧轻质隔墙",
+            "type": "wall",
+            "door": "drywall",
+            "x": 109,
+            "y": 77,
+            "arrow": "up",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": false,
+            "tags": [
+              "仅爆破"
+            ]
+          },
+          {
+            "id": "e2",
+            "code": "C",
+            "label": "北侧观察窗",
+            "type": "window",
+            "door": null,
+            "x": 40,
+            "y": 8,
+            "arrow": "down",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": true,
+            "tags": [
+              "攀爬 · 暴露"
+            ]
+          },
+          {
+            "id": "e3",
+            "code": "D",
+            "label": "东侧观察窗",
+            "type": "window",
+            "door": null,
+            "x": 134,
+            "y": 66,
+            "arrow": "left",
+            "zones": [
+              "near",
+              "mid"
+            ],
+            "exposed": true,
+            "tags": [
+              "攀爬 · 暴露"
+            ]
+          }
+        ],
+        "stairs": [
+          {
+            "id": "ST0F0",
+            "linkId": "shaft0",
+            "x": 49,
+            "y": 46,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              1
+            ],
+            "label": "楼梯井 1"
+          }
+        ],
+        "darkZones": []
+      },
+      {
+        "index": 1,
+        "name": "F2 · 动力泵房",
+        "theme": "power",
+        "layout": {
+          "room": {
+            "x": 8,
+            "y": 8,
+            "w": 126,
+            "h": 69
+          },
+          "walls": [
+            {
+              "x": 8,
+              "y": 30,
+              "w": 66,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 87,
+              "y": 30,
+              "w": 47,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 8,
+              "y": 55,
+              "w": 52,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 73,
+              "y": 55,
+              "w": 61,
+              "h": 3,
+              "kind": "partition"
+            }
+          ],
+          "covers": [
+            {
+              "x": 69.99533200471456,
+              "y": 12.895938605169764,
+              "w": 8,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 72.27806987612567,
+              "y": 47.18164805056916,
+              "w": 10,
+              "h": 5,
+              "kind": "container"
+            },
+            {
+              "x": 55.316096211951944,
+              "y": 14.727410929000566,
+              "w": 3,
+              "h": 5,
+              "kind": "tank"
+            },
+            {
+              "x": 94.0923544407832,
+              "y": 14.60376321707471,
+              "w": 4,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 58.19389349668544,
+              "y": 64.38624019468327,
+              "w": 10,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 76.91517759167891,
+              "y": 21.558480581132798,
+              "w": 4,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 114.1035622060967,
+              "y": 15.381189863798683,
+              "w": 3,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 33.568376485418824,
+              "y": 37.11569908598224,
+              "w": 3,
+              "h": 5,
+              "kind": "tank"
+            },
+            {
+              "x": 95.15209696279923,
+              "y": 24.085828019352363,
+              "w": 7,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 81.58269582493071,
+              "y": 38.44862342987785,
+              "w": 9,
+              "h": 3,
+              "kind": "barrier"
+            },
+            {
+              "x": 99.75487942060558,
+              "y": 49.06374201855731,
+              "w": 9,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 114.80299230203427,
+              "y": 66.5846736333817,
+              "w": 12,
+              "h": 6,
+              "kind": "container"
+            },
+            {
+              "x": 90.99094712597606,
+              "y": 65.09961552288758,
+              "w": 5,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 12.285481697661087,
+              "y": 14.79321079096341,
+              "w": 5,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 38.93358508801773,
+              "y": 19.357324709902283,
+              "w": 3,
+              "h": 4,
+              "kind": "tank"
+            },
+            {
+              "x": 38.16472026556781,
+              "y": 65.2477030236937,
+              "w": 4,
+              "h": 3,
+              "kind": "tank"
+            }
+          ],
+          "labels": [
+            {
+              "x": 71,
+              "y": 5.4,
+              "text": "F2 · 动力泵房",
+              "cls": "area"
+            }
+          ]
+        },
+        "entries": [],
+        "stairs": [
+          {
+            "id": "ST0F1",
+            "linkId": "shaft0",
+            "x": 49,
+            "y": 46,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              0
+            ],
+            "label": "楼梯井 1"
+          },
+          {
+            "id": "ST1F1",
+            "linkId": "shaft1",
+            "x": 18,
+            "y": 45,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              2
+            ],
+            "label": "楼梯井 2"
+          }
+        ],
+        "darkZones": []
+      },
+      {
+        "index": 2,
+        "name": "F3 · 转运通道",
+        "theme": "transit",
+        "layout": {
+          "room": {
+            "x": 8,
+            "y": 8,
+            "w": 126,
+            "h": 69
+          },
+          "walls": [
+            {
+              "x": 65,
+              "y": 8,
+              "w": 3,
+              "h": 5,
+              "kind": "partition"
+            },
+            {
+              "x": 65,
+              "y": 23,
+              "w": 3,
+              "h": 32,
+              "kind": "partition"
+            },
+            {
+              "x": 65,
+              "y": 65,
+              "w": 3,
+              "h": 12,
+              "kind": "partition"
+            },
+            {
+              "x": 79,
+              "y": 8,
+              "w": 3,
+              "h": 6,
+              "kind": "partition"
+            },
+            {
+              "x": 79,
+              "y": 24,
+              "w": 3,
+              "h": 35,
+              "kind": "partition"
+            },
+            {
+              "x": 79,
+              "y": 69,
+              "w": 3,
+              "h": 8,
+              "kind": "partition"
+            },
+            {
+              "x": 8,
+              "y": 38,
+              "w": 6,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 26,
+              "y": 38,
+              "w": 12,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 50,
+              "y": 38,
+              "w": 15,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 82,
+              "y": 38,
+              "w": 11,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 105,
+              "y": 38,
+              "w": 12,
+              "h": 3,
+              "kind": "partition"
+            },
+            {
+              "x": 129,
+              "y": 38,
+              "w": 5,
+              "h": 3,
+              "kind": "partition"
+            }
+          ],
+          "covers": [
+            {
+              "x": 48.160550921929065,
+              "y": 27.658765061591378,
+              "w": 6,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 13.741757296277223,
+              "y": 59.200500758035226,
+              "w": 5,
+              "h": 3,
+              "kind": "crate"
+            },
+            {
+              "x": 47.256074675252336,
+              "y": 58.82712578859648,
+              "w": 5,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 109.764478749338,
+              "y": 45.70787388400299,
+              "w": 10,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 16.797259791010276,
+              "y": 28.10554854861497,
+              "w": 7,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 37.50430467658014,
+              "y": 45.40701113460047,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 19.795049397859398,
+              "y": 15.900125094388107,
+              "w": 8,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 90.02752280983744,
+              "y": 57.816442325240146,
+              "w": 5,
+              "h": 3,
+              "kind": "crate"
+            },
+            {
+              "x": 106.96186565166894,
+              "y": 66.79100937724253,
+              "w": 13,
+              "h": 5,
+              "kind": "container"
+            },
+            {
+              "x": 36.1290094550622,
+              "y": 19.827652040027598,
+              "w": 5,
+              "h": 3,
+              "kind": "machine"
+            },
+            {
+              "x": 17.437193033736563,
+              "y": 67.53118841683593,
+              "w": 13,
+              "h": 5,
+              "kind": "container"
+            },
+            {
+              "x": 112.51960216272622,
+              "y": 25.142855941474366,
+              "w": 8,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 77.59637687351615,
+              "y": 18.783829621742676,
+              "w": 9,
+              "h": 2,
+              "kind": "barrier"
+            },
+            {
+              "x": 92.8387466532599,
+              "y": 68.12680822728143,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 104.56495560654979,
+              "y": 13.79981241166422,
+              "w": 6,
+              "h": 3,
+              "kind": "crate"
+            },
+            {
+              "x": 117.99572204646564,
+              "y": 15.837036921374745,
+              "w": 9,
+              "h": 4,
+              "kind": "container"
+            },
+            {
+              "x": 88.68785012703228,
+              "y": 44.85841452183573,
+              "w": 5,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 97.9022945629735,
+              "y": 32.0217655037516,
+              "w": 4,
+              "h": 4,
+              "kind": "crate"
+            },
+            {
+              "x": 95.97354316506365,
+              "y": 22.24482703768313,
+              "w": 6,
+              "h": 4,
+              "kind": "machine"
+            },
+            {
+              "x": 53.71404806113942,
+              "y": 68.29977934097747,
+              "w": 6,
+              "h": 5,
+              "kind": "crate"
+            }
+          ],
+          "labels": [
+            {
+              "x": 71,
+              "y": 5.4,
+              "text": "F3 · 转运通道",
+              "cls": "area"
+            }
+          ]
+        },
+        "entries": [],
+        "stairs": [
+          {
+            "id": "ST1F2",
+            "linkId": "shaft1",
+            "x": 18,
+            "y": 45,
+            "w": 6,
+            "h": 6,
+            "toFloors": [
+              1
+            ],
+            "label": "楼梯井 2"
+          }
+        ],
+        "darkZones": [
+          {
+            "x": 100,
+            "y": 45,
+            "w": 26,
+            "h": 18
+          }
+        ]
+      }
+    ],
+    "enemies": [
+      {
+        "id": "E1",
+        "label": "步枪空壳",
+        "short": "空壳",
+        "floor": 0,
+        "depth": "far",
+        "x": 77,
+        "y": 13,
+        "cover": 0,
+        "weapon": "rifle",
+        "hp": 2,
+        "alert": 1,
+        "behavior": "standard",
+        "patrol": [
+          {
+            "x": 77,
+            "y": 13
+          },
+          {
+            "x": 96.1,
+            "y": 49.4
+          },
+          {
+            "x": 56.5,
+            "y": 57.8
+          },
+          {
+            "x": 19.6,
+            "y": 63.7
+          }
+        ],
+        "ambush": false,
+        "role": "patrol",
+        "traits": [],
+        "exposed": false
+      },
+      {
+        "id": "E2",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 0,
+        "depth": "far",
+        "x": 53,
+        "y": 13,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 1,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [],
+        "exposed": false
+      },
+      {
+        "id": "E3",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 1,
+        "depth": "near",
+        "x": 41,
+        "y": 61,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 1,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [],
+        "exposed": false
+      },
+      {
+        "id": "E4",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 2,
+        "depth": "near",
+        "x": 61,
+        "y": 57,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "E5",
+        "label": "潜伏空壳",
+        "short": "潜伏",
+        "floor": 2,
+        "depth": "near",
+        "x": 41,
+        "y": 53,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "lurker",
+        "traits": [
+          "lurker",
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "E6",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 2,
+        "depth": "mid",
+        "x": 129,
+        "y": 49,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "E7",
+        "label": "游荡空壳",
+        "short": "空壳",
+        "floor": 2,
+        "depth": "mid",
+        "x": 17,
+        "y": 41,
+        "cover": 0,
+        "weapon": "smg",
+        "hp": 2,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "role": "stationary",
+        "traits": [
+          "fanatic"
+        ],
+        "exposed": false
+      },
+      {
+        "id": "BOSS",
+        "label": "收容体 · 巨壳",
+        "short": "收容体",
+        "floor": 2,
+        "depth": "mid",
+        "x": 72.5,
+        "y": 42.4,
+        "cover": 0.1,
+        "weapon": "rifle",
+        "hp": 6,
+        "alert": 2,
+        "behavior": "standard",
+        "patrol": null,
+        "ambush": false,
+        "traits": [
+          "armor",
+          "fanatic"
+        ],
+        "isBoss": true,
+        "exposed": false
+      }
+    ],
+    "escape": {
+      "mode": "unified",
+      "label": "任一出口",
+      "entryId": null
+    },
+    "boss": {
+      "floor": 2,
+      "label": "收容体 · 巨壳"
+    },
+    "layout": {
+      "room": {
+        "x": 8,
+        "y": 8,
+        "w": 126,
+        "h": 69
+      },
+      "walls": [
+        {
+          "x": 66,
+          "y": 8,
+          "w": 3,
+          "h": 3,
+          "kind": "partition"
+        },
+        {
+          "x": 66,
+          "y": 23,
+          "w": 3,
+          "h": 31,
+          "kind": "partition"
+        },
+        {
+          "x": 66,
+          "y": 66,
+          "w": 3,
+          "h": 11,
+          "kind": "partition"
+        },
+        {
+          "x": 8,
+          "y": 38,
+          "w": 12,
+          "h": 3,
+          "kind": "partition"
+        },
+        {
+          "x": 34,
+          "y": 38,
+          "w": 37,
+          "h": 3,
+          "kind": "partition"
+        },
+        {
+          "x": 85,
+          "y": 38,
+          "w": 49,
+          "h": 3,
+          "kind": "partition"
+        }
+      ],
+      "covers": [
+        {
+          "x": 104.93673989785133,
+          "y": 19.773670558379813,
+          "w": 8,
+          "h": 4,
+          "kind": "machine"
+        },
+        {
+          "x": 118.06172444373877,
+          "y": 47.70762110349763,
+          "w": 3,
+          "h": 4,
+          "kind": "tank"
+        },
+        {
+          "x": 86.78494542176998,
+          "y": 57.702553314785945,
+          "w": 4,
+          "h": 3,
+          "kind": "tank"
+        },
+        {
+          "x": 65.342707979447,
+          "y": 16.19621378632236,
+          "w": 6,
+          "h": 4,
+          "kind": "machine"
+        },
+        {
+          "x": 102.18653793483638,
+          "y": 45.53145749203352,
+          "w": 9,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 100.32313125033478,
+          "y": 66.02635210973108,
+          "w": 9,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 10.051460292070548,
+          "y": 65.0998070695347,
+          "w": 4,
+          "h": 5,
+          "kind": "tank"
+        },
+        {
+          "x": 88.41004458815165,
+          "y": 11.145555073466884,
+          "w": 8,
+          "h": 3,
+          "kind": "machine"
+        },
+        {
+          "x": 128.09546593596843,
+          "y": 16.93887745475562,
+          "w": 3,
+          "h": 4,
+          "kind": "tank"
+        },
+        {
+          "x": 37.89250939943211,
+          "y": 16.546802124525165,
+          "w": 5,
+          "h": 3,
+          "kind": "machine"
+        },
+        {
+          "x": 88.74219164399494,
+          "y": 21.429055357737333,
+          "w": 6,
+          "h": 4,
+          "kind": "machine"
+        },
+        {
+          "x": 81.26942387820048,
+          "y": 48.87360060335537,
+          "w": 11,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 33.42640547104338,
+          "y": 71.41547294156439,
+          "w": 10,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 21.679107672501118,
+          "y": 47.64363765044663,
+          "w": 11,
+          "h": 5,
+          "kind": "container"
+        },
+        {
+          "x": 49.038625596409034,
+          "y": 29.149233716598683,
+          "w": 13,
+          "h": 6,
+          "kind": "container"
+        },
+        {
+          "x": 120.44323938614554,
+          "y": 66.47238546056059,
+          "w": 4,
+          "h": 4,
+          "kind": "tank"
+        },
+        {
+          "x": 51.91436902751973,
+          "y": 69.58344416601513,
+          "w": 7,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 79.5549734605302,
+          "y": 68.8258995268935,
+          "w": 8,
+          "h": 2,
+          "kind": "barrier"
+        },
+        {
+          "x": 112.16581607569748,
+          "y": 29.812269015100522,
+          "w": 4,
+          "h": 3,
+          "kind": "tank"
+        },
+        {
+          "x": 25.92382620279261,
+          "y": 59.4969209084361,
+          "w": 8,
+          "h": 5,
+          "kind": "machine"
+        },
+        {
+          "x": 48.45789342023989,
+          "y": 17.514996850972977,
+          "w": 6,
+          "h": 4,
+          "kind": "machine"
+        },
+        {
+          "x": 25.21356654779998,
+          "y": 28.219841829192514,
+          "w": 10,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 75.5256751228715,
+          "y": 30.93392812944288,
+          "w": 7,
+          "h": 3,
+          "kind": "barrier"
+        },
+        {
+          "x": 70.75044015733948,
+          "y": 59.07813850889699,
+          "w": 5,
+          "h": 4,
+          "kind": "tank"
+        },
+        {
+          "x": 121.40676301518387,
+          "y": 26.32419156900563,
+          "w": 6,
+          "h": 3,
+          "kind": "machine"
+        },
+        {
+          "x": 102.22454298861437,
+          "y": 56.859043854686675,
+          "w": 6,
+          "h": 4,
+          "kind": "machine"
+        }
+      ],
+      "labels": [
+        {
+          "x": 71,
+          "y": 5.4,
+          "text": "F1 · 动力泵房",
+          "cls": "area"
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "e0",
+        "code": "A",
+        "label": "西侧木制通道门",
+        "type": "door",
+        "door": "wood",
+        "x": 8,
+        "y": 20,
+        "arrow": "right",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "木门"
+        ]
+      },
+      {
+        "id": "e1",
+        "code": "B",
+        "label": "南侧轻质隔墙",
+        "type": "wall",
+        "door": "drywall",
+        "x": 109,
+        "y": 77,
+        "arrow": "up",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": false,
+        "tags": [
+          "仅爆破"
+        ]
+      },
+      {
+        "id": "e2",
+        "code": "C",
+        "label": "北侧观察窗",
+        "type": "window",
+        "door": null,
+        "x": 40,
+        "y": 8,
+        "arrow": "down",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": true,
+        "tags": [
+          "攀爬 · 暴露"
+        ]
+      },
+      {
+        "id": "e3",
+        "code": "D",
+        "label": "东侧观察窗",
+        "type": "window",
+        "door": null,
+        "x": 134,
+        "y": 66,
+        "arrow": "left",
+        "zones": [
+          "near",
+          "mid"
+        ],
+        "exposed": true,
+        "tags": [
+          "攀爬 · 暴露"
+        ]
+      }
+    ],
+    "overwatch": {
+      "available": true,
+      "label": "设施桁架",
+      "x": 124,
+      "y": 14,
+      "note": "观察手占据设施顶部桁架，可支援首层作战。"
+    }
+  },
+  "plan": {
+    "primaryEntry": "e1",
+    "secondaryEntry": "e0",
+    "formation": "wedge",
+    "sniper": false,
+    "suppression": true,
+    "throwable": {
+      "type": "emp",
+      "count": 1,
+      "depth": "near",
+      "timing": "pre"
+    },
+    "timing": "sync",
+    "posture": "assault",
+    "priority": "threat",
+    "sweepOrder": "none",
+    "retreatHp": 0,
+    "retreatLoss": 0,
+    "reloadAt": 0.35,
+    "gearWhen": "auto"
+  },
+  "loadout": {
+    "breachTool": "explosive",
+    "gear": {
+      "thermal": true,
+      "breachShield": true,
+      "heavyArmor": true,
+      "extraMags": true
+    },
+    "throwables": {
+      "flash": 1,
+      "smoke": 0,
+      "frag": 0,
+      "emp": 1
+    },
+    "bonusThrow": "flash"
+  },
+  "roster": [
+    {
+      "id": "A1",
+      "callsign": "DIAG-1",
+      "role": "尖兵",
+      "weapon": "步枪",
+      "acc": 0.6,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A2",
+      "callsign": "DIAG-2",
+      "role": "破门手",
+      "weapon": "冲锋枪",
+      "acc": 0.55,
+      "exposure": 1.06,
+      "hpMax": 100
+    },
+    {
+      "id": "A3",
+      "callsign": "DIAG-3",
+      "role": "突击手",
+      "weapon": "步枪",
+      "acc": 0.58,
+      "exposure": 1,
+      "hpMax": 100
+    },
+    {
+      "id": "A4",
+      "callsign": "DIAG-4",
+      "role": "机枪手",
+      "weapon": "机枪",
+      "acc": 0.5,
+      "exposure": 1.15,
+      "hpMax": 100
+    }
+  ],
+  "seed": "combat-baseline-multi-1",
+  "opts": {
+    "realtime": true,
+    "hold": true,
+    "difficulty": {
+      "id": "standard",
+      "name": "标准",
+      "tag": "STANDARD",
+      "desc": "常规收容流程。敌人数量、反应与现场压力处于基线。",
+      "detail": "适合首次行动或想稳定推进角色池。",
+      "enemyBonus": 0,
+      "alertBonus": 0,
+      "coverBonus": 0,
+      "enemyAcc": 0,
+      "dmgBonus": 0,
+      "woundMul": 1,
+      "darkChance": 0.35,
+      "reinforce": 0.66,
+      "reinforceRound": 5,
+      "genEnemyBonus": 1,
+      "accMul": 1.13,
+      "dmgMul": 1.13,
+      "cdMul": 0.89,
+      "timeMul": 1,
+      "crowdMul": 0.29,
+      "hpMul": 1.14,
+      "ai": {
+        "report": 1.35,
+        "feintP": 0.28,
+        "flankGate": 0.14,
+        "alertMul": 1.4,
+        "peekDown": 1.1,
+        "pincer": false
+      },
+      "xp": 1,
+      "recovery": 0.5,
+      "supply": 1,
+      "backlash": 1
+    },
+    "specials": {}
+  },
+  "dt": 0.1,
+  "maxSteps": 3600
+}

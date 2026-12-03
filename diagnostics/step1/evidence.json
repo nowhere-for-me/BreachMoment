@@ -1,0 +1,1365 @@
+{
+  "schema": 1,
+  "note": "Baseline observations, not gameplay fixes. Known faults are recorded rather than accepted as correct behavior.",
+  "cases": [
+    {
+      "id": "belfry",
+      "elapsed": 40.74000000000077,
+      "armorCooldownCount": 5,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 44,
+            "kind": "opShoot-branch",
+            "t": 1.5000000000000009,
+            "id": "A3",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 46,
+            "kind": "fire-cooldown",
+            "t": 1.5000000000000009,
+            "id": "A3",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 75,
+            "kind": "opShoot-branch",
+            "t": 2.0000000000000013,
+            "id": "A3",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 77,
+            "kind": "fire-cooldown",
+            "t": 2.0000000000000013,
+            "id": "A3",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 160,
+            "kind": "opShoot-branch",
+            "t": 2.5000000000000018,
+            "id": "A3",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 162,
+            "kind": "fire-cooldown",
+            "t": 2.5000000000000018,
+            "id": "A3",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 0,
+      "loops": [],
+      "reasonable": {
+        "coverFire": [],
+        "stairWait": [],
+        "reload": []
+      }
+    },
+    {
+      "id": "tinhouse",
+      "elapsed": 43.400000000001185,
+      "armorCooldownCount": 0,
+      "armorExamples": [],
+      "loopCount": 0,
+      "loops": [],
+      "reasonable": {
+        "coverFire": [],
+        "stairWait": [],
+        "reload": []
+      }
+    },
+    {
+      "id": "whitenoise",
+      "elapsed": 49.40000000000212,
+      "armorCooldownCount": 5,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 174,
+            "kind": "opShoot-branch",
+            "t": 3.2600000000000025,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 176,
+            "kind": "fire-cooldown",
+            "t": 3.2600000000000025,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 374,
+            "kind": "opShoot-branch",
+            "t": 6.339999999999953,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 376,
+            "kind": "fire-cooldown",
+            "t": 6.339999999999953,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 408,
+            "kind": "opShoot-branch",
+            "t": 7.119999999999936,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 410,
+            "kind": "fire-cooldown",
+            "t": 7.119999999999936,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 0,
+      "loops": [],
+      "reasonable": {
+        "coverFire": [],
+        "stairWait": [],
+        "reload": []
+      }
+    },
+    {
+      "id": "drydock",
+      "elapsed": 53.40000000000275,
+      "armorCooldownCount": 5,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 1958,
+            "kind": "opShoot-branch",
+            "t": 19.67999999999967,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 1960,
+            "kind": "fire-cooldown",
+            "t": 19.67999999999967,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 1974,
+            "kind": "opShoot-branch",
+            "t": 19.959999999999663,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 1976,
+            "kind": "fire-cooldown",
+            "t": 19.959999999999663,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 2046,
+            "kind": "opShoot-branch",
+            "t": 20.17999999999966,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 2048,
+            "kind": "fire-cooldown",
+            "t": 20.17999999999966,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 4,
+      "loops": [
+        {
+          "op": "A3",
+          "from": 9.999999999999876,
+          "to": 13.99999999999979,
+          "oneWayDistance": 4.501110973970759,
+          "positions": [
+            {
+              "t": 9.999999999999876,
+              "x": 20,
+              "y": 39.6
+            },
+            {
+              "t": 11.999999999999833,
+              "x": 24.5,
+              "y": 39.5
+            },
+            {
+              "t": 13.99999999999979,
+              "x": 20,
+              "y": 39.6
+            }
+          ],
+          "context": [
+            {
+              "seq": 840,
+              "kind": "move-target",
+              "t": 9.999999999999876,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 844,
+              "kind": "spot-choice",
+              "t": 9.999999999999876,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.5344699223730993
+            },
+            {
+              "seq": 847,
+              "kind": "route-accepted",
+              "t": 9.999999999999876,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            },
+            {
+              "seq": 1068,
+              "kind": "move-target",
+              "t": 11.999999999999833,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1071,
+              "kind": "spot-choice",
+              "t": 11.999999999999833,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 20,
+                "y": 39.6,
+                "coverId": 2,
+                "side": "n"
+              },
+              "score": 1.4021551059668496
+            },
+            {
+              "seq": 1074,
+              "kind": "route-accepted",
+              "t": 11.999999999999833,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 20,
+                  "y": 39.6
+                }
+              ]
+            },
+            {
+              "seq": 1295,
+              "kind": "move-target",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1299,
+              "kind": "spot-choice",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.4140580871231205
+            },
+            {
+              "seq": 1302,
+              "kind": "route-accepted",
+              "t": 13.99999999999979,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "A3",
+          "from": 11.999999999999833,
+          "to": 15.999999999999748,
+          "oneWayDistance": 4.501110973970759,
+          "positions": [
+            {
+              "t": 11.999999999999833,
+              "x": 24.5,
+              "y": 39.5
+            },
+            {
+              "t": 13.99999999999979,
+              "x": 20,
+              "y": 39.6
+            },
+            {
+              "t": 15.999999999999748,
+              "x": 24.5,
+              "y": 39.5
+            }
+          ],
+          "context": [
+            {
+              "seq": 1068,
+              "kind": "move-target",
+              "t": 11.999999999999833,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1071,
+              "kind": "spot-choice",
+              "t": 11.999999999999833,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 20,
+                "y": 39.6,
+                "coverId": 2,
+                "side": "n"
+              },
+              "score": 1.4021551059668496
+            },
+            {
+              "seq": 1074,
+              "kind": "route-accepted",
+              "t": 11.999999999999833,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 20,
+                  "y": 39.6
+                }
+              ]
+            },
+            {
+              "seq": 1295,
+              "kind": "move-target",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1299,
+              "kind": "spot-choice",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.4140580871231205
+            },
+            {
+              "seq": 1302,
+              "kind": "route-accepted",
+              "t": 13.99999999999979,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            },
+            {
+              "seq": 1513,
+              "kind": "move-target",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1516,
+              "kind": "spot-choice",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 20,
+                "y": 39.6,
+                "coverId": 2,
+                "side": "n"
+              },
+              "score": 1.1245062788708677
+            },
+            {
+              "seq": 1519,
+              "kind": "route-accepted",
+              "t": 15.999999999999748,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 20,
+                  "y": 39.6
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "A3",
+          "from": 13.99999999999979,
+          "to": 17.999999999999705,
+          "oneWayDistance": 4.501110973970759,
+          "positions": [
+            {
+              "t": 13.99999999999979,
+              "x": 20,
+              "y": 39.6
+            },
+            {
+              "t": 15.999999999999748,
+              "x": 24.5,
+              "y": 39.5
+            },
+            {
+              "t": 17.999999999999705,
+              "x": 20,
+              "y": 39.6
+            }
+          ],
+          "context": [
+            {
+              "seq": 1295,
+              "kind": "move-target",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1299,
+              "kind": "spot-choice",
+              "t": 13.99999999999979,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.4140580871231205
+            },
+            {
+              "seq": 1302,
+              "kind": "route-accepted",
+              "t": 13.99999999999979,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            },
+            {
+              "seq": 1513,
+              "kind": "move-target",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1516,
+              "kind": "spot-choice",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 20,
+                "y": 39.6,
+                "coverId": 2,
+                "side": "n"
+              },
+              "score": 1.1245062788708677
+            },
+            {
+              "seq": 1519,
+              "kind": "route-accepted",
+              "t": 15.999999999999748,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 20,
+                  "y": 39.6
+                }
+              ]
+            },
+            {
+              "seq": 1782,
+              "kind": "move-target",
+              "t": 17.999999999999705,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1786,
+              "kind": "spot-choice",
+              "t": 17.999999999999705,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.5282203880460283
+            },
+            {
+              "seq": 1789,
+              "kind": "route-accepted",
+              "t": 17.999999999999705,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "A3",
+          "from": 15.999999999999748,
+          "to": 19.999999999999662,
+          "oneWayDistance": 4.501110973970759,
+          "positions": [
+            {
+              "t": 15.999999999999748,
+              "x": 24.5,
+              "y": 39.5
+            },
+            {
+              "t": 17.999999999999705,
+              "x": 20,
+              "y": 39.6
+            },
+            {
+              "t": 19.999999999999662,
+              "x": 24.5,
+              "y": 39.5
+            }
+          ],
+          "context": [
+            {
+              "seq": 1513,
+              "kind": "move-target",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1516,
+              "kind": "spot-choice",
+              "t": 15.999999999999748,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 20,
+                "y": 39.6,
+                "coverId": 2,
+                "side": "n"
+              },
+              "score": 1.1245062788708677
+            },
+            {
+              "seq": 1519,
+              "kind": "route-accepted",
+              "t": 15.999999999999748,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 20,
+                  "y": 39.6
+                }
+              ]
+            },
+            {
+              "seq": 1782,
+              "kind": "move-target",
+              "t": 17.999999999999705,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 1786,
+              "kind": "spot-choice",
+              "t": 17.999999999999705,
+              "op": "A3",
+              "foe": "E2",
+              "best": {
+                "x": 25.6,
+                "y": 39,
+                "coverId": 4,
+                "side": "w"
+              },
+              "score": 2.5282203880460283
+            },
+            {
+              "seq": 1789,
+              "kind": "route-accepted",
+              "t": 17.999999999999705,
+              "id": "A3",
+              "side": "op",
+              "reason": "advance",
+              "length": 4.50111097397076,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 39.5
+                }
+              ]
+            },
+            {
+              "seq": 2018,
+              "kind": "move-target",
+              "t": 19.999999999999662,
+              "op": "A3",
+              "target": "E2",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2022,
+              "kind": "route-accepted",
+              "t": 19.999999999999662,
+              "id": "A3",
+              "side": "op",
+              "reason": "push",
+              "length": 6,
+              "path": [
+                {
+                  "x": 24.5,
+                  "y": 33.5
+                }
+              ]
+            },
+            {
+              "seq": 2024,
+              "kind": "opMove-branch",
+              "t": 19.999999999999662,
+              "id": "A3",
+              "reason": "hunt_route"
+            }
+          ]
+        }
+      ],
+      "reasonable": {
+        "coverFire": [
+          {
+            "seq": 386,
+            "kind": "opMove-branch",
+            "t": 5.99999999999996,
+            "id": "A2",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 635,
+            "kind": "opMove-branch",
+            "t": 7.999999999999917,
+            "id": "A1",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 640,
+            "kind": "opMove-branch",
+            "t": 7.999999999999917,
+            "id": "A2",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 832,
+            "kind": "opMove-branch",
+            "t": 9.999999999999876,
+            "id": "A1",
+            "reason": "near_spot_with_los"
+          }
+        ],
+        "stairWait": [],
+        "reload": []
+      }
+    },
+    {
+      "id": "ward",
+      "elapsed": 55.40000000000306,
+      "armorCooldownCount": 5,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 52,
+            "kind": "opShoot-branch",
+            "t": 1.4200000000000008,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 54,
+            "kind": "fire-cooldown",
+            "t": 1.4200000000000008,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 95,
+            "kind": "opShoot-branch",
+            "t": 1.9200000000000013,
+            "id": "A1",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 97,
+            "kind": "fire-cooldown",
+            "t": 1.9200000000000013,
+            "id": "A1",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 331,
+            "kind": "opShoot-branch",
+            "t": 5.119999999999979,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 333,
+            "kind": "fire-cooldown",
+            "t": 5.119999999999979,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 0,
+      "loops": [],
+      "reasonable": {
+        "coverFire": [],
+        "stairWait": [],
+        "reload": []
+      }
+    },
+    {
+      "id": "multi-1",
+      "elapsed": 177.40000000001695,
+      "armorCooldownCount": 5,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 10106,
+            "kind": "opShoot-branch",
+            "t": 118.11999999999364,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 10108,
+            "kind": "fire-cooldown",
+            "t": 118.11999999999364,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 10132,
+            "kind": "opShoot-branch",
+            "t": 118.51999999999356,
+            "id": "A4",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 10134,
+            "kind": "fire-cooldown",
+            "t": 118.51999999999356,
+            "id": "A4",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 10143,
+            "kind": "opShoot-branch",
+            "t": 118.61999999999354,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 10145,
+            "kind": "fire-cooldown",
+            "t": 118.61999999999354,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 0,
+      "loops": [],
+      "reasonable": {
+        "coverFire": [
+          {
+            "seq": 1449,
+            "kind": "opMove-branch",
+            "t": 15.999999999999748,
+            "id": "A3",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 1644,
+            "kind": "opMove-branch",
+            "t": 17.999999999999705,
+            "id": "A3",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 1792,
+            "kind": "opMove-branch",
+            "t": 19.999999999999662,
+            "id": "A3",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 1962,
+            "kind": "opMove-branch",
+            "t": 21.99999999999962,
+            "id": "A3",
+            "reason": "near_spot_with_los"
+          }
+        ],
+        "stairWait": [
+          {
+            "seq": 4285,
+            "kind": "opMove-branch",
+            "t": 48.000000000001904,
+            "id": "A3",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 4459,
+            "kind": "opMove-branch",
+            "t": 50.00000000000222,
+            "id": "A3",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 4463,
+            "kind": "opMove-branch",
+            "t": 50.00000000000222,
+            "id": "A4",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 4643,
+            "kind": "opMove-branch",
+            "t": 52.00000000000253,
+            "id": "A4",
+            "reason": "stair_wait"
+          }
+        ],
+        "reload": []
+      }
+    },
+    {
+      "id": "multi-2",
+      "elapsed": 143.39999999999955,
+      "armorCooldownCount": 10,
+      "armorExamples": [
+        {
+          "branch": {
+            "seq": 7724,
+            "kind": "opShoot-branch",
+            "t": 100.83999999999708,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 7726,
+            "kind": "fire-cooldown",
+            "t": 100.83999999999708,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 7749,
+            "kind": "opShoot-branch",
+            "t": 101.33999999999698,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 7751,
+            "kind": "fire-cooldown",
+            "t": 101.33999999999698,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        },
+        {
+          "branch": {
+            "seq": 7774,
+            "kind": "opShoot-branch",
+            "t": 101.83999999999688,
+            "id": "A2",
+            "reason": "armor_absorbed"
+          },
+          "cooldown": {
+            "seq": 7776,
+            "kind": "fire-cooldown",
+            "t": 101.83999999999688,
+            "id": "A2",
+            "returned": "undefined",
+            "next": 0.5
+          }
+        }
+      ],
+      "loopCount": 2,
+      "loops": [
+        {
+          "op": "A1",
+          "from": 29.99999999999945,
+          "to": 33.999999999999716,
+          "oneWayDistance": 6.509156872228422,
+          "positions": [
+            {
+              "t": 29.99999999999945,
+              "x": 107,
+              "y": 12.5
+            },
+            {
+              "t": 31.999999999999407,
+              "x": 107.32568096048325,
+              "y": 19.001004160839862
+            },
+            {
+              "t": 33.999999999999716,
+              "x": 107,
+              "y": 12.5
+            }
+          ],
+          "context": [
+            {
+              "seq": 2282,
+              "kind": "move-target",
+              "t": 29.99999999999945,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2284,
+              "kind": "spot-choice",
+              "t": 29.99999999999945,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 107.32568096048325,
+                "y": 19.001004160839862,
+                "coverId": 17,
+                "side": "n"
+              },
+              "score": -0.1012693629446815
+            },
+            {
+              "seq": 2287,
+              "kind": "route-accepted",
+              "t": 29.99999999999945,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.509156872228422,
+              "path": [
+                {
+                  "x": 107.32568096048325,
+                  "y": 19.001004160839862
+                }
+              ]
+            },
+            {
+              "seq": 2460,
+              "kind": "move-target",
+              "t": 31.999999999999407,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2465,
+              "kind": "spot-choice",
+              "t": 31.999999999999407,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 105.58448869220697,
+                "y": 11.906095723338545,
+                "coverId": 23,
+                "side": "e"
+              },
+              "score": 1.9486648627484935
+            },
+            {
+              "seq": 2468,
+              "kind": "route-accepted",
+              "t": 31.999999999999407,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.509156872228422,
+              "path": [
+                {
+                  "x": 107,
+                  "y": 12.5
+                }
+              ]
+            },
+            {
+              "seq": 2649,
+              "kind": "move-target",
+              "t": 33.999999999999716,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2651,
+              "kind": "spot-choice",
+              "t": 33.999999999999716,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 107.32568096048325,
+                "y": 19.001004160839862,
+                "coverId": 17,
+                "side": "n"
+              },
+              "score": -0.5645694885482453
+            },
+            {
+              "seq": 2654,
+              "kind": "route-accepted",
+              "t": 33.999999999999716,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.509156872228422,
+              "path": [
+                {
+                  "x": 107.32568096048325,
+                  "y": 19.001004160839862
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "A1",
+          "from": 31.999999999999407,
+          "to": 36.00000000000003,
+          "oneWayDistance": 6.509156872228422,
+          "positions": [
+            {
+              "t": 31.999999999999407,
+              "x": 107.32568096048325,
+              "y": 19.001004160839862
+            },
+            {
+              "t": 33.999999999999716,
+              "x": 107,
+              "y": 12.5
+            },
+            {
+              "t": 36.00000000000003,
+              "x": 107.32568096048325,
+              "y": 19.001004160839862
+            }
+          ],
+          "context": [
+            {
+              "seq": 2460,
+              "kind": "move-target",
+              "t": 31.999999999999407,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2465,
+              "kind": "spot-choice",
+              "t": 31.999999999999407,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 105.58448869220697,
+                "y": 11.906095723338545,
+                "coverId": 23,
+                "side": "e"
+              },
+              "score": 1.9486648627484935
+            },
+            {
+              "seq": 2468,
+              "kind": "route-accepted",
+              "t": 31.999999999999407,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.509156872228422,
+              "path": [
+                {
+                  "x": 107,
+                  "y": 12.5
+                }
+              ]
+            },
+            {
+              "seq": 2649,
+              "kind": "move-target",
+              "t": 33.999999999999716,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2651,
+              "kind": "spot-choice",
+              "t": 33.999999999999716,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 107.32568096048325,
+                "y": 19.001004160839862,
+                "coverId": 17,
+                "side": "n"
+              },
+              "score": -0.5645694885482453
+            },
+            {
+              "seq": 2654,
+              "kind": "route-accepted",
+              "t": 33.999999999999716,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.509156872228422,
+              "path": [
+                {
+                  "x": 107.32568096048325,
+                  "y": 19.001004160839862
+                }
+              ]
+            },
+            {
+              "seq": 2821,
+              "kind": "move-target",
+              "t": 36.00000000000003,
+              "op": "A1",
+              "target": "E1",
+              "why": "nearest_targetable_same_floor"
+            },
+            {
+              "seq": 2826,
+              "kind": "spot-choice",
+              "t": 36.00000000000003,
+              "op": "A1",
+              "foe": "E1",
+              "best": {
+                "x": 111.31298955476775,
+                "y": 15.927355680733777,
+                "coverId": 11,
+                "side": "s"
+              },
+              "score": 1.3108455993882495
+            },
+            {
+              "seq": 2829,
+              "kind": "route-accepted",
+              "t": 36.00000000000003,
+              "id": "A1",
+              "side": "op",
+              "reason": "advance",
+              "length": 6.016802657053054,
+              "path": [
+                {
+                  "x": 113,
+                  "y": 17
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reasonable": {
+        "coverFire": [
+          {
+            "seq": 5294,
+            "kind": "opMove-branch",
+            "t": 70.00000000000321,
+            "id": "A4",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 5426,
+            "kind": "opMove-branch",
+            "t": 72.00000000000281,
+            "id": "A4",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 5570,
+            "kind": "opMove-branch",
+            "t": 74.00000000000242,
+            "id": "A4",
+            "reason": "near_spot_with_los"
+          },
+          {
+            "seq": 5699,
+            "kind": "opMove-branch",
+            "t": 76.00000000000202,
+            "id": "A4",
+            "reason": "near_spot_with_los"
+          }
+        ],
+        "stairWait": [
+          {
+            "seq": 5144,
+            "kind": "opMove-branch",
+            "t": 68.00000000000361,
+            "id": "A4",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 5825,
+            "kind": "opMove-branch",
+            "t": 78.00000000000162,
+            "id": "A3",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 5955,
+            "kind": "opMove-branch",
+            "t": 80.00000000000122,
+            "id": "A2",
+            "reason": "stair_wait"
+          },
+          {
+            "seq": 5959,
+            "kind": "opMove-branch",
+            "t": 80.00000000000122,
+            "id": "A3",
+            "reason": "stair_wait"
+          }
+        ],
+        "reload": []
+      }
+    }
+  ]
+}

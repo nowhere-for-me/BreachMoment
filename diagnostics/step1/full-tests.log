@@ -1,0 +1,653 @@
+
+> breach-moment@3.15.0 test
+> node test/combat-diagnostic-test.js && node test/preparation-test.js && node test/preparation-plan-test.js && node test/hp-scale-test.js && node test/hp-boundary-test.js && node test/landscape-test.js && node test/run-test.js && node test/wound-test.js && node test/loot-test.js && node test/sim-test.js && node test/char-test.js && node test/tactics-test.js && node test/tac-behavior-test.js && node test/rt-sim-test.js && node test/gen-test.js && node test/sniper-test.js && node test/body-test.js && node test/retreat-test.js && node test/edge-test.js && node test/honor-test.js && node test/intent-test.js && node test/skill-text-test.js && node test/archive-test.js && node test/contain-test.js && node test/salvage-test.js && node test/role-throw-test.js && node test/quip-test.js && node test/stat-test.js && node test/film-test.js
+
+PASS diagnostic off/on equal original at every 20ms tick, including events/final result; required fields, bounded buffer and unchanged source
+PASS browser IIFE and CommonJS expose matching independent APIs
+PASS create yields specified shape and independent arrays; fresh posture is stealth
+PASS fresh selection filters absent, duplicate, support and both meta/run disabled members without autofill
+PASS max four combat members; sniper never consumes a slot; owned elite is selectable
+PASS toggle rejects all disabled states; removal allows clearing stale selections
+PASS same-key resume keeps step, progress, posture, empty squad and equipment choices without aliases
+PASS resume preserves invalidated choices for explicit validation rather than silent replacement
+PASS availableItems unions ALL owners including sniper/bench and deduplicates without writes
+PASS assign requires selected owner and physical item; transfer clears only draft owner; null unequips
+PASS validation rejects malformed squad, duplicate member/items, hidden owner and unknown/absent items
+PASS each exported RUN posture validates and no gear is required
+PASS external dismissal, state changes and salvage reject atomic commit
+PASS commit inherits new member health, leaves every old health field intact, reclaims all benched gear
+PASS no-equipment commit retains every physical item in inventory, even after clearing squad then reselecting
+PASS legacy duplicate physical locations are normalized, unknown inventory entries are not destroyed
+PASS deterministic multi-edit sequence conserves draft pool and source data until final commit
+preparation-test: 16 checks passed
+preparation-plan-test: 336 feasible plan cases + 3 impossible-budget checks + 3 injury/effect boundaries; 342/342 checks passed
+All automatic preparation plans validate.
+PASS: ordinary creation/derive/level-up fixed at 100; elite unchanged/custom cap preserved; injuries, mixed roster and HP labels correct.
+PASS: mixed-scale grenades, cross-type rescue, quantized floor recovery, fallback retreat and containment interruption.
+PASS: Android double-landscape lock, browser landscape guard and removal of dedicated portrait layouts.
+run-test: all checks passed
+== 1. 编成继承 ==
+  PASS 旧伤带入 run.squad got 3
+  PASS 污染带入 run.squad got 42
+  PASS 停职状态带入 got wia
+  PASS 正常角色仍是 ok
+
+== 2. 旧伤扣起始血量（且只扣一次） ==
+  PASS 普通队员基础上限固定 100 got 100
+  PASS 旧伤 3 点 → 上限 −30 100 → 70
+  PASS run 层也按同口径扣
+
+== 3. 战后休养 ==
+  PASS 休养用推演有效
+  PASS 出击者旧伤 3 → 2 got 2
+  PASS 出击者污染 50 → 40 got 40
+  PASS run.squad 同步旧伤 got 2
+  PASS 停职者污染 100 → 90 got 90
+  PASS 停职者归队 got ok
+  PASS 未出击者同样休养 1/80
+  PASS downed 不残留到档案
+
+== 4. 重伤仍然留下代价 ==
+  PASS 倒地 → 旧伤 +3 再 −1 = 2 got 2
+  PASS 倒地结算后状态归位 got ok
+
+== 5. 旧伤上限 ==
+  PASS 旧伤不超过 6
+  PASS 6 点旧伤仍有 60 点起始血（下限保护） got 60
+
+全部通过
+== 1. 早期：未拥有充足 ==
+  PASS 40 次三选一都不含已拥有 hits 0
+  PASS 候选内部不重复 hits 0
+
+== 2. 后期：只剩 2 件未拥有 ==
+  PASS 剩余的两件每次都出现 miss 0
+  PASS 候选仍是 3 个 bad 0
+  PASS 候选内部不重复 hits 0
+
+== 3. 全拥有：允许补位，但不重复 ==
+  PASS 候选仍是 3 个 bad 0
+  PASS 候选内部不重复 hits 0
+
+== 4. 重复件折算情报 ==
+  PASS 返回 duplicate 标记
+  PASS 军械库不重复增长 1 → 1
+  PASS 折算情报 +3 0 → 3
+  PASS pendingLoot 已清空
+
+== 5. 新件正常入库 ==
+  PASS 返回非重复
+  PASS 写入军械库
+  PASS 写入小队库存
+
+全部通过
+M1 生成: 3 敌 / 6 掩体 / 人质 34,20
+M4 生成: 4 敌 / 7 掩体 / 甲壳监工:armor | 自爆空壳:volatile | 潜伏空壳:lurker | 中庭空壳:
+
+== M1 中庭回收 == 成功率 25/25 | 平均伤 0.00 亡 0.00 | 评级 {"S":15,"A":6,"B":4}
+样例结果: true 目标完成 S lines 72
+[title] 行动记录 · 静默回收
+[system] 加密频道建立。全程录音。
+[radio] 中庭照明未恢复。人质信号在收容架后，甲壳看护贴身。
+[prose] 02:40。BR-04 进入 07 号收容中庭。顶部桁架灯只亮一半，临时掩体在积水上映出长影。
+[radio] 无清晰射界，保持观察。
+[radio] 锁舌已开。
+[prose] 门被推开至通行宽度。无额外噪音。
+[prose] 二号入口同步破开。敌方正面对双向威胁。
+
+== M2 冷链封存 == 成功率 25/25 | 平均伤 0.12 亡 0.00 | 评级 {"A":5,"S":17,"D":1,"B":1,"C":1}
+样例结果: true 目标完成 A lines 94
+[title] 行动记录 · 冷链封存
+[system] 加密频道建立。全程录音。
+[radio] 中庭冷媒管仍在泄压。样本箱信标在内环。
+[prose] 14:20。小队抵达 07 号收容中庭。冷媒管仍在泄压，白雾从临时掩体之间漫出来。
+[radio] 未命中，目标转入掩体。
+[prose] 射击未中。自爆空壳缩回掩体，暴露面减少。
+[radio] 破门，爆破。
+[prose] 主气闸被定向爆破撕开，冷媒白雾从破口涌入中庭。
+
+== M3 核心处置 == 成功率 25/25 | 平均伤 0.20 亡 0.12 | 评级 {"B":6,"S":6,"D":7,"C":4,"A":2}
+样例结果: true 目标完成 B lines 139
+[title] 行动记录 · 白噪核心
+[system] 加密频道建立。全程录音。
+[radio] 核心脉动增强。观察窗结霜，红外无法确认载体位置。
+[prose] 23:10。小队进入 07 号收容中庭。收容环的蓝光透过积水，观察窗上结了一层白霜。
+[radio] 首发命中，目标失去行动能力。
+[prose] 一发命中。步枪空壳从射击位置倒下，武器脱手。
+[radio] 锁舌已开。
+[prose] 门被推开至通行宽度。无额外噪音。
+
+== M4 中庭净化 == 成功率 25/25 | 平均伤 0.04 亡 0.00 | 评级 {"A":5,"S":18,"C":1,"B":1}
+样例结果: true 目标完成 A lines 87
+[title] 行动记录 · 铁潮净化
+[system] 加密频道建立。全程录音。
+[radio] 中庭积水带电。热成像里至少一个信号带甲壳回波。
+[prose] 04:10。小队沿检修栈道进入 07 号收容中庭。积水没过脚踝，裂纹般的青光在地板格栅下流动。
+[radio] 未命中，目标转入掩体。
+[prose] 射击未中。自爆空壳缩回掩体，暴露面减少。
+[radio] 破门，爆破。
+[prose] 主气闸被爆开，积水与冷光一起涌进中庭。
+
+== M5 隔离区救援 == 成功率 25/25 | 平均伤 0.16 亡 0.00 | 评级 {"A":8,"S":8,"B":5,"C":3,"D":1}
+样例结果: true 目标完成 A lines 106
+[title] 行动记录 · 白塔看护
+[system] 加密频道建立。全程录音。
+[radio] 隔离帘仍挂着。收容架后侧有微弱生命体征。
+[prose] 01:20。小队进入 07 号收容中庭。应急灯只剩琥珀色，隔离帘在无风的中庭里轻轻摆动。
+[radio] 等下一个观察窗口。没有命令不要移动。
+[prose] 小队保持原位。观察手持续报点。十五秒后，入口窗口确认稳定。
+[radio] 撞门。
+[prose] 撞门锤命中锁舌侧。门体向内开启，入口形成。
+
+== M3 样例日志 == 成功率 24/25 | 平均伤 0.20 亡 0.04 | 评级 {"S":5,"B":5,"A":9,"C":4,"D":1,"F":1}
+样例结果: true 目标完成 S lines 89
+[title] 行动记录 · 白噪核心
+[system] 加密频道建立。全程录音。
+[radio] 核心脉动增强。观察窗结霜，红外无法确认载体位置。
+[prose] 23:10。小队进入 07 号收容中庭。收容环的蓝光透过积水，观察窗上结了一层白霜。
+[radio] 首发命中，目标失去行动能力。
+[prose] 一发命中。步枪空壳从射击位置倒下，武器脱手。
+[radio] 锁舌已开。
+[prose] 门被推开至通行宽度。无额外噪音。
+
+---- FULL SAMPLE LOG ----
+0s [title] 行动记录 · 白噪核心
+1s [system] 加密频道建立。全程录音。
+5s [radio] OVERWATCH: 核心脉动增强。观察窗结霜，红外无法确认载体位置。
+8s [prose] 23:10。小队进入 07 号收容中庭。收容环的蓝光透过积水，观察窗上结了一层白霜。
+11s [radio] OVERWATCH: 首发命中，目标失去行动能力。
+11s [prose] 一发命中。步枪空壳从射击位置倒下，武器脱手。
+16s [radio] BR-04-2: 锁舌已开。
+16s [prose] 门被推开至通行宽度。无额外噪音。
+16s [prose] 二号入口同步破开。敌方正面对双向威胁。
+16s [system] 噪音评估：中等。目标区域进入戒备。
+16s [radio] BR-04-2: 闪光投出。
+16s [prose] 闪光在目标区引爆。2 个目标暂时失去视觉，突入窗口建立。
+18s [radio] BR-04-1: 进入。
+18s [prose] 第一人入室建立掩护位，第二人越位推进。交替清角。
+18s [prose] 支援组自东侧观察窗进入，形成交叉射界。
+18s [system] 窗口进入：无掩体，停留期间受额外射击风险。
+19s [prose] 中庭内环被移动掩体围住。载体站在控制台前，甲壳护卫分散在掩体后。观察窗是它最后的退路。
+19s [system] 接触确认：4 个收容体信号。
+19s [prose] 东侧观察窗射界已控制。目标退回内环。
+20s [prose] 破门声压过中庭，几个收容体同时惊起，缩向最近的掩体。
+20s [meta] undefined
+20s [meta] undefined
+20s [meta] undefined
+20s [meta] undefined
+20s [meta] undefined
+20s [meta] undefined
+21s [radio] BR-04-1: 向前推进。
+21s [prose] BR-04-1 前出至下一掩体，射界延伸至房间深处。
+21s [system] 甲壳碎裂。甲壳护卫失去外层防护。
+21s [radio] BR-04-1: 命中甲壳，未能穿透。
+21s [prose] 子弹被甲壳弹开。甲壳护卫仍保持射击姿势。
+21s [radio] BR-04-2: 向前推进。
+21s [prose] BR-04-2 前出至下一掩体，射界延伸至房间深处。
+21s [radio] BR-04-2: 命中，目标仍具威胁。
+21s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+21s [system] 甲壳碎裂。甲壳护卫失去外层防护。
+21s [radio] BR-04-3: 命中甲壳，未能穿透。
+21s [prose] 子弹被甲壳弹开。甲壳护卫仍保持射击姿势。
+21s [radio] BR-04-4: 命中，目标仍具威胁。
+21s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+21s [prose] 敌方火力覆盖入口，弹着点集中在门框上沿。
+22s [meta] undefined
+22s [meta] undefined
+22s [prose] BR-04-1 沿掩体线前出，占住下一个射击位。
+22s [prose] BR-04-2 沿掩体线前出，占住下一个射击位。
+22s [meta] undefined
+22s [meta] undefined
+22s [meta] undefined
+23s [radio] BR-04-1: 命中，目标仍具威胁。
+23s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+23s [radio] BR-04-2: 命中，目标仍具威胁。
+23s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+23s [radio] BR-04-3: 命中，目标仍具威胁。
+23s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+23s [radio] BR-04-4: 命中，目标仍具威胁。
+23s [prose] 甲壳护卫中弹，仍保持武器。继续压制。
+23s [prose] 第二阵齐射压低射界，入口暂时无法通过。
+24s [meta] undefined
+24s [meta] undefined
+24s [meta] undefined
+24s [prose] BR-04-3 沿掩体线前出，占住下一个射击位。
+24s [prose] BR-04-4 沿掩体线前出，占住下一个射击位。
+24s [meta] undefined
+25s [radio] BR-04-1: 有埋伏！
+25s [prose] 潜伏空壳从掩体后显现，甲壳表面还挂着伪装网。
+25s [radio] BR-04-1: 目标倒下。
+25s [prose] BR-04-1 一次短点射命中。甲壳护卫失去行动能力。
+25s [radio] BR-04-2: 命中，目标仍具威胁。
+25s [prose] 潜伏空壳中弹，仍保持武器。继续压制。
+25s [radio] BR-04-3: 目标倒下。
+25s [prose] BR-04-3 一次短点射命中。甲壳护卫失去行动能力。
+25s [prose] 持续火力封锁门口，小队被迫贴墙。
+26s [prose] 潜伏空壳 放弃掩体，突然压上。
+26s [meta] undefined
+26s [meta] undefined
+26s [meta] undefined
+26s [meta] undefined
+26s [meta] undefined
+27s [radio] BR-04-1: 命中，目标仍具威胁。
+27s [prose] 潜伏空壳中弹，仍保持武器。继续压制。
+27s [radio] BR-04-2: 命中，目标仍具威胁。
+27s [prose] 潜伏空壳中弹，仍保持武器。继续压制。
+27s [prose] 射击未命中。潜伏空壳仍处于掩体后。
+27s [radio] BR-04-4: 目标倒下。
+27s [prose] BR-04-4 一次短点射命中。潜伏空壳失去行动能力。
+27s [radio] BR-04-1: 目标控制。
+27s [prose] 载体 · 研究员已被压制并上锁。确认存活，核心脉动下降。
+27s [prose] 核心载体被控制。裂隙脉动停止，中庭重新接入异常管理部网络。
+27s [system] 行动结束 · 目标达成 · 用时 00:27 · 评级 S
+sim-test: regression checks passed
+char-test: all checks passed
+tactics-test: passed (60 paths in 9ms)
+战术回归：240 局
+  敌人移动 1333 | 队员移动 2833 | 平均每局 17.4
+  敌方分布 alert 35.3% | reposition 22.9% | advance 15.8% | reinforce 15.2% | rout 5.0% | charge 3.4% | seek 2.6%
+  我方分布 push 1448 | join 237 | rescue 297 | los 57
+  掩护待命 1.65/局 | 目标分工 0.52/局 | 掩护救援 1.73/局
+tac-behavior-test: all checks passed
+
+== 单场实时模拟 ==
+  PASS simulate.valid
+  PASS 事件流完整 28 种事件
+  PASS 时长为秒制 time=67s
+  PASS 有射击交换 engage=209
+  PASS 命中结算 hits=132/shots=64
+  PASS 终局事件 success=true reason=目标完成 grade=C
+  PASS 敌方有移动
+  PASS 同 seed 可复现 67|true|0 vs 67|true|0
+
+== 100 局快进 ==
+  耗时 3045ms（30ms/局）| 胜率 43/100 | 时长 P10/P50/P90 = 47/56/115s | 亡 0.07 倒 1.95 | 弹耗 52 发/局
+  PASS 零异常 0 局异常
+  PASS 每敌耗时落位 14~45 秒 P50=56s / 3.0 敌 = 19s/敌
+  PASS 超时局占比 < 20%
+  PASS 胜率区间 25~85% 43%
+  PASS 救援循环生效 倒 1.95 亡 0.07
+  PASS 快进性能 < 200ms/局
+
+== 回合制回归（同入口） ==
+  PASS 回合制仍可用 time=36s（旧 15 回合≈30s）
+  PASS 回合制回合语义
+
+== 特殊任务冒烟 ==
+  PASS tinhouse 实时跑通 success=true time=51s reason=目标完成
+  PASS drydock 实时跑通 success=true time=51s reason=目标完成
+  PASS ward 实时跑通 success=false time=55s reason=小队失去行动能力
+  PASS whitenoise 实时跑通 success=true time=87s reason=目标完成
+
+全部通过
+
+== 1000 seed 生成校验 ==
+  生成耗时 15156ms（15.2ms/seed）
+  PASS 1000 seed 零异常零死区 0 异常
+  PASS 层数分布 2~4 层 {"2":262,"3":380,"4":358}
+  PASS 目标五类全部出现 {"rescue":210,"capture":197,"clear":201,"sabotage":180,"recover":212}
+  PASS BOSS 率 25~35% 30.4%
+  PASS 楼梯链全连通 2096 对竖井
+  PASS 暗区出现 73.8% 局有暗区
+  PASS 7 主题池全部出现 {"atrium":465,"archive":418,"lab":438,"power":435,"depot":455,"ward":474,"transit":411}
+  PASS 敌量规模 4~9（多层实时降档口径） 均值 6.3
+  PASS 每层掩体 ≥ 6 均值 21.3
+
+== 确定性 ==
+  PASS 同 seed 生成一致
+  PASS 不同 seed 生成不同
+
+== 多层 headless 随机局 ==
+  耗时 5613ms（140ms/局）| 胜率 36/40 | 时长 P10/P50/P90 = 89/151/281s
+  PASS 多层局零异常 0 局异常
+  PASS 胜利局有跨层推进或单层完成 含 floorChange 的局 38/40
+  PASS 至少一次跨层事件存在于全样本 局数 38
+  PASS 多层时长 P50 < 700s P50=151s
+  PASS 胜利局有战果或目标推进 胜率 90%（校准在步骤 6）
+
+== 跨层强制验证 ==
+  PASS 深层目标局可模拟 目标 F2/2 success=true
+  PASS 有跨层事件（目标在深层时） 发生 4 次换层
+
+全部通过
+
+== 目标优先级 ==
+  PASS 看护 > 普通敌 2.35 vs 0.35
+  PASS 机枪手 > 普通敌 1.85 vs 0.35
+  PASS HVT > 看护 2.85 vs 2.35
+  PASS 看护 > 机枪手（决策顺序）
+  PASS 残血收割加权 1.02 vs 0.35
+  PASS 空输入安全
+
+== 有 / 无狙击对比（belfry 400 局，同图配对） ==
+  胜率：无狙击 51% → 有狙击 81% | 狙击 1.2 发/局 1.1 杀/局 | 均时 57s
+  PASS 狙击带来正向收益 81% vs 51%
+  PASS 不过强（增益 ≤ 38pp） +30pp
+  PASS 有狙击绝对胜率 ≤ 93%（非无脑必胜） 81%
+  PASS 狙击增益有限（≤ 30pp） +30pp
+  PASS 不过弱（每局至少 1 发） 1.2 发/局
+  PASS 狙击有实际战果 1.05 杀/局
+
+== 充能节奏与伤害口径 ==
+  PASS 有狙击射击事件（12 局样本） 13 发
+  PASS 充能间隔 ≥ 20 秒 最小间隔 34.0s
+  PASS 重甲伤害减半（44%~66% 血上限） 无 armor 采样（跳过）
+  PASS 充能值不溢出（封顶） 3.4/34
+
+== HVT 压制口径 ==
+  PASS HVT 被狙击压制（pin 事件） 47 次压制
+  PASS 狙击未直接击杀 HVT HVT 死亡局 0（可能死于其他原因，非狙击口径）
+
+== 4+1 招募与槽位 ==
+  PASS 狙击批占比 30%~50% 41%
+  PASS 狙击批为三选一
+  PASS 招募后进独立槽 sniperId=C604
+  PASS 不占 4 人出击编成 squadIds=[]
+  PASS sniperOf 可读取 白噪
+  PASS 已有狙击手后不再出狙击批 0 批
+  PASS 可卸下狙击槽
+  PASS 常规职业不可入狙击槽
+
+全部通过
+
+== 身体占据：敌我不再互相穿透 ==
+  样本 48 局 | 穿模帧 0 | 均 0.00 帧/局 | 最近距离 2.11 (standard-0) | 绕行 743
+  PASS 敌我最近距离 > 身体半径之和的 60% 2.11 单位
+  PASS 穿模帧 < 1 帧/局 0.00
+  PASS 出现穿模的局 < 20% 0%
+  PASS 确实发生了绕行（不是靠站桩回避） 743 次改道
+  PASS 同 seed 可复现 2.12 / 2.12
+
+全部通过
+
+== 主动撤离：全员能在时限内离场 ==
+  PASS 撤离全部结算 9/9 场
+  PASS 最长撤离耗时 < 60 秒 44.1 秒
+  PASS 没有队员卡在门边 无
+  PASS 撤退令能打断推进路线 4/4 人已改道
+
+全部通过
+
+== 极端输入 ==
+  PASS 空编队不抛异常 · valid=true
+  PASS 空编队有明确结果 · valid=true
+  PASS 单兵推演有效 · grade=F time=418
+  PASS 重复撤离指令幂等 · true/true/false
+  PASS 非法姿态被忽略 · assault/assault/assault
+  PASS 不存在目标返回 false
+  PASS 指令接口不抛异常 · ok
+  PASS 超时能结束 · time=141 success=false
+  PASS 极端劣势仍有合法结算 · grade=F hpLost=130
+  PASS 重伤出征不崩溃 · hpLost=380
+  PASS 重伤局血量不越界 · ok
+
+全部通过
+
+== 荣誉榜 ==
+  PASS 阵亡者进入荣誉榜 · 条数=1
+  PASS 记录真名 · 林听澜
+  PASS 记录代号 · 灰雀
+  PASS 死因写明击倒者 · 被 寄生体 击倒，失血过多
+  PASS 死因写明失血 · 被 寄生体 击倒，失血过多
+  PASS 角色已移出角色池
+  PASS 榜单不随角色移除而消失
+  PASS 自爆死因单独成句 · 被 自爆体 的自爆冲击掀翻，失血过多
+  PASS 自爆文案仍标明失血 · 被 自爆体 的自爆冲击掀翻，失血过多
+  PASS 记录倒地楼层 · 2
+  PASS 无来源也有死因文案 · 失血过多，未能救回
+  PASS 存活队员不进入荣誉榜 · 条数=0
+  PASS 榜单上限 120 条 · 条数=120
+  PASS 最新的阵亡排在最前 · 林听澜
+  PASS 脏条目被过滤 · 保留=2
+  PASS 非字符串代号归为空 · ""
+  PASS 缺失死因有兜底 · 失血过多
+  PASS 非法楼层归空 · null
+  PASS 超长姓名被截断 · 12 字
+  PASS 老存档补空榜单
+  PASS 非数组榜单被重置
+  PASS 存档往返保留榜单
+  PASS 存档往返保留姓名 · 林听澜
+  PASS 存档往返保留死因 · 被 重装寄生体 击倒，失血过多
+
+荣誉榜全部通过
+
+---- 采样 ----
+  局数 6 / 意图样本 4748
+  出现过的意图 待命×1857 | 找射界×2637 | 闪避×21 | 收容×95 | 撤离×110 | 已撤离×28
+
+---- 断言 ----
+  PASS 跑满 6 局 6 局
+  PASS 每局都采到意图 4748 条
+  PASS 没有缺字段的意图 0 条
+  PASS kind/hold 取值合法 0 条
+  PASS KIA 不带意图 0 条
+  PASS 意图至少 4 种（状态机在驱动） 6 种
+  PASS 包含移动类意图
+  PASS 包含静态意图
+  PASS 不出现空串或占位符
+
+全部通过
+
+== 技能文案 ==
+  技能池 23 条（不含精英）
+  PASS 每条技能都有非空文案 · 脏文案 0 条
+  PASS 每条技能文案都带数值或明确结果 · 无数值 0 条
+  PASS 文案不是同一个兜底字符串 · 去重后 22 种 / 23 条
+  PASS power 翻倍后文案数值变化 · 全队命中 +5% → 全队命中 +10%
+  PASS 百分比按一位小数格式化 · 全队命中 +10%
+  PASS effect teamAcc 文案正确 · 全队命中 +5%
+  PASS effect enemyAccDown 文案正确 · 敌方命中 −6%
+  PASS effect selfExposureDown 文案正确 · 自身暴露 −15%
+  PASS effect extraBurst 文案正确 · 每次射击 +3 发
+  PASS effect followUp 文案正确 · 命中后 40% 追加伤害
+  PASS effect woundSave 文案正确 · 首次致命伤保留基础生命（普通 10／精英 1）
+  PASS effect breachQuiet 文案正确 · 破门噪音 −2
+  PASS effect entrySurprise 文案正确 · 突入先手 +2.5
+  PASS effect breachStun 文案正确 · 入口 2 名收容体失能
+  PASS effect sniperCharge 文案正确 · 狙击充能 −4 秒
+  PASS 未知 effect 回落到 short
+  PASS short 也缺失时回落到 desc
+  PASS 全空时不返回 undefined
+  PASS skillLine(角色) 与 skillEffectLine 一致 · 自身命中 +17% · 前压一掩体
+  PASS 无技能角色给固定文案
+  PASS 战斗技能有持续回合
+  PASS 支援技能不显示持续
+  PASS 缺失 duration 按 1 回合
+  PASS 精英技能能出带数值文案 · 全队命中 +8%
+
+技能文案全部通过
+== 1. 数量与等级分布 ==
+  PASS 共 16 件 got 16
+  PASS 四档各 4 件 {"stable":4,"drifting":4,"active":4,"breaching":4}
+  PASS 等级表四档
+
+== 2. 每件字段完整 ==
+  PASS 16 件字段齐全
+
+== 3. id / 编号 / effect 唯一 ==
+  PASS id 唯一
+  PASS 编号唯一
+  PASS effect 唯一（否则 effectsFor 会互相覆盖） quietStep,darkAim,darkSight,symbiote,foldEntry,bloodHold,containGear,backdoor,riftEye,echoEar,slowClock,sampleBox,voidPocket,metronome,breachBait,vine
+  PASS 编号格式 AM-### AM-004,AM-011,AM-019,AM-026,AM-033,AM-041,AM-047,AM-052,AM-058,AM-064,AM-071,AM-077,AM-083,AM-089,AM-094,AM-101
+
+== 4. 收容措施与附录 ==
+  PASS 措施与附录都成立
+
+== 5. 维持成本与等级一致 ==
+  PASS 等级与代价匹配
+
+== 6. 初始蓝图指向真实条目 ==
+  PASS 初始蓝图两件 quietBell,coldPlate
+  PASS 初始蓝图都存在 quietBell,coldPlate
+  PASS 军械库与蓝图一致 quietBell,coldPlate
+  PASS 新档样本从 0 开始
+  PASS 新档携带计数为空
+
+== 7. 携带场次与附录解锁 ==
+  PASS 未携带时为 0
+  PASS 读到累计场次
+  PASS 第 5 场后附录二解锁
+  PASS 第 5 场后附录一已解锁
+  PASS 脏档字符串被转成数字
+  PASS 负数归零
+
+== 8. 结算：携带计数与首捉蓝图 ==
+  PASS 携带场次 +1 1
+  PASS 样本累计 3 3
+  PASS 首捉解锁蓝图 quietBell,coldPlate,ironLung
+
+== 9. 档案入口数据结构可直接渲染 ==
+  PASS 每件都能取到等级文案
+  PASS 未知等级回退稳态
+
+== 10. 档案馆内容层（v3.15.0） ==
+  PASS 五个分类 got 5
+  PASS 条目数组存在
+  PASS 空柜 byKind 返回空数组
+  PASS 未知 id 返回 null
+  PASS 未知分类回退「未分类」
+  PASS 精英池是数组
+  PASS 精英池当前为空（等指挥官建档） got 0
+
+=== 合计 全部通过 ===
+== 1. 条件不满足时拒绝 ==
+  PASS 会话有效
+  PASS 满血且未眩晕被拒绝
+  PASS 不存在的目标被拒绝
+  PASS 快照带 containable=false
+
+== 2. 闪光眩晕后可收容 ==
+  PASS 会话有效
+  PASS 闪光命中后 containable=true {"stunned":true,"containable":true}
+  PASS 眩晕目标接受指令
+  PASS 产生收容事件 contain=2
+  PASS stats.contained ≥ 1 contained=2
+  PASS 无归档匣时样本=具数 samples=2 contained=2
+  PASS 记录收容种类 [{"label":"测试体","blueprintId":"archiveBox"},{"label":"看守","blueprintId":"archiveBox"}]
+
+== 3. 归档匣把样本翻倍 ==
+  PASS 归档匣进入 effects
+  PASS 收容成功 contained=2
+  PASS 样本 = 具数 × 2 samples=4 contained=2
+
+== 4. 维持成本每场固定扣除 ==
+  PASS 被动效果同样扣污染 {"A1":15}
+  PASS 反噬累计正确 backlash=1
+
+== 5. 撤销指令后不再派人 ==
+  PASS 撤销返回 true
+  PASS 撤销后没有收容事件
+
+=== 合计 全部通过 ===
+
+== 1. 拆解金额按等级 ==
+  PASS 稳态 2 点
+  PASS 游移 4 点
+  PASS 活性 7 点
+  PASS 溃散 12 点
+  PASS 未知等级兜底 2
+
+== 2. 拆解生效 ==
+  PASS 返回拆解结果
+  PASS 情报点按溃散档 +12 intel=12
+  PASS 军械库少一件
+  PASS 蓝图仍在
+
+== 3. 未持有不能拆 ==
+  PASS 重复拆解返回 null
+  PASS canSalvage 为 false
+  PASS 乱 id 返回 null
+
+== 4. 拆解同步卸装 ==
+  PASS 背包里已移除
+  PASS 队员身上已卸下
+  PASS 返回被卸下的呼号 A1
+
+== 5. 刷新招募 ==
+  PASS 常规批可刷新 1
+  PASS 扣 1 情报点 intel=2
+  PASS id 保持不变
+  PASS 候选换了一批
+  PASS 初始批拒绝
+  PASS 精英批拒绝
+  PASS 情报点不足拒绝
+  PASS 失败不扣点
+
+=== 全部通过 ===
+== 1. 兵种推导 ==
+  PASS pistol/volatile → bomber bomber 自爆
+  PASS smg/lurker → ambusher ambusher 伏击
+  PASS rifle/armor → bulwark bulwark 甲壳
+  PASS smg/无 → rusher rusher 冲锋
+  PASS mg/无 → suppressor suppressor 压制
+  PASS pistol/无 → skirmisher skirmisher 游击
+  PASS rifle/无 → rifleman rifleman 步枪
+
+== 2. 快照字段 ==
+  PASS throws 是数组
+  PASS enemy.moving 为布尔
+  PASS enemy.roleLabel 非空 自爆
+
+== 3. 投掷与爆炸 ==
+  PASS 出现投掷事件 throw=19/8局
+  PASS 投掷后发生爆炸 blast=18
+  PASS 爆炸带坐标与来源楼层
+  PASS 爆炸会结算命中人数 hit=1
+
+== 4. 队员会躲雷 ==
+  PASS 产生闪避移动（有投掷时） dodge=10 throw=18
+  PASS 闪避意图文案为「闪避」 闪避
+
+== 5. 投掷预算 ==
+  PASS 6 局投掷总量不超过 6×(4+敌量) throw=14
+
+=== 全部通过 ===
+
+== 1. 台词表 ==
+  PASS 12 个触发点 12 个
+  PASS 每条至少 2 个变体 25 句
+  PASS 单句不超过 7 字 OK
+  PASS pick 返回表内台词
+  PASS 未知 key 返回 null
+  PASS pri 默认 2 / 关键 3
+  PASS 不含第一人称与情绪词 OK
+
+== 2. 真实关卡触发 ==
+  PASS 10 局里产生了台词 56 句
+  PASS 说出的每一句都在表里 OK
+  PASS 快照里出现过气泡 1182 帧
+  PASS 气泡会自行消失 约 1.6 秒
+  PASS 使用了多个触发点 lurker×3 armorBreak×5 wounded×12 teamDown×16 containFail×1 throwIn×11 flank×5 suppressed×1 volatile×2
+
+== 3. 冷却 ==
+  PASS 同一人两次间隔 ≥ 4 秒 OK
+
+== 4. 倒地必有人喊 ==
+  PASS 倒地事件与喊话同量级（关键事件不吃概率） 倒地 7 次 / 喊话 23 次
+
+=== 全部通过 ===
+
+== 出生血量 ==
+  PASS 取到敌人样本 27 个
+  PASS 敌人出生满血（hp === hpMax） 无溢出
+  PASS 敌人血量比例在 [0,1] OK
+  PASS 血量基数恒为正 OK
+  PASS 队员 hp ≤ hpMax OK
+  PASS 投掷物半径为正 OK
+
+== 武器映射 ==
+  SKIP 当前数据池无 shotgun 敌人（守卫保持待命）
+
+=== 全部通过 ===
+== 作战回放采集 ==
+  PASS 五局都有回放数据（高光不会全空） 5/5
+  PASS 每局最多四条（战报只播四条） 最长 4
+  PASS 按时间升序（回放要顺着时间走）
+  PASS 每条都有类型键 engageDown / contain / downed / breach
+  PASS 每条都有在场单位快照 平均 6.1 个
+  PASS 每条都有焦点坐标（否则回放框落在画面角落）
+  PASS 快照里至少一名队员（否则读不出是「我方视角」）
+  PASS 包含最高权重事件 maxW=8
+  PASS 非实时模式不产出回放（不白占内存） 条数 0
+
+合计 9 通过 / 0 失败

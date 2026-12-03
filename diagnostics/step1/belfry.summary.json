@@ -1,0 +1,189 @@
+{
+  "id": "belfry",
+  "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+  "inputHash": "b8f0d423dd9870fa11380296afd46b78a9f06944b10787a92b7617045710aab8",
+  "rng": {
+    "1": {
+      "seed": 702558204,
+      "count": 739,
+      "digest": "c76b02061748dac4ce757f52abee7f78d8f7a23a6e84007175a8197b3763cf1e"
+    },
+    "2": {
+      "seed": 1282123915,
+      "count": 15,
+      "digest": "cb82b6371fb6aae38455e72fd181f236ee9911773caa9fa2345a366b80b89fc7"
+    },
+    "3": {
+      "seed": 2999366615,
+      "count": 3,
+      "digest": "1c374fd4f8b9f3c2861035e043e42c6c9d3e5bbd0a9d15c4c79c024d9d249b50"
+    },
+    "4": {
+      "seed": 3441311916,
+      "count": 436,
+      "digest": "b622689fed2334dbcf561dbf5bf7d2e495c075cb468bc43fac8f5eb2a03ba51e"
+    }
+  },
+  "snapshotEventResultHash": "c82b5a2d8d53e52180d8d52b8c56f486a4ad90050fb3cb03df6db701cceee0aa",
+  "identical": true,
+  "completed": true,
+  "elapsed": 40.74000000000077,
+  "steps": 408,
+  "events": 246,
+  "counts": {
+    "engine-event": 257,
+    "shoot-enter": 177,
+    "opShoot-branch": 177,
+    "shoot-exit": 177,
+    "fire-cooldown": 177,
+    "sight": 351,
+    "score": 611,
+    "compare": 116,
+    "target": 117,
+    "move-enter": 80,
+    "move-target": 4,
+    "path-result": 25,
+    "route-request": 17,
+    "route-accepted": 17,
+    "opMove-branch": 80,
+    "move-exit": 80
+  },
+  "branches": {
+    "not_entered": 50,
+    "shot_resolved": 105,
+    "armor_absorbed": 5,
+    "hunt_route": 3,
+    "inactive_or_not_entered": 16,
+    "route_in_progress": 58,
+    "jam": 7,
+    "rescue_handled": 1,
+    "retreat": 10,
+    "retreat_delegate": 2
+  },
+  "rejects": {},
+  "targetChanges": 3,
+  "targetChangeExamples": [
+    {
+      "t": 8.259999999999913,
+      "op": "A1",
+      "from": "E3",
+      "to": "E2",
+      "rawBest": "E2"
+    },
+    {
+      "t": 10.159999999999872,
+      "op": "A1",
+      "from": "E2",
+      "to": "E3",
+      "rawBest": "E2"
+    },
+    {
+      "t": 34.57999999999981,
+      "op": "A4",
+      "from": "E1",
+      "to": "E3",
+      "rawBest": "E2"
+    }
+  ],
+  "armorUndefinedCooldown": 5,
+  "stationaryRouteSamples": 65,
+  "stationaryExamples": [
+    {
+      "t": 8.979999999999897,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E3",
+      "body": 1.4200000000000008,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 1.9600000000000013,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E3",
+      "body": 2.4200000000000017,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E1",
+      "body": 1.2800000000000007,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 2.960000000000002,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E3",
+      "body": 3.4200000000000026,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E1",
+      "body": 2.2800000000000016,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 3.960000000000003,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E3",
+      "body": 4.419999999999994,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E1",
+      "body": 3.2800000000000025,
+      "stuck": 0
+    },
+    {
+      "t": 12.979999999999812,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 4.959999999999982,
+      "stuck": 0
+    },
+    {
+      "t": 12.979999999999812,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E3",
+      "body": 5.419999999999972,
+      "stuck": 0
+    }
+  ],
+  "dropped": 0
+}

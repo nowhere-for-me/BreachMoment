@@ -1,0 +1,103 @@
+'use strict';
+/* Developer-only VM instrumentation. Never imported by the game build.
+ * Captures original branch results, never calls RNG/scoring/pathfinding twice.
+ * Exact anchors intentionally fail closed when engine structure changes. */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const crypto = require('crypto');
+const ROOT = path.resolve(__dirname, '../..');
+const enginePath = path.join(ROOT, 'app/src/js/engine.js');
+const hash = s => crypto.createHash('sha256').update(s).digest('hex');
+function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
+  const original = fs.readFileSync(enginePath, 'utf8');
+  if (hash(original) !== '722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  let source = original;
+  const records = []; let dropped = 0, seq = 0;
+  function replace(a, b) {
+    if (source.split(a).length !== 2) throw new Error('Diagnostic anchor changed: ' + a.slice(0, 95));
+    source = source.replace(a, b);
+  }
+  replace('    opts = opts || {};\n\n    /* ---------- v3.0', `    opts = opts || {};
+    function dd(kind, data) { root.__diagnostic(kind, Object.assign({t: typeof rtElapsed === 'number' ? rtElapsed : 0}, data)); }
+    function du(o) { return o && {id:o.id,x:o.x,y:o.y,floor:o.floor,status:o.status,hp:o.hp,entered:o.entered,outside:o.outside,weapon:o.weapon,rounds:o.roundsInMag,spares:o.spareMags,reload:o.reloadT,cd:o.fireCd,jammed:o.jammed,suppressed:o.suppressed,stun:o.stun,busy:o.busy,dragging:o.dragging,contact:o.contactId,body:o.bodyT,stuck:o.stuckT,routeReason:o.routeReason,routeIdx:o.routeIdx,route:o.route,stairTarget:o.stairTarget,facing:o.facing}; }
+    function dw(fn, kind) { return function () { var op=arguments[0], result; dd(kind+'-enter',{unit:du(op),intent:{posture:rtCmd.posture,retreat:rtCmd.retreat,contain:rtCmd.containId,priority:PLAN.priority},focusPair:focusPair}); try { result=fn.apply(null,arguments); return result; } finally { dd(kind+'-exit',{unit:du(op),returned:result===undefined?'undefined':result}); } }; }
+    /* ---------- v3.0`);
+  // Ordered labels include candidate-filter returns as well as whole-function exits.
+  // *_excluded describes one candidate, never a conclusion that the operator cannot fire.
+  function tagReturns(name, endName, labels) {
+    const start = source.indexOf('    function ' + name + '(');
+    const end = source.indexOf('    function ' + endName + '(', start);
+    if (start < 0 || end < 0) throw Error('Missing function ' + name);
+    let part = source.slice(start, end), n = 0;
+    part = part.replace(/return(?: (false|true))?;/g, (s, value, offset) => {
+      // callback returns in opMove do not use this syntax except the explicit no-op skips;
+      // labels include all matches, verified against a pinned list and unit tests.
+      const reason = labels[n++]; if (!reason) throw Error('Unmapped '+name+' return');
+      return `{ dd('${name}-branch',{id:op.id,reason:${JSON.stringify(reason)}}); return${value ? ' '+value : ''}; }`;
+    });
+    if (n !== labels.length) throw Error(name+' returns '+n+' expected '+labels.length);
+    source = source.slice(0,start)+part+source.slice(end);
+  }
+  tagReturns('opMove','routSpot', ['contain_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate','stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
+  function tagShoot() { tagReturns('opShoot','noteOpCross', ['inactive','retreat','busy_rescue_or_contain','not_entered','reload_wait','tactical_reload','no_targetable','contain_target_excluded','other_floor_excluded','out_of_range_excluded','no_visible_pool','no_zone_targets','empty_reload','dry','jam','armor_absorbed','shot_resolved']); }
+  replace('      return s;\n    }\n\n    /* 压制战术窗口', `      dd('score',{op:op.id,target:e.id,score:s,cover:cover,distance:d,priority:PLAN.priority,hp:e.hp,armor:e.armorHp,behavior:e.behavior});
+      return s;
+    }
+
+    /* 压制战术窗口`);
+  replace('        return sb - sa;\n      });\n      var target = targets[0];', `        dd('compare',{op:op.id,a:a.id,b:b.id,sa:sa,sb:sb,contact:contactE&&contactE.id,pair:focusPair,focus:focus,manual:rtCmd.focusId,rescue:rescueWatch});
+        return sb - sa;
+      });
+      var target = targets[0];`);
+  replace('      var target = targets[0];\n      /* v3.10.0 诊断', `      var target = targets[0];
+      dd('target',{op:op.id,target:target.id,rawBest:rawBest,pool:pool.map(function(e){return e.id;}),ordered:targets.map(function(e){return e.id;})});
+      /* v3.10.0 诊断`);
+  replace('      var foe = nearestEnemyOf(op);\n      var sp = spOf(op);', `      var foe = nearestEnemyOf(op);
+      dd('move-target',{op:op.id,target:foe&&foe.id,why:'nearest_targetable_same_floor'});
+      var sp = spOf(op);`);
+  replace('      if (!path || !path.length) return false;\n      /* v3.5.0', `      dd('route-request',{id:entity.id,side:side,reason:reason,path:path});
+      if (!path || !path.length) { dd('route-reject',{id:entity.id,reason:'empty'}); return false; }
+      /* v3.5.0`);
+  replace('        path = rtAvoidBodies(entity, path);\n        if (!path || !path.length) return false;', `        path = rtAvoidBodies(entity, path);
+        if (!path || !path.length) { dd('route-reject',{id:entity.id,reason:'body_avoid_failed'}); return false; }`);
+  replace('      if (len < 0.6) return false;', `      if (len < 0.6) { dd('route-reject',{id:entity.id,reason:'too_short',length:len}); return false; }
+      dd('route-accepted',{id:entity.id,side:side,reason:reason,length:len,path:path});`);
+  replace('        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;\n        return opSp.sight(op.x, op.y, e.x, e.y);', `        var dv=TAC.dist(op.x,op.y,e.x,e.y), vv=visionBetween(opSp,op,e);
+        if(dv>vv) { dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:'out_of_range'}); return false; }
+        var sv=opSp.sight(op.x,op.y,e.x,e.y); dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:sv?'eligible':'blocked'}); return sv;`);
+  replace('          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;', `          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;
+          dd('fire-cooldown',{id:operators[oi].id,returned:fired===undefined?'undefined':fired,next:operators[oi].fireCd});`);
+  replace('    function rtSession() {', `    function rtSession() {
+      if (!dd.wrapped) {
+        opMove=dw(opMove,'move'); opShoot=dw(opShoot,'shoot'); dd.wrapped=true;
+        spaces.forEach(function(space,floor) { var originalPath=space.findPath; space.findPath=function() { var args=Array.prototype.slice.call(arguments), result=originalPath.apply(space,args); dd('path-result',{floor:floor,from:{x:args[0],y:args[1]},to:{x:args[2],y:args[3]},bodyAware:!!args[4],found:!!result,path:result}); return result; }; });
+      }
+      root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd};
+`);
+  tagShoot();
+  replace('    function ev(kind, data) {', `    function ev(kind, data) {
+      dd('engine-event',{event:kind,data:data});`);
+  replace('        score += rng() * 0.45;\n        if (score > bestScore)', `        score += rng() * 0.45;
+        dd('spot-score',{op:op.id,foe:foe.id,x:s.x,y:s.y,score:score,cover:cover,distance:d,foeDistance:dFoe,claim:claim});
+        if (score > bestScore)`);
+  replace('      if (best) spotClaims[spotKeyOf(best)] = op.id;\n      return best;', `      if (best) spotClaims[spotKeyOf(best)] = op.id;
+      dd('spot-choice',{op:op.id,foe:foe.id,best:best,score:bestScore});
+      return best;`);
+  if (rngOnly) source = original;
+  const rngStats = {}; let rngId = 0;
+
+  replace('    return function () {\n      a |= 0;', '    var diagRngId = root.__newRng(a);\n    return function () {\n      a |= 0;');
+  replace('      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;', '      var value = ((t ^ (t >>> 14)) >>> 0) / 4294967296; root.__rngValue(diagRngId,value); return value;');
+  const sandbox = {module:{exports:{}}, console,
+    __newRng:seed=>{const id=++rngId;rngStats[id]={seed,count:0,hash:crypto.createHash('sha256')};return id;},
+    __rngValue:(id,v)=>{rngStats[id].count++;rngStats[id].hash.update(String(v)+';');},
+    require:p=>require(path.resolve(path.dirname(enginePath),p)), __diagnostic:(kind,data)=>{
+    if(!enabled) return;
+    seq++; if(records.length>=limit) {dropped++;return;}
+    records.push(JSON.parse(JSON.stringify({seq,kind,...data})));
+  }};
+  vm.runInNewContext(source,sandbox,{filename:'engine-diagnostic-vm.js'});
+  return { engine:sandbox.module.exports, records, rng:()=>Object.fromEntries(Object.entries(rngStats).map(([id,v])=>[id,{seed:v.seed,count:v.count,digest:v.hash.copy().digest('hex')}])), fixture:()=>sandbox.__fixture, dropped:()=>dropped, engineHash:hash(original), instrumentedHash:hash(source), clear:()=>{records.length=0;dropped=0;seq=0;} };
+}
+module.exports={load,ROOT,hash};

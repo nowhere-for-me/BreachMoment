@@ -1,0 +1,220 @@
+{
+  "id": "ward",
+  "engineHash": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+  "inputHash": "92b9059fc4435be3e2f6adb84f3f18c0aef04d6b6119b6c42aea92aef2d8abb4",
+  "rng": {
+    "1": {
+      "seed": 1163125748,
+      "count": 923,
+      "digest": "93a52676241c88944fb916c99935b47e23514141567ed2a0435f789f6b33af51"
+    },
+    "2": {
+      "seed": 36210199,
+      "count": 13,
+      "digest": "20089d03394ea7656247b08d3a503825271dd7bb3e1edacc9d5b505d6e7492f5"
+    },
+    "3": {
+      "seed": 1138908779,
+      "count": 3,
+      "digest": "11eac33667847e03ebdd1467396e6e9934b24c4ff245061c40dbccdad692e314"
+    },
+    "4": {
+      "seed": 320700196,
+      "count": 559,
+      "digest": "34a1831050f86a59a67a5cf06c13773ca013bcae63f4bcf0342fbbb1a0e1437d"
+    }
+  },
+  "snapshotEventResultHash": "32e420f5007bf5b34d2b984cd750d0d57f9fd4eebae10e9e055cb159dbf626fc",
+  "identical": true,
+  "completed": true,
+  "elapsed": 55.40000000000306,
+  "steps": 555,
+  "events": 295,
+  "counts": {
+    "engine-event": 307,
+    "shoot-enter": 272,
+    "sight": 426,
+    "score": 520,
+    "compare": 83,
+    "target": 170,
+    "opShoot-branch": 285,
+    "shoot-exit": 272,
+    "fire-cooldown": 272,
+    "move-enter": 108,
+    "move-target": 19,
+    "path-result": 27,
+    "route-request": 18,
+    "route-accepted": 18,
+    "opMove-branch": 108,
+    "move-exit": 108,
+    "spot-choice": 1
+  },
+  "branches": {
+    "shot_resolved": 154,
+    "not_entered": 48,
+    "armor_absorbed": 5,
+    "hunt_route": 10,
+    "inactive_or_not_entered": 12,
+    "route_in_progress": 73,
+    "jam": 11,
+    "contain_target_excluded": 13,
+    "no_visible_pool": 10,
+    "contain_busy": 4,
+    "busy_rescue_or_contain": 44,
+    "rescue_handled": 9
+  },
+  "rejects": {},
+  "targetChanges": 7,
+  "targetChangeExamples": [
+    {
+      "t": 1.540000000000001,
+      "op": "A2",
+      "from": "E1",
+      "to": "E2",
+      "rawBest": "E2"
+    },
+    {
+      "t": 2.4200000000000017,
+      "op": "A1",
+      "from": "E1",
+      "to": "E2",
+      "rawBest": "E1"
+    },
+    {
+      "t": 5.119999999999979,
+      "op": "A2",
+      "from": "E2",
+      "to": "E1",
+      "rawBest": "E1"
+    },
+    {
+      "t": 8.619999999999905,
+      "op": "A1",
+      "from": "E2",
+      "to": "E1",
+      "rawBest": "E1"
+    },
+    {
+      "t": 18.2599999999997,
+      "op": "A3",
+      "from": "E2",
+      "to": "E3",
+      "rawBest": "E3"
+    },
+    {
+      "t": 27.899999999999494,
+      "op": "A1",
+      "from": "E1",
+      "to": "E2",
+      "rawBest": "E2"
+    },
+    {
+      "t": 28.15999999999949,
+      "op": "A2",
+      "from": "E1",
+      "to": "E2",
+      "rawBest": "E2"
+    }
+  ],
+  "armorUndefinedCooldown": 5,
+  "stationaryRouteSamples": 104,
+  "stationaryExamples": [
+    {
+      "t": 6.979999999999939,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 1.9000000000000012,
+      "stuck": 0
+    },
+    {
+      "t": 7.979999999999918,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 2.900000000000002,
+      "stuck": 0
+    },
+    {
+      "t": 8.979999999999897,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 3.900000000000003,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 1.8000000000000012,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 4.8999999999999835,
+      "stuck": 0
+    },
+    {
+      "t": 9.979999999999876,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E3",
+      "body": 1.600000000000001,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 2.800000000000002,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 5.899999999999962,
+      "stuck": 0
+    },
+    {
+      "t": 10.979999999999855,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E3",
+      "body": 2.600000000000002,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A1",
+      "reason": "push",
+      "contact": "E1",
+      "body": 3.800000000000003,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A2",
+      "reason": "push",
+      "contact": "E1",
+      "body": 6.899999999999941,
+      "stuck": 0
+    },
+    {
+      "t": 11.979999999999833,
+      "id": "A3",
+      "reason": "push",
+      "contact": "E3",
+      "body": 3.6000000000000028,
+      "stuck": 0
+    }
+  ],
+  "dropped": 0
+}

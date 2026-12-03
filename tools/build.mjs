@@ -42,20 +42,6 @@ const strays = fs.readdirSync(SRC_DIR)
     ORDER.indexOf(n) < 0 && TEST_ONLY.indexOf(n) < 0);
 if (strays.length) console.warn(`  ⚠ 未纳入构建: ${strays.join(', ')}`);
 
-/** 把 `typeof module === 'object' && module.exports` 常量化为 false，让 DCE 移除 require 分支 */
-const stripCjs = {
-  name: 'strip-cjs',
-  setup(build) {
-    build.onLoad({ filter: /\.js$/ }, async (args) => {
-      let code = await fs.promises.readFile(args.path, 'utf8');
-      const before = code;
-      code = code.replace(/typeof\s+module\s*===\s*['"]object['"]\s*&&\s*module\.exports/g, 'false');
-      code = code.replace(/typeof\s+module\s*!==\s*['"]undefined['"]\s*&&\s*module\.exports/g, 'false');
-      return { contents: code, loader: 'js', watchFiles: [args.path] };
-    });
-  }
-};
-
 const contents = ORDER.map((f) => {
   const abs = path.join(SRC_DIR, f);
   if (!fs.existsSync(abs)) throw new Error(`缺少源文件: ${f}`);

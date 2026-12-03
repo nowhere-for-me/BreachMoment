@@ -655,7 +655,6 @@
   }
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
   function hashString(str) {
     var h = 2166136261 >>> 0;
@@ -683,8 +682,6 @@
     }
     return a;
   }
-
-  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
 
   function specialById(id) { return SPECIAL_BY_ID[id] || null; }
   function postureById(id) { return POSTURE_BY_ID[id] || POSTURES[0]; }

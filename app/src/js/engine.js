@@ -50,7 +50,6 @@
     };
   }
 
-  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
   function randInt(rng, min, max) { return min + Math.floor(rng() * (max - min + 1)); }
 
   function shuffle(rng, arr) {

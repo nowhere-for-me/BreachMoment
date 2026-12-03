@@ -74,7 +74,6 @@
   var WALL_T = 3;          /* 隔断厚度 */
   var STAIR_SIZE = 6;      /* 楼梯井边长 */
   var MIN_COVERS = 6;      /* 掩体数量下限（AI 掩体评估的可用底盘） */
-  var MIN_GAP = 3.2;       /* 掩体间 / 掩体与墙的最小净距（通道宽度下限） */
   var MAX_REGEN = 8;       /* 单层校验失败重掷上限（高难度增兵后空间更挤） */
 
   /* 掩体尺寸表：kind → [wMin, wMax, hMin, hMax] */

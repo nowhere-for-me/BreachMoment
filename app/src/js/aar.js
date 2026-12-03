@@ -10,8 +10,6 @@
 (function (root) {
   'use strict';
 
-  var NS = 'http://www.w3.org/2000/svg';
-
   var KIND = {
     engageDown: { lab: '击倒收容体', tone: 'hit', mark: '×' },
     downed:     { lab: '队员倒地',   tone: 'bad', mark: '!' },

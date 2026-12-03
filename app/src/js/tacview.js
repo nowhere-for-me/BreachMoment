@@ -5,7 +5,6 @@
   'use strict';
 
   var NS = 'http://www.w3.org/2000/svg';
-  var BASE = { x: 0, y: 2, w: 100, h: 60 };
   var TAC = (typeof module === 'object' && module.exports)
     ? require('./tactics.js')
     : root.CQBTactics;
@@ -75,7 +74,6 @@
     var lastFog = 0;
     var lastConeAt = 0;  /* v3.12.0 视锥重建闸门 */
     var fogTimer = null;
-    var explored = {};
     var VISION_R = 22;
     var VISION_HALF = 0.78;
     var VISION_RAYS = 18;
@@ -88,10 +86,8 @@
     } catch (err) { /* ignore */ }
 
     /* ---------- 像素步进与冲击 ---------- */
-    var STEP_MS = 0;   /* v2.5.3：单位动作连续插值（60fps），镜头与特效原本就是每帧 */
     var stepDt = 0;
     var hitStopUntil = 0;                  /* 命中顿帧：单位停住，镜头照走 */
-    var lastHitStopAt = -1e9;
     var shakeAmp = 0;
     var shakeUntil = 0;
     var trailClock = 0;

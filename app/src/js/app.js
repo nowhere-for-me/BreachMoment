@@ -207,11 +207,6 @@
     return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
   }
 
-  function missionById(id) {
-    for (var i = 0; i < MISSIONS.length; i++) if (MISSIONS[i].id === id) return MISSIONS[i];
-    return null;
-  }
-
   function toast(msg) {
     var t = $('toast');
     t.textContent = msg;

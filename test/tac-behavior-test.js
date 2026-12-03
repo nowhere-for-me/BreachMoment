@@ -13,7 +13,7 @@ const roster = DATA.SQUAD.map((o, i) => Object.assign({}, o, { callsign: 'BR-04-
 const MISSIONS = ['belfry', 'tinhouse', 'whitenoise', 'drydock', 'ward'];
 
 function getMission(id, seed) {
-  const run = RUN.createRun(RUN.defaultMeta(), seed, roster);
+  const run = RUN.createRun(RUN.defaultMeta(), 'det:tac-behavior-' + seed, roster);
   let node = null;
   run.layers.forEach(layer => layer.forEach(n => {
     if (!node && n.missionId === id) node = n;

@@ -6,8 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "test": "node test/run-test.js && node test/wound-test.js && node test/loot-test.js && node test/sim-test.js && node test/char-test.js && node test/tactics-test.js && node test/tac-behavior-test.js && node test/rt-sim-test.js && node test/gen-test.js && node test/sniper-test.js && node test/body-test.js && node test/retreat-test.js && node test/edge-test.js && node test/honor-test.js && node test/intent-test.js && node test/skill-text-test.js && node test/archive-test.js && node test/contain-test.js && node test/salvage-test.js && node test/role-throw-test.js && node test/quip-test.js && node test/stat-test.js && node test/film-test.js",
-    "check": "node tools/check.mjs",
-    "build": "node tools/build.mjs",
+    "check": "node tools/dev.mjs check",
+    "build": "node tools/dev.mjs build",
     "serve": "node tools/lib/serve.mjs",
     "audit:controls": "node tools/audit/exec-controls.mjs",
     "audit:tour": "node tools/audit/tour-check.mjs",

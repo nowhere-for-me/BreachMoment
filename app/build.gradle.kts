@@ -38,17 +38,19 @@ val webSourceNames = listOf(
     "audio", "missions", "tactics", "generator", "characters", "quips",
     "engine", "run", "archive", "tacview", "aar", "tour", "app"
 )
-val webSources = webSourceNames.map { layout.projectDirectory.file("src/main/assets/js/$it.js") }
+val webSources = webSourceNames.map { layout.projectDirectory.file("src/js/$it.js") }
 val webBundle = layout.projectDirectory.file("src/main/assets/js/app.min.js")
 
 val buildWeb by tasks.registering(Exec::class) {
     group = "build"
     description = "合并压缩 Web 资源为单文件"
     workingDir = rootProject.projectDir
-    commandLine("node", "tools/build.mjs")
+    commandLine("node", "tools/dev.mjs", "build")
     inputs.files(webSources)
-    inputs.files(layout.projectDirectory.file("tools/build.mjs"))
-    inputs.files(layout.projectDirectory.file("package.json"))
+    inputs.files(rootProject.layout.projectDirectory.file("tools/build.mjs"))
+    inputs.files(rootProject.layout.projectDirectory.file("tools/dev.mjs"))
+    inputs.files(rootProject.layout.projectDirectory.file("package.json"))
+    inputs.files(rootProject.layout.projectDirectory.file("package-lock.json"))
     outputs.file(webBundle)
 }
 

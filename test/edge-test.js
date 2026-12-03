@@ -1,6 +1,6 @@
 /* 极端输入：空编队、单兵、全倒地、超时、重复指令 */
 const path = require('path');
-const ROOT = '/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1d78-02f4badde000/s3/app/src/js/';
+const ROOT = path.resolve(__dirname, '../app/src/js');
 global.CQB_DATA = require(path.join(ROOT, 'missions.js'));
 const RUN = require(path.join(ROOT, 'run.js'));
 const ENGINE = require(path.join(ROOT, 'engine.js'));

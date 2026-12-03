@@ -4,6 +4,8 @@
 (function (root) {
   'use strict';
 
+  var DATA = (typeof module === 'object' && module.exports)
+    ? require('./missions.js') : root.CQB_DATA;
   var NS = 'http://www.w3.org/2000/svg';
   var TAC = (typeof module === 'object' && module.exports)
     ? require('./tactics.js')
@@ -440,7 +442,7 @@
         u.floor = o.floor || 0;
         setPos(u, o.x, o.y, flCh);
         setFacing(u, o.facing || 0);
-        if (typeof o.hp === 'number') setHp(o.id, o.hp, o.hpMax || 10);
+        if (typeof o.hp === 'number') setHp(o.id, o.hp, o.hpMax || DATA.OP_HP);
         if (o.status === 'downed') setDowned(o.id, true);
         else if (o.status === 'kia') {
           setDowned(o.id, true);
@@ -2087,6 +2089,15 @@
       hpFill.setAttribute('height', '0.95');
       hpFill.setAttribute('rx', '0.3');
       g.appendChild(hpFill);
+      var hpValue = null;
+      if (type === 'op') {
+        hpValue = document.createElementNS(NS, 'text');
+        hpValue.setAttribute('class', 'tac-hp-value');
+        hpValue.setAttribute('x', '0');
+        hpValue.setAttribute('y', (labelBelow ? hpY - 0.75 : hpY + 2.75).toFixed(2));
+        hpValue.setAttribute('text-anchor', 'middle');
+        g.appendChild(hpValue);
+      }
 
       var downMark = document.createElementNS(NS, 'g');
       downMark.setAttribute('class', 'tac-downmark');
@@ -2121,7 +2132,7 @@
       else stairRing.setAttribute('style', 'display:none');
       var unit = {
         id: id, type: type, g: g, core: core, arrow: arrow,
-        hpFill: hpFill, hpW: hpW, hpBg: hpBg,
+        hpFill: hpFill, hpW: hpW, hpBg: hpBg, hpValue: hpValue,
         stairRing: stairRing, ringLen: ringLen,
         x: x, y: y, tx: x, ty: y, inside: false, floor: 0
       };
@@ -2178,7 +2189,7 @@
         var unit = addUnit(op.id, 'op', pos.x, pos.y, slotLabel, 1.65, index % 2 === 1, op.callsign || op.id);
         var v = inward(entry);
         setFacing(unit, Math.atan2(v.y, v.x));
-        if (typeof op.hp === 'number') setHp(op.id, op.hp, op.hpMax || 10);
+        if (typeof op.hp === 'number') setHp(op.id, op.hp, op.hpMax || DATA.OP_HP);
       });
     });
 
@@ -2445,6 +2456,10 @@
       g.classList.toggle('hp-mid', ratio > 0.34 && ratio <= 0.66);
       g.classList.toggle('hp-low', ratio > 0.001 && ratio <= 0.34);
       g.classList.toggle('hp-empty', ratio <= 0.001);
+      if (u.hpValue) {
+        var label = DATA.hpText(hp, hpMax);
+        if (u.hpValue.textContent !== label) u.hpValue.textContent = label;
+      }
       u.hp = hp;
       u.hpMax = hpMax;
     }
@@ -3024,7 +3039,7 @@
           splatter(downU, 'blood');
           screenFlash('red');
           kick(e.opId, 'hit', 460);
-          setHp(e.opId, 0, e.hpMax || 10);
+          setHp(e.opId, 0, e.hpMax || downU.hpMax || DATA.OP_HP);
           setDowned(e.opId, true);
           shakeScreen(3, 230);
         }
@@ -3051,7 +3066,7 @@
       if (e.kind === 'bleedout') {
         var deadU = units[e.opId];
         if (deadU) {
-          setHp(e.opId, 0, deadU.hpMax || 10);
+          setHp(e.opId, 0, deadU.hpMax || DATA.OP_HP);
           setDowned(e.opId, true);
           if (deadU.g.classList) deadU.g.classList.remove('dragged');
           deadU.g.classList.add('kia');

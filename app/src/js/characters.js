@@ -351,9 +351,12 @@
     c.exposure = round3(clamp(exposure, 0.82, 1.30));
     c.role = cls.role;
     c.weapon = cls.weapon;
-    /* 血量上限由耐力派生：9–11 点，对应 3–4 发步枪弹。
-       体质差异只有 ±1，不会破坏「三到四枪倒」的统一手感。 */
-    c.hpMax = clamp(10 + Math.round((c.stats.endurance - 55) / 20), 9, 11);
+    /* 普通队员基础上限固定 100；精英不套用普通尺度，也不覆盖已指定的上限。 */
+    if (c.elite || c.eliteId) {
+      if (!(typeof c.hpMax === 'number' && isFinite(c.hpMax) && c.hpMax > 0)) {
+        c.hpMax = clamp(10 + Math.round((c.stats.endurance - 55) / 20), 9, 11);
+      }
+    } else c.hpMax = 100;
     return c;
   }
 
@@ -671,7 +674,7 @@
       case 'suppression': return '压制推进 · 敌命中 −' + Math.round(p * 1000) / 10 + '%';
       case 'extraBurst': return '每次射击 +' + Math.round(p) + ' 发';
       case 'followUp': return '命中后 ' + Math.round(p * 100) + '% 追加伤害';
-      case 'woundSave': return '首次致命伤压成 1 血';
+      case 'woundSave': return '首次致命伤保留基础生命（普通 10／精英 1）';
       case 'surge': return '自身命中 ' + pctText(p) + ' · 前压一掩体';
       case 'breachQuiet': return '破门噪音 −' + Math.round(p);
       case 'entrySurprise': return '突入先手 +' + (Math.round(p * 10) / 10);

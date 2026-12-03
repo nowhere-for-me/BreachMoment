@@ -383,6 +383,7 @@ html[data-theme="light"] .ts-tab {
 .ts-portraits .lc-bar {
   /* flex:1 在 column 容器里等于 flex-basis:0，会把 height 吃掉，实测塌成 0 高 */
   flex: 0 0 3px;
+  align-self: stretch;
   height: 3px;
   background: rgba(255, 255, 255, 0.12);
 }
@@ -433,61 +434,6 @@ html[data-theme="light"] .ts-tab {
   display: none !important;
 }
 
-/* ---------- 竖屏 ---------- */
-@media (max-aspect-ratio: 3/4) {
-  /* 竖屏不能对 960×540 做全屏 cover：那会把画面裁成中间 25% 的一条，
-     atrium 只剩吊车、belfry 只剩一面暗墙。改成「上半屏横幅 + 下沿渐隐」，
-     图在 412×503 的区域里 cover，还能保留 46% 的画面宽度。 */
-  .ts-art {
-    inset: 0 0 auto 0;
-    height: 60%;
-    background-position: center 58%;
-    animation: none;
-    transform: scale(1.01);
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 56%, rgba(0, 0, 0, 0.62) 80%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 56%, rgba(0, 0, 0, 0.62) 80%, transparent 100%);
-  }
-
-  .ts-shade {
-    background:
-      radial-gradient(112% 62% at 50% 34%, rgba(5, 6, 10, 0) 26%, rgba(5, 6, 10, 0.44) 68%, rgba(5, 6, 10, 0.88) 100%),
-      linear-gradient(180deg, rgba(5, 6, 10, 0.82) 0%, rgba(5, 6, 10, 0.06) 22%, rgba(5, 6, 10, 0.10) 46%, rgba(5, 6, 10, 0.72) 74%, rgba(5, 6, 10, 0.96) 100%);
-  }
-
-  .ts-cta {
-    width: min(320px, 80%);
-    min-height: 56px;
-    font-size: 12px;
-  }
-
-  .ts-stage {
-    justify-content: flex-end;
-    padding-bottom: calc(150px + var(--safe-b));
-    gap: 16px;
-  }
-
-  .ts-dock {
-    width: min(360px, 86%);
-    gap: 5px;
-    padding: 0 0 calc(26px + var(--safe-b));
-  }
-
-  .ts-tab {
-    height: 38px;
-    padding: 0 3px;
-    font-size: 10px;
-    letter-spacing: 0.10em;
-    text-indent: 0.10em;
-  }
-
-  .ts-portraits .lobby-card {
-    width: 60px;
-  }
-
-  .ts-portraits .lobby-card img {
-    height: 70px;
-  }
-}
 
 /* ---------- 矮横屏（如 360 高度）---------- */
 @media (max-height: 380px) and (min-aspect-ratio: 3/4) {
@@ -511,3 +457,6 @@ html[data-theme="light"] .ts-tab {
     animation: none;
   }
 }
+
+.ts-portraits .lc-hp-line .lc-bar { flex: 1 1 auto; align-self: center; }
+.ts-portraits .lc-hp-value { font-size: 7px; }

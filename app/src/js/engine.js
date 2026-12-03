@@ -20,11 +20,11 @@
   var FORMATIONS = DATA.FORMATIONS;
 
   /* ---------- 血量系统常量 ----------
-     OP_HP：队员基准血量。单发步枪 3 点，因此 3–4 发倒地。
+     OP_HP：普通队员基准血量 100；入伤与治疗最终按受击者 hpScale 换算。
      BLEED_ROUNDS：倒地后无救援的存活回合数。
      REVIVE_HP：急救后回血量。给 3 点而非 1–2 点——只回 2 点的话，
      下一次命中就会再次倒地，救援等于白做。 */
-  var OP_HP = DATA.OP_HP || 10;
+  var OP_HP = DATA.OP_HP || 100;
   var WEAPON_DMG = DATA.WEAPON_DMG || {};
   var BLEED_ROUNDS = 4;
   var REVIVE_HP = 3;
@@ -776,8 +776,9 @@
       else if (pol >= 60) accPen += 0.05;
       else if (pol >= 30) accPen += 0.02;
       accPen += inj * 0.02;
-      /* 旧伤不再是 0–3 的等级，而是直接扣起始血量点数（每点 -1 血） */
-      var hpMax = Math.max(6, (o.hpMax || OP_HP) - inj);
+      /* injury 仍存 0–6 旧伤点：普通每点扣 10，精英每点扣 1。 */
+      var hpScale = DATA.operatorHpScale(o);
+      var hpMax = DATA.operatorMaxHp(o, inj);
       var skill = (o.skill && o.skill.name) ? o.skill : null;
       var cost = skill ? Math.max(3, skill.cost || 6) : 0;
       return {
@@ -809,6 +810,8 @@
         pollution: pol,
         injury: inj,
         /* 血量：归零转 downed，三个回合内没人救就是 kia */
+        elite: !!o.elite || !!o.eliteId,
+        hpScale: hpScale,
         hpMax: hpMax,
         hp: hpMax,
         hpLost: 0,
@@ -897,7 +900,7 @@
         ambush: !!e.ambush,
         exposed: e.exposed,
         status: 'active',
-        /* 敌人血量与队员同一套刻度：1 点 = 一次标准枪伤。
+        /* 敌人继续使用原有刻度，不随普通队员的百点生命放大。
            旧数据里的 1/2/3 是「几枪倒」，乘 4.5 换成点数。
            v3.8.2 修复：hp 曾是 ×4.5、hpMax 是 ×4，敌人一出生就是 9/8——
            血条长期溢出、所有 hp/hpMax 比例恒 >1。两处必须同系数。
@@ -974,7 +977,7 @@
           callsign: victim ? victim.callsign : null
         });
         if (victim && rng() < 0.55) {
-          var blastDmg = 6;
+          var blastDmg = 6 * victim.hpScale;
           victim.hp -= blastDmg;
           victim.hpLost += blastDmg;
           victim.suppressed = Math.min(1, (victim.suppressed || 0) + 0.6);
@@ -1630,7 +1633,7 @@
     /* 止血完成：伤员归队。回合制由 rescueStep 直调，实时制由 rtRescue 延迟调用 */
     function finishRescue(op, victim) {
       victim.reviving = true;
-      victim.hp = Math.min(victim.hpMax, REVIVE_HP);
+      victim.hp = Math.min(victim.hpMax, REVIVE_HP * victim.hpScale);
       victim.bleedOut = 0;
       victim.status = 'ok';
       victim.treated = true;
@@ -2495,7 +2498,7 @@
           return;
         }
         op.woundSave = true;
-        text = op.callsign + ' 本场首次致死伤害会被压成 1 点血。';
+        text = op.callsign + ' 本场首次致死伤害会保留 ' + op.hpScale + ' 点血。';
       } else if (s.effect === 'surge') {
         op.accBuff = Math.max(op.accBuff || 0, p);
         op.accBuffRounds = Math.max(op.accBuffRounds || 0, dur);
@@ -3636,14 +3639,14 @@
         if (diff.dmgBonus && rng() < diff.dmgBonus) dmg += rng() < dfr ? 1 : 0;
         /* 难度伤害乘算（步骤 6）：先乘后取整，保证收容失效每发都更沉 */
         if (diff.dmgMul && diff.dmgMul !== 1) dmg = dmg * diff.dmgMul;
-        dmg = stochasticRound(dmg);
+        dmg = stochasticRound(dmg) * target.hpScale;
 
         var savedBy = null;
         /* 专属技能：把这一发压成擦伤，留 1 点血 */
         if (target.hp - dmg <= 0 && target.woundSave) {
           target.woundSave = false;
           target.woundSaveUsed = true;
-          dmg = Math.max(0, target.hp - 1);
+          dmg = Math.max(0, target.hp - target.hpScale);
           savedBy = 'skill';
           ev('skillProc', {
             opId: target.id,
@@ -3655,7 +3658,7 @@
         /* 共生甲壳：同样只保到 1 点，但代价是旧伤 */
         if (target.hp - dmg <= 0 && fx.symbiote && !symbioteUsed && target.id === fx.symbiote.opId) {
           symbioteUsed = true;
-          dmg = Math.max(0, target.hp - 1);
+          dmg = Math.max(0, target.hp - target.hpScale);
           savedBy = 'symbiote';
           specialUsed('symbiote', fx.symbiote.name, '甲壳吸收了致命冲击，' + target.callsign + ' 继续行动。', 'warn');
         }
@@ -3702,7 +3705,7 @@
           if (loadout.gear && loadout.gear.medkit && !medkitUsed && target.hp <= target.hpMax * 0.5) {
             medkitUsed = true;
             var hpBefore = target.hp;
-            target.hp = Math.min(target.hpMax, target.hp + MEDKIT_HEAL);
+            target.hp = Math.min(target.hpMax, target.hp + MEDKIT_HEAL * target.hpScale);
             ev('medkit', {
               opId: target.id, callsign: target.callsign,
               heal: target.hp - hpBefore, hp: target.hp, hpMax: target.hpMax
@@ -4974,8 +4977,8 @@
         if (o.status !== 'ok') continue;
         alive++;
         var mx = o.hpMax || 1;
-        hpSum += Math.max(0, o.hp);
-        hpMaxSum += mx;
+        hpSum += Math.max(0, o.hp) / o.hpScale;
+        hpMaxSum += mx / o.hpScale;
         if (o.hp * 100 <= mx * PLAN.retreatHp) hurt++;
       }
       if (alive <= 0) return;
@@ -5200,7 +5203,7 @@
         operators.forEach(function (o) {
           if (o.status !== 'ok') return;
           var before = o.hp;
-          o.hp = Math.min(o.hpMax || o.hp, o.hp + Math.round((o.hpMax || 10) * 0.12));
+          o.hp = Math.min(o.hpMax || o.hp, o.hp + Math.round((o.hpMax / o.hpScale) * 0.12) * o.hpScale);
           if (o.hp > before) healed++;
           if (o.magSize) o.roundsInMag = o.magSize;
           if (typeof o.spareMags === 'number') o.spareMags = Math.min(o.spareMags + 2, 6);
@@ -5480,7 +5483,7 @@
         enemies.forEach(function (e) { if (e.id === op.containTarget) target = e; });
         /* 掉血 ≥3（一次标准枪伤）才断：擦伤就断的话，4.5 秒里必被打断，
            收容等于永远做不成。 */
-        var hurt = typeof op.containHp0 === 'number' && op.hp <= op.containHp0 - 3;
+        var hurt = typeof op.containHp0 === 'number' && op.hp <= op.containHp0 - 3 * op.hpScale;
         /* 一旦开始封存就锁定：目标中途醒来也照样打包完。
            闪光只有十几秒，若要求「全程保持眩晕」，远一点的局永远收不成；
            真正的风险已经由「封存者中弹即中断」承担。 */
@@ -5508,6 +5511,7 @@
     }
 
     function blastHurtOp(o, dmg, t) {
+      dmg *= o.hpScale;
       o.hp -= dmg;
       o.hpLost = (o.hpLost || 0) + dmg;
       o.suppressed = Math.min(1, (o.suppressed || 0) + 0.35);
@@ -6151,7 +6155,7 @@
             x: o.x, y: o.y, facing: o.faceShow == null ? (o.facing || 0) : o.faceShow,
             inCover: o.inCover || 0,
             dragging: o.dragging || null,
-            hp: o.hp, hpMax: o.hpMax, bleedOut: o.bleedOut || 0,
+            hp: o.hp, hpMax: o.hpMax, hpScale: o.hpScale, bleedOut: o.bleedOut || 0,
             stairT: o.stairT || 0, stairTarget: o.stairTarget == null ? null : o.stairTarget,
             intent: rtOpIntent(o),
             reloadT: o.reloadT || 0,
@@ -6220,7 +6224,9 @@
 
       var score = 100;
       /* 血量模式：按失血总量扣分，打得越惨分越低，而不是只看死了几个 */
-      score -= hpLost * 1.0;
+      score -= ops.reduce(function (sum, o) {
+        return sum + (o.hpLost || 0) / (o.hpScale || 1);
+      }, 0);
       score -= downedCount * 12;
       score -= kia * 28;
       score -= Math.max(0, totalFiredFinal - (RT_MODE ? 420 : 100)) * 0.12;
@@ -6271,7 +6277,7 @@
             id: o.id, callsign: o.callsign, name: o.name || '', role: o.role,
             cls: o.cls, status: o.status, shots: o.shots, hits: o.hits,
             posture: postureOf(o).label,
-            hp: o.hp, hpMax: o.hpMax, hpLost: o.hpLost || 0,
+            hp: o.hp, hpMax: o.hpMax, hpScale: o.hpScale, hpLost: o.hpLost || 0,
             /* v3.5.2 荣誉榜：阵亡原因随结算一起带出，run.js 用它落名单 */
             downBy: o.downBy || null,
             downCause: o.downCause || null,

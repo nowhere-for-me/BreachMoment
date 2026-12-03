@@ -28,3 +28,7 @@ tools/perf/*.json
 
 # 分发产物
 dist/
+
+# Server-local transfer artifacts
+/import.tar.gz
+/.signing/

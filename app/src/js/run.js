@@ -745,8 +745,9 @@
     }
     c.status = (c.status === 'wia' || c.status === 'kia') ? c.status : 'ok';
     c.injury = clamp(Math.round(Number(c.injury) || 0), 0, 6);
-    /* 旧存档没有 hpMax，按耐力补出来，保证血量口径一致 */
-    if (typeof c.hpMax !== 'number' || !isFinite(c.hpMax)) {
+    /* 普通新旧角色统一为 100；精英缺值时才沿旧耐力公式补全。 */
+    if (!c.elite) c.hpMax = DATA.OP_HP;
+    else if (typeof c.hpMax !== 'number' || !isFinite(c.hpMax) || c.hpMax <= 0) {
       var endu = (c.stats && typeof c.stats.endurance === 'number') ? c.stats.endurance : 55;
       c.hpMax = clamp(Math.round(10 + (endu - 55) / 20), 9, 11);
     }
@@ -1599,19 +1600,22 @@
   }
 
   function chooseTool(m, posture) {
-    if (posture === 'stealth') {
-      if (!hasHardEntry(m)) return 'pick';
-      return 'pick';
+    var preferred = posture === 'stealth' ? 'pick' : hasHardEntry(m) ? 'explosive' : posture === 'assault' ? 'shotgun' : 'pick';
+    var budget = typeof m.budget === 'number' ? m.budget : 9;
+    // Prefer the posture tool only when at least one reachable entrance can use it.
+    // A steel-only site requires explosives even under a stealth posture.
+    var candidates = [preferred, 'pick', 'ram', 'shotgun', 'explosive'];
+    for (var i = 0; i < candidates.length; i++) {
+      var tool = candidates[i];
+      if (toolCost(tool) <= budget && (m.entries || []).some(function (e) { return compatible(e, tool); })) return tool;
     }
-    if (hasHardEntry(m)) return 'explosive';
-    if (posture === 'assault') return 'shotgun';
-    return 'pick';
+    return preferred; // Impossible sites fail the normal plan validator, never bypass it.
   }
 
   function autoLoadout(m, posture, deployed) {
     var tool = chooseTool(m, posture);
     var loadout = { breachTool: tool, gear: {}, throwables: { flash: 0, smoke: 0, frag: 0 } };
-    var budget = m.budget || 9;
+    var budget = typeof m.budget === 'number' ? m.budget : 9;
     var notes = [];
     var hasLurker = (m.enemies || []).some(function (e) {
       return e.traits && e.traits.indexOf('lurker') >= 0;
@@ -1826,7 +1830,7 @@
       if (ARSENAL.throwables[i].id === type) item = ARSENAL.throwables[i];
     }
     if (!item) return null;
-    var budget = m.budget || 9;
+    var budget = typeof m.budget === 'number' ? m.budget : 9;
     var base = costOf(loadout);
     if (base + item.cost <= budget) return { item: item, replaced: null, count: 0 };
     var order = ['flash', 'smoke', 'teargas', 'emp'];
@@ -2162,7 +2166,7 @@
           st.injury = clamp(st.injury + penalty, 0, 6);
           if (char) char.injury = st.injury;
           notes.push(o.callsign + ' 本局失血 ' + (o.hpLost || 0) + ' 点，旧伤累计 ' +
-            st.injury + '/6（下局起始血量 -' + st.injury + '）。');
+            st.injury + '/6（下局上限扣减按生命下限保护：' + (st.injury * DATA.operatorHpScale(char)) + ' 点）。');
         }
       }
     });

@@ -52,7 +52,7 @@ const cases = [
   ['selfExposureDown', 0.15, /自身暴露 −15%/],
   ['extraBurst', 3, /每次射击 \+3 发/],
   ['followUp', 0.4, /命中后 40% 追加伤害/],
-  ['woundSave', 1, /首次致命伤压成 1 血/],
+  ['woundSave', 1, /首次致命伤保留基础生命（普通 10／精英 1）/],
   ['breachQuiet', 2, /破门噪音 −2/],
   ['entrySurprise', 2.5, /突入先手 \+2\.5/],
   ['breachStun', 1, /失能/],

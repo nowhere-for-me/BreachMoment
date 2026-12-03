@@ -15,6 +15,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:screenOrientation="sensorLandscape">
+            <!-- 仅横屏，允许左右两种横握方向，不跟随系统切换至竖屏。 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

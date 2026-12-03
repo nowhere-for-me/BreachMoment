@@ -85,8 +85,8 @@ console.log('\n== 2. 旧伤扣起始血量（且只扣一次） ==');
 
   const base = startHp(clean, 'wound-clean');
   const wounded = startHp(hurt, 'wound-hurt');
-  check('满血开局 hpMax 正常', base >= 9 && base <= 11, 'got ' + base);
-  check('旧伤 3 点 → 上限 −3', wounded === base - 3, base + ' → ' + wounded);
+  check('普通队员基础上限固定 100', base === 100, 'got ' + base);
+  check('旧伤 3 点 → 上限 −30', wounded === base - 30, base + ' → ' + wounded);
 
   const m2 = RUN.createRun(RUN.defaultMeta(), 'wound-cap', clean, DIFF);
   check('run 层也按同口径扣', m2.squad.A1.injury === 0);
@@ -179,7 +179,7 @@ console.log('\n== 5. 旧伤上限 ==');
     specials: RUN.effectsFor(run), squad: run.squad, alert: 0
   });
   const st = sim.stats.operatorStates.filter(o => o.id === 'A1')[0];
-  check('6 点旧伤仍有 6 点起始血（下限保护）', st.hpMax === 6, 'got ' + (st && st.hpMax));
+  check('6 点旧伤仍有 60 点起始血（下限保护）', st.hpMax === 60, 'got ' + (st && st.hpMax));
 }
 
 console.log('\n' + (failures ? 'FAILED: ' + failures : '全部通过'));

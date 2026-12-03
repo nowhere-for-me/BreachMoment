@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('assert'),fs=require('fs');
+const read=p=>fs.readFileSync(require('path').join(__dirname,'..',p),'utf8');
+assert(/android:screenOrientation="sensorLandscape"/.test(read('app/src/main/AndroidManifest.xml')));
+assert(read('app/src/main/java/com/breachmoment/game/MainActivity.java').includes('setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)'));
+const css=read('app/src/main/assets/style.css');
+assert(css.includes('#landscape-required'));
+assert(css.includes('@media (max-aspect-ratio: 1/1)'));
+assert(!/@media\s*\(orientation:\s*portrait\)/.test(css));
+assert(!read('app/src/main/assets/title.css').includes('@media (max-aspect-ratio: 3/4)'));
+assert(read('app/src/main/assets/index.html').includes('id="landscape-required"'));
+console.log('PASS: Android double-landscape lock, browser landscape guard and removal of dedicated portrait layouts.');

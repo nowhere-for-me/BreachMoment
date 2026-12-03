@@ -2178,3 +2178,8 @@ img, .hero-art, .brief-hero-art, .mn-art {
   #screen-debrief .panel-body { padding: 3px 8px; }
   #screen-debrief .flag-list li { padding: 1px 0 1px 11px; font-size: 9px; line-height: 1.35; }
 }
+
+/* 普通/精英队员始终显示精确生命；敌人仍沿用受伤后显示的规则。 */
+.tac-unit.op .tac-hp-bg, .tac-unit.op .tac-hp-fill { opacity: 1; }
+.tac-unit.op.downed .tac-hp-fill { opacity: 0; }
+.tac-hp-value { fill: #e8eedb; font: 700 1.8px monospace; stroke: #10160e; stroke-width: .45px; paint-order: stroke; pointer-events: none; font-variant-numeric: tabular-nums; }

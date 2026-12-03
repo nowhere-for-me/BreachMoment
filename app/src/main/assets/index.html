@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <title>破门时刻 · 异常管理部</title>
+  <title>战术事态</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230A0C09'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23D8E6C8' stroke-width='2'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23E85555'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=3.15.0">
   <link rel="stylesheet" href="pixel.css?v=3.15.0">
@@ -28,6 +28,10 @@
   <link rel="stylesheet" href="title.css?v=3.15.0">
 </head>
 <body>
+  <aside id="landscape-required" role="status" aria-live="polite">
+    <strong>请横屏游玩</strong>
+    <span>战术事态仅支持横屏，请将设备横放。</span>
+  </aside>
   <div class="grain" aria-hidden="true"></div>
 
   <main id="app">
@@ -78,7 +82,7 @@
 
       <div class="ts-stage">
         <div id="lobby-cards" class="ts-portraits"></div>
-        <button id="btn-deploy" class="btn primary ts-cta"><i aria-hidden="true"></i>出击</button>
+        <button id="btn-deploy" class="btn primary ts-cta"><i aria-hidden="true"></i>战前整备</button>
         <div id="lobby-loot" class="ts-loot"></div>
       </div>
 
@@ -103,10 +107,10 @@
 
     <!-- 实时战斗 -->
     <!-- 作战计划（v3.10.0：全托管后这是玩家唯一的决策界面） -->
-    <section id="screen-plan" class="screen">
+    <section id="screen-plan" class="screen prep-screen">
       <header class="topbar">
         <button id="btn-plan-back" class="icon-btn back" aria-label="返回">‹</button>
-        <div class="top-title">作战计划</div>
+        <div class="top-title">战前整备</div>
         <div class="top-actions">
           <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
         </div>
@@ -114,7 +118,7 @@
       <div class="scroll-body" id="plan-body"></div>
       <div class="sticky-cta">
         <button id="btn-plan-cancel" class="btn ghost">返回大厅</button>
-        <button id="btn-plan-go" class="btn primary">执行计划</button>
+        <button id="btn-plan-go" class="btn primary">下一步 · 异常装备</button>
       </div>
     </section>
 

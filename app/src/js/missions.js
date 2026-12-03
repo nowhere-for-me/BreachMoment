@@ -2,11 +2,23 @@
 (function (root) {
   'use strict';
 
-  /* ---------- 血量刻度 ----------
-     全场只有一套血量语言：1 点 = 一次标准枪伤。
-     队员固定 10 点（3–4 发步枪弹倒地），敌人按体型分 3 / 6 / 9 点。
-     旧版「一枪定生死」的 kia/wia 掷骰已移除。 */
-  var OP_HP = 10;
+  /* 普通队员以 100 为基础上限；伤害计算先沿用旧刻度，最后按受击者换算。
+     精英暂沿用自己的血量与旧刻度，不放大全局武器伤害或敌人血量。 */
+  var OP_HP = 100;
+  function operatorHpScale(o) { return o && (o.elite || o.eliteId) ? 1 : 10; }
+  function operatorBaseHp(o) {
+    if (operatorHpScale(o) === 10) return OP_HP;
+    return o && typeof o.hpMax === 'number' && isFinite(o.hpMax) && o.hpMax > 0 ? o.hpMax : 10;
+  }
+  function operatorMaxHp(o, injury) {
+    var scale = operatorHpScale(o);
+    var wound = Math.max(0, Number(injury) || 0);
+    return Math.max(6 * scale, operatorBaseHp(o) - wound * scale);
+  }
+  function hpText(hp, max) {
+    function value(v) { return Math.round(Math.max(0, Number(v) || 0) * 10) / 10; }
+    return value(hp) + '/' + value(max);
+  }
   var WEAPON_DMG = {
     '步枪': 3, '冲锋枪': 3, '机枪': 3,
     '手枪': 2, '霰弹枪': 5, '狙击枪': 6,
@@ -57,8 +69,8 @@
       },
       {
         id: 'heavyArmor', name: '重型防弹插板', cost: 2,
-        desc: '每次中弹减免 1 点伤害，但让队员动作稍慢。血量模式下的稳定收益。',
-        short: '每次中弹 -1 伤害'
+        desc: '减轻中弹伤害，但让队员动作稍慢。普通队员按 10 点、精英按 1 点基础减伤刻度结算；实时交火按单发比例触发。',
+        short: '中弹减伤 · 动作稍慢'
       },
       {
         id: 'extraMags', name: '备用弹匣', cost: 2,
@@ -77,8 +89,8 @@
       },
       {
         id: 'medkit', name: '单次急救包', cost: 2,
-        desc: '小队首次有队员血量掉到一半以下时自动使用，立即回复 4 点。',
-        short: '半血 · 回 4 点'
+        desc: '小队首次有队员血量掉到一半以下时自动使用，立即回复基础生命（普通队员 40 点，精英 4 点）。',
+        short: '半血急救 · 普通 +40／精英 +4'
       },
       {
         id: 'gasMask', name: '防毒面具', cost: 1,
@@ -520,6 +532,10 @@
     TIMINGS: TIMINGS,
     AREA: AREA,
     OP_HP: OP_HP,
+    operatorHpScale: operatorHpScale,
+    operatorBaseHp: operatorBaseHp,
+    operatorMaxHp: operatorMaxHp,
+    hpText: hpText,
     WEAPON_DMG: WEAPON_DMG,
     MISSIONS: MISSIONS
   };

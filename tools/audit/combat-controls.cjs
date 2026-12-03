@@ -19,5 +19,5 @@ test('empty magazine starts a reload',t=>{t.e.x=t.op.x;t.e.y=t.op.y;t.op.roundsI
 {
  const t=setup();t.op.route=[{x:t.op.x+8,y:t.op.y}];t.t.move(t.op);assert(t.d.records.some(r=>r.reason==='route_in_progress'));results.push({name:'existing route is not replanned each beat',expected:'route_in_progress',source:'controlled-state',events:t.d.records});
 }
-if(require.main===module){const out=path.join(ROOT,'diagnostics/step1');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'controls.json'),JSON.stringify(results,null,2));console.log('PASS '+results.length+' controlled waiting gates');}
+if(require.main===module){const out=path.join(ROOT,'diagnostics/step2');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'controls.json'),JSON.stringify(results,null,2));console.log('PASS '+results.length+' controlled waiting gates');}
 module.exports=results;

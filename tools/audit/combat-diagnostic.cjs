@@ -11,7 +11,7 @@ const enginePath = path.join(ROOT, 'app/src/js/engine.js');
 const hash = s => crypto.createHash('sha256').update(s).digest('hex');
 function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
   const original = fs.readFileSync(enginePath, 'utf8');
-  if (hash(original) !== '722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  if (hash(original) !== 'bb21c4c388ad7f708871b0bf061ad265e7303227ceb90109f9d50e90cda7aaaa') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -53,16 +53,19 @@ function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
   replace('      var target = targets[0];\n      /* v3.10.0 诊断', `      var target = targets[0];
       dd('target',{op:op.id,target:target.id,rawBest:rawBest,pool:pool.map(function(e){return e.id;}),ordered:targets.map(function(e){return e.id;})});
       /* v3.10.0 诊断`);
-  replace('      var foe = nearestEnemyOf(op);\n      var sp = spOf(op);', `      var foe = nearestEnemyOf(op);
+  replace('      var foe = nearestEnemyOf(op);\n      if (!foe) op.coverAdvance = null;', `      var foe = nearestEnemyOf(op);
       dd('move-target',{op:op.id,target:foe&&foe.id,why:'nearest_targetable_same_floor'});
-      var sp = spOf(op);`);
+      if (!foe) op.coverAdvance = null;`);
   replace('      if (!path || !path.length) return false;\n      /* v3.5.0', `      dd('route-request',{id:entity.id,side:side,reason:reason,path:path});
       if (!path || !path.length) { dd('route-reject',{id:entity.id,reason:'empty'}); return false; }
       /* v3.5.0`);
   replace('        path = rtAvoidBodies(entity, path);\n        if (!path || !path.length) return false;', `        path = rtAvoidBodies(entity, path);
         if (!path || !path.length) { dd('route-reject',{id:entity.id,reason:'body_avoid_failed'}); return false; }`);
-  replace('      if (len < 0.6) return false;', `      if (len < 0.6) { dd('route-reject',{id:entity.id,reason:'too_short',length:len}); return false; }
-      dd('route-accepted',{id:entity.id,side:side,reason:reason,length:len,path:path});`);
+  replace('      if (len < 0.6) return false;', `      if (len < 0.6) { dd('route-reject',{id:entity.id,reason:'too_short',length:len}); return false; }`);
+  replace('          coverMove.held = true;', `          dd('route-reject',{id:entity.id,reason:'cover_return_held',length:len});
+          coverMove.held = true;`);
+  replace('        var rtSpd = rtSpeedOf(speed, side);', `        dd('route-accepted',{id:entity.id,side:side,reason:reason,length:len,path:path});
+        var rtSpd = rtSpeedOf(speed, side);`);
   replace('        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;\n        return opSp.sight(op.x, op.y, e.x, e.y);', `        var dv=TAC.dist(op.x,op.y,e.x,e.y), vv=visionBetween(opSp,op,e);
         if(dv>vv) { dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:'out_of_range'}); return false; }
         var sv=opSp.sight(op.x,op.y,e.x,e.y); dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:sv?'eligible':'blocked'}); return sv;`);
@@ -73,17 +76,24 @@ function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
         opMove=dw(opMove,'move'); opShoot=dw(opShoot,'shoot'); dd.wrapped=true;
         spaces.forEach(function(space,floor) { var originalPath=space.findPath; space.findPath=function() { var args=Array.prototype.slice.call(arguments), result=originalPath.apply(space,args); dd('path-result',{floor:floor,from:{x:args[0],y:args[1]},to:{x:args[2],y:args[3]},bodyAware:!!args[4],found:!!result,path:result}); return result; }; });
       }
-      root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd};
+      root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd,emitCover:function(o,e,p){return emitMove(o,'op',p,'advance',15,{foe:e});},advanceRoute:function(o,dt){return rtAdvanceRoute(o,dt,[]);}};
 `);
   tagShoot();
   replace('    function ev(kind, data) {', `    function ev(kind, data) {
       dd('engine-event',{event:kind,data:data});`);
   replace('        score += rng() * 0.45;\n        if (score > bestScore)', `        score += rng() * 0.45;
-        dd('spot-score',{op:op.id,foe:foe.id,x:s.x,y:s.y,score:score,cover:cover,distance:d,foeDistance:dFoe,claim:claim});
+        dd('spot-score',{op:op.id,foe:foe.id,x:s.x,y:s.y,score:score,cover:cover,distance:d,foeDistance:dFoe,claim:spotClaims[spotKeyOf(s)]});
         if (score > bestScore)`);
-  replace('      if (best) spotClaims[spotKeyOf(best)] = op.id;\n      return best;', `      if (best) spotClaims[spotKeyOf(best)] = op.id;
+  replace('        else spotClaims[key] = op.id;\n      }\n      return best;', `        else spotClaims[key] = op.id;
+      }
       dd('spot-choice',{op:op.id,foe:foe.id,best:best,score:bestScore});
       return best;`);
+  replace('      return back <= hold + 0.45;', `      dd('cover-return-check',{op:op.id,foe:foe.id,from:prev.from,to:prev.to,end:end,hold:hold,back:back,blocked:back<=hold+0.45});
+      return back <= hold + 0.45;`);
+  replace('      if (endRange > visionBetween(sp, op, foe, end) || !sp.sight(end.x, end.y, foe.x, foe.y)) return true;', `      if (endRange > visionBetween(sp, op, foe, end) || !sp.sight(end.x, end.y, foe.x, foe.y)) {
+        dd('cover-return-check',{op:op.id,foe:foe.id,from:prev.from,to:prev.to,end:end,blocked:true,reason:'return_loses_sight_or_range'});
+        return true;
+      }`);
   if (rngOnly) source = original;
   const rngStats = {}; let rngId = 0;
 

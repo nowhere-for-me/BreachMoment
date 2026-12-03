@@ -1,0 +1,537 @@
+{
+  "baselineCommit": "71ab055",
+  "cases": [
+    {
+      "id": "belfry",
+      "before": {
+        "time": 40.74,
+        "success": false,
+        "reason": "小队失去行动能力",
+        "grade": "F",
+        "contained": 0,
+        "downed": 4,
+        "hpLost": 440,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 6
+      },
+      "after": {
+        "time": 40.74,
+        "success": false,
+        "reason": "小队失去行动能力",
+        "grade": "F",
+        "contained": 0,
+        "downed": 4,
+        "hpLost": 440,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 6
+      },
+      "oldReversals": [],
+      "newReversals": [],
+      "checks": [],
+      "identicalTrace": true,
+      "stationaryRouteSamples": [
+        65,
+        65
+      ],
+      "stationaryContactSamples": [
+        65,
+        65
+      ]
+    },
+    {
+      "id": "tinhouse",
+      "before": {
+        "time": 43.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "S",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 50,
+        "bodyOverlap": 0,
+        "bodyMin": 2.46,
+        "bodyDetour": 11
+      },
+      "after": {
+        "time": 43.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "S",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 50,
+        "bodyOverlap": 0,
+        "bodyMin": 2.46,
+        "bodyDetour": 11
+      },
+      "oldReversals": [],
+      "newReversals": [],
+      "checks": [],
+      "identicalTrace": true,
+      "stationaryRouteSamples": [
+        79,
+        79
+      ],
+      "stationaryContactSamples": [
+        79,
+        79
+      ]
+    },
+    {
+      "id": "whitenoise",
+      "before": {
+        "time": 49.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "D",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 310,
+        "bodyOverlap": 0,
+        "bodyMin": 2.13,
+        "bodyDetour": 2
+      },
+      "after": {
+        "time": 49.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "D",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 310,
+        "bodyOverlap": 0,
+        "bodyMin": 2.13,
+        "bodyDetour": 2
+      },
+      "oldReversals": [],
+      "newReversals": [],
+      "checks": [],
+      "identicalTrace": true,
+      "stationaryRouteSamples": [
+        100,
+        100
+      ],
+      "stationaryContactSamples": [
+        100,
+        100
+      ]
+    },
+    {
+      "id": "drydock",
+      "before": {
+        "time": 53.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "A",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 110,
+        "bodyOverlap": 0,
+        "bodyMin": 2.35,
+        "bodyDetour": 15
+      },
+      "after": {
+        "time": 53.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "A",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 100,
+        "bodyOverlap": 0,
+        "bodyMin": 2.46,
+        "bodyDetour": 8
+      },
+      "oldReversals": [
+        {
+          "t": 12,
+          "seq": 1074,
+          "op": "A3",
+          "floor": 0,
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          }
+        },
+        {
+          "t": 14,
+          "seq": 1302,
+          "op": "A3",
+          "floor": 0,
+          "foe": "E2",
+          "from": {
+            "x": 20,
+            "y": 39.6
+          },
+          "to": {
+            "x": 24.5,
+            "y": 39.5
+          }
+        },
+        {
+          "t": 16,
+          "seq": 1519,
+          "op": "A3",
+          "floor": 0,
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          }
+        },
+        {
+          "t": 18,
+          "seq": 1789,
+          "op": "A3",
+          "floor": 0,
+          "foe": "E2",
+          "from": {
+            "x": 20,
+            "y": 39.6
+          },
+          "to": {
+            "x": 24.5,
+            "y": 39.5
+          }
+        }
+      ],
+      "newReversals": [
+        {
+          "t": 12,
+          "seq": 1075,
+          "op": "A3",
+          "floor": 0,
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          }
+        }
+      ],
+      "checks": [
+        {
+          "seq": 1074,
+          "kind": "cover-return-check",
+          "t": 11.999999999999833,
+          "op": "A3",
+          "foe": "E2",
+          "from": {
+            "x": 20,
+            "y": 39.6
+          },
+          "to": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "end": {
+            "x": 20,
+            "y": 39.6
+          },
+          "hold": 0.19705133060853863,
+          "back": 0.9913697604315898,
+          "blocked": false
+        },
+        {
+          "seq": 1303,
+          "kind": "cover-return-check",
+          "t": 13.99999999999979,
+          "op": "A3",
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          },
+          "end": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "hold": 1.2164253091301278,
+          "back": -0.02800421808999931,
+          "blocked": true
+        },
+        {
+          "seq": 1521,
+          "kind": "cover-return-check",
+          "t": 15.999999999999748,
+          "op": "A3",
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          },
+          "end": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "hold": 1.2164253091301278,
+          "back": -0.02800421808999931,
+          "blocked": true
+        },
+        {
+          "seq": 1789,
+          "kind": "cover-return-check",
+          "t": 17.999999999999705,
+          "op": "A3",
+          "foe": "E2",
+          "from": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "to": {
+            "x": 20,
+            "y": 39.6
+          },
+          "end": {
+            "x": 24.5,
+            "y": 39.5
+          },
+          "hold": 1.2164253091301278,
+          "back": -0.02800421808999931,
+          "blocked": true
+        }
+      ],
+      "identicalTrace": false,
+      "stationaryRouteSamples": [
+        65,
+        85
+      ],
+      "stationaryContactSamples": [
+        65,
+        85
+      ]
+    },
+    {
+      "id": "ward",
+      "before": {
+        "time": 55.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "D",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 290,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 9
+      },
+      "after": {
+        "time": 55.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "D",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 290,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 9
+      },
+      "oldReversals": [],
+      "newReversals": [],
+      "checks": [],
+      "identicalTrace": true,
+      "stationaryRouteSamples": [
+        104,
+        104
+      ],
+      "stationaryContactSamples": [
+        103,
+        103
+      ]
+    },
+    {
+      "id": "multi-1",
+      "before": {
+        "time": 177.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "B",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 180,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 26
+      },
+      "after": {
+        "time": 177.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "B",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 170,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 26
+      },
+      "oldReversals": [
+        {
+          "t": 22,
+          "seq": 1951,
+          "op": "A1",
+          "floor": 0,
+          "foe": "E1",
+          "from": {
+            "x": 79.0256751228715,
+            "y": 35.833928129442874
+          },
+          "to": {
+            "x": 78.5,
+            "y": 51.5
+          }
+        }
+      ],
+      "newReversals": [],
+      "checks": [
+        {
+          "seq": 1951,
+          "kind": "cover-return-check",
+          "t": 21.99999999999962,
+          "op": "A1",
+          "foe": "E1",
+          "from": {
+            "x": 78.5,
+            "y": 51.5
+          },
+          "to": {
+            "x": 79.0256751228715,
+            "y": 35.833928129442874
+          },
+          "end": {
+            "x": 78.5,
+            "y": 51.5
+          },
+          "hold": 2.8960662652060396,
+          "back": 2.07420128973798,
+          "blocked": true
+        }
+      ],
+      "identicalTrace": false,
+      "stationaryRouteSamples": [
+        107,
+        140
+      ],
+      "stationaryContactSamples": [
+        107,
+        140
+      ]
+    },
+    {
+      "id": "multi-2",
+      "before": {
+        "time": 143.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "C",
+        "contained": 5,
+        "downed": 1,
+        "hpLost": 190,
+        "bodyOverlap": 0,
+        "bodyMin": 2.46,
+        "bodyDetour": 9
+      },
+      "after": {
+        "time": 157.4,
+        "success": true,
+        "reason": "目标完成",
+        "grade": "A",
+        "contained": 5,
+        "downed": 0,
+        "hpLost": 100,
+        "bodyOverlap": 0,
+        "bodyMin": 2.45,
+        "bodyDetour": 11
+      },
+      "oldReversals": [
+        {
+          "t": 32,
+          "seq": 2468,
+          "op": "A1",
+          "floor": 0,
+          "foe": "E1",
+          "from": {
+            "x": 107.32568096048325,
+            "y": 19.001004160839862
+          },
+          "to": {
+            "x": 107,
+            "y": 12.5
+          }
+        },
+        {
+          "t": 34,
+          "seq": 2654,
+          "op": "A1",
+          "floor": 0,
+          "foe": "E1",
+          "from": {
+            "x": 107,
+            "y": 12.5
+          },
+          "to": {
+            "x": 107.32568096048325,
+            "y": 19.001004160839862
+          }
+        }
+      ],
+      "newReversals": [],
+      "checks": [
+        {
+          "seq": 2468,
+          "kind": "cover-return-check",
+          "t": 31.999999999999407,
+          "op": "A1",
+          "foe": "E1",
+          "from": {
+            "x": 107,
+            "y": 12.5
+          },
+          "to": {
+            "x": 107.32568096048325,
+            "y": 19.001004160839862
+          },
+          "end": {
+            "x": 107,
+            "y": 12.5
+          },
+          "hold": -0.5311560281078387,
+          "back": -0.6841961975363645,
+          "blocked": true
+        }
+      ],
+      "identicalTrace": false,
+      "stationaryRouteSamples": [
+        24,
+        103
+      ],
+      "stationaryContactSamples": [
+        24,
+        103
+      ]
+    }
+  ]
+}

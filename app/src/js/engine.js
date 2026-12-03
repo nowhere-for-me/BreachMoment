@@ -598,10 +598,11 @@
 
     /* 暗区视距：任一方在暗区 → 12，否则 22。
        仅多层任务启用视野语义；单层旧布局不引入，保证旧路径零行为差异。 */
-    function visionBetween(sp, a, b) {
+    function visionBetween(sp, a, b, origin) {
       if (!MULTI) return 1e9;
+      var spot = origin || a;
       /* 冷光片只帮队员：敌人进暗区照样变瞎，否则这件东西等于全图开灯 */
-      if (inDarkZone(sp, a.x, a.y) || inDarkZone(sp, b.x, b.y)) {
+      if (inDarkZone(sp, spot.x, spot.y) || inDarkZone(sp, b.x, b.y)) {
         if (fx.darkSight && operators.indexOf(a) >= 0) return RTC.VISION;
         return RTC.VISION_DARK;
       }
@@ -1086,7 +1087,7 @@
       dodge: '闪避'
     };
 
-    function emitMove(entity, side, path, reason, speed) {
+    function emitMove(entity, side, path, reason, speed, coverMove) {
       if (!path || !path.length) return false;
       /* v3.5.0：这条线要擦过敌对单位时，带身体重算一次，改走绕行路线 */
       if (RT_MODE) {
@@ -1097,6 +1098,10 @@
       if (len < 0.6) return false;
       var last = path[path.length - 1];
       if (RT_MODE) {
+        if (coverMove && holdInsteadOfReturn(entity, coverMove.foe, last, len, spOf(entity))) {
+          coverMove.held = true;
+          return false;
+        }
         /* 实时制：位置是连续状态。决策拍只下发路径，tick 逐帧推进；
            dur 按实时速度换算，演出层直接可消费 */
         var rtSpd = rtSpeedOf(speed, side);
@@ -1114,6 +1119,10 @@
         entity.moveT = 0;
         entity.moved = true;
         entity.routeReason = reason;  /* 撤离逻辑要区分「这条是不是撤退路线」 */
+        if (side === 'op') entity.coverAdvance = coverMove ? {
+          floor: entity.floor, foe: coverMove.foe.id,
+          from: { x: entity.x, y: entity.y }, to: last, route: entity.route
+        } : null;
         return true;
       }
       var dur = Math.max(220, Math.min(560, Math.round(len / (speed || 24) * 1000)));
@@ -1468,6 +1477,34 @@
       return Math.round(s.x * 0.8) + ':' + Math.round(s.y * 0.8);
     }
 
+    function coverPositionScore(op, foe, spot, pos, ideal, cover, foeDistance, travel) {
+      var score = cover * 3.4 - Math.abs(foeDistance - ideal) * 0.045 - travel * 0.05;
+      score += flankValue(spot, foe, op) * pos.flank + crowdPenalty(op, spot, foe);
+      var claim = spotClaims[spotKeyOf(spot)];
+      if (claim && claim !== op.id) score -= 2.8;
+      if (cover < 0.04) score -= 1.1;
+      return score;
+    }
+
+    /* 只比较确实走完上一段推进后的折返。用实际路径终点与当前射击位同拍评分；
+       不加随机扰动，也不因原地等待几拍就放开同一轮往返。 */
+    function holdInsteadOfReturn(op, foe, end, travel, sp) {
+      var prev = op.coverAdvance;
+      if (!prev || !prev.arrived || op.floor !== prev.floor || foe.id !== prev.foe) return false;
+      if (TAC.dist(op.x, op.y, prev.to.x, prev.to.y) > 1.2 ||
+          TAC.dist(end.x, end.y, prev.from.x, prev.from.y) > 1.2) return false;
+      if (rtCmd.containId === foe.id || (op.roundsInMag <= 0 && op.spareMags <= 0)) return false;
+      var endRange = TAC.dist(end.x, end.y, foe.x, foe.y);
+      if (endRange > visionBetween(sp, op, foe, end) || !sp.sight(end.x, end.y, foe.x, foe.y)) return true;
+      var pos = postureOf(op), ideal = 11 + pos.bias;
+      var currentCover = sp.coverAt(op.x, op.y, foe.x, foe.y);
+      var returnCover = sp.coverAt(end.x, end.y, foe.x, foe.y);
+      var hold = coverPositionScore(op, foe, op, pos, ideal, currentCover,
+        TAC.dist(op.x, op.y, foe.x, foe.y), 0);
+      var back = coverPositionScore(op, foe, end, pos, ideal, returnCover, endRange, travel);
+      return back <= hold + 0.45; /* 折返收益至少要超过原有选点扰动幅度。 */
+    }
+
     function pickSpot(op, foe, opts) {
       opts = opts || {};
       var spots = coverSpots(op);
@@ -1488,15 +1525,15 @@
         /* 挪过去必须还能打到人，否则就是在换一个看不见敌人的角落 */
         if (!sp.sight(s.x, s.y, foe.x, foe.y)) continue;
         var cover = sp.coverAt(s.x, s.y, foe.x, foe.y);
-        var score = cover * 3.4 - Math.abs(dFoe - ideal) * 0.045 - d * 0.05;
-        score += flankValue(s, foe, op) * pos.flank + crowdPenalty(op, s, foe);
-        var claim = spotClaims[spotKeyOf(s)];
-        if (claim && claim !== op.id) score -= 2.8;
-        if (cover < 0.04) score -= 1.1;
+        var score = coverPositionScore(op, foe, s, pos, ideal, cover, dFoe, d);
         score += rng() * 0.45;
         if (score > bestScore) { bestScore = score; best = s; }
       }
-      if (best) spotClaims[spotKeyOf(best)] = op.id;
+      if (best) {
+        var key = spotKeyOf(best);
+        if (opts.coverMove) opts.coverMove.key = key;
+        else spotClaims[key] = op.id;
+      }
       return best;
     }
 
@@ -1597,6 +1634,7 @@
           if (RT_MODE) {
             /* 实时制：拖拽者沿路径连续走（慢速），伤员结算层面先行就位（演出层用 victimPath 动画） */
             op.route = path.slice();
+            op.coverAdvance = null;
             op.routeIdx = 0;
             op.routeSpeed = RTC.DRAG_SPEED;
             op.moveT = 0;
@@ -1773,6 +1811,7 @@
       /* 宏观指令：撤离优先于一切推进 */
       if (rtCmd.retreat) { rtRetreatMove(op); return; }
       var foe = nearestEnemyOf(op);
+      if (!foe) op.coverAdvance = null;
       var sp = spOf(op);
 
       /* 多层跨层：本层无索敌目标且任务指向其他层 → 走楼梯逐层推进。
@@ -1843,6 +1882,9 @@
          否则会出现 op 站在 24+ 距离「看得见但打不着」的对峙僵局。 */
       var hasLos = sp.sight(op.x, op.y, foe.x, foe.y) &&
         TAC.dist(op.x, op.y, foe.x, foe.y) <= visionBetween(sp, op, foe);
+      if (op.coverAdvance && (!hasLos || op.coverAdvance.foe !== foe.id ||
+          op.coverAdvance.floor !== op.floor ||
+          TAC.dist(op.x, op.y, op.coverAdvance.to.x, op.coverAdvance.to.y) > 1.2)) op.coverAdvance = null;
       var slot = idx < 0 ? 0 : idx;
 
       /* 谨慎姿态：已经有射界就守住掩体，不主动换位（没射界时仍会推进）。
@@ -1924,17 +1966,25 @@
         }
       }
 
-      var spot = pickSpot(op, foe, hasLos ? { radius: 24, ideal: 11 } : { radius: 30, ideal: 9 });
+      var coverMove = RT_MODE && hasLos && !guardRush ? { foe: foe } : null;
+      var spot = pickSpot(op, foe, hasLos ? { radius: 24, ideal: 11, coverMove: coverMove } : { radius: 30, ideal: 9 });
       if (!spot) spot = approachSpot(op, foe);
       if (!spot) return;
       var d = TAC.dist(op.x, op.y, spot.x, spot.y);
-      if (hasLos && d < 2.4) { op.moved = false; return; }
+      if (hasLos && d < 2.4) {
+        if (coverMove && coverMove.key) spotClaims[coverMove.key] = op.id;
+        op.moved = false;
+        return;
+      }
       /* 目标点几乎在脚下：不要发 0.6 的碎步，否则每拍复选同一点形成原地挪动 */
       if (!hasLos && d < 1.2) { op.moved = false; return; }
 
       var path = sp.findPath(op.x, op.y, spot.x, spot.y);
+      var moved = path && emitMove(op, 'op', path, hasLos ? 'advance' : 'los', 15, coverMove);
+      /* 仅真正否决的折返不占用候选掩体；其余情况保留旧版占点语义。 */
+      if (coverMove && coverMove.key && !coverMove.held) spotClaims[coverMove.key] = op.id;
       if (!path) return;
-      if (emitMove(op, 'op', path, hasLos ? 'advance' : 'los', 15)) {
+      if (moved) {
         tacStats.move += 1;
         op.facing = Math.atan2(foe.y - op.y, foe.x - op.x);
         op.inCover = sp.coverAt(op.x, op.y, foe.x, foe.y);
@@ -4544,6 +4594,10 @@
           budget -= d;
           en.routeIdx++;
           if (en.routeIdx >= en.route.length) {
+            if (en.coverAdvance && en.coverAdvance.route === en.route) {
+              en.coverAdvance.arrived = true;
+              en.coverAdvance.route = null;
+            }
             en.route = null;
             en.moveT = 0;
             en.moved = false;

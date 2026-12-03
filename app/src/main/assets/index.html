@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0C09">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    /* 首帧前落主题，避免浅色用户看到一瞬深色底 */
+    (function () {
+      try {
+        var raw = localStorage.getItem('breachMoment.settings.v1');
+        var s = raw ? JSON.parse(raw) : null;
+        var t = (s && s.theme === 'light') ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', t === 'light' ? '#E7DDC7' : '#0A0C09');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <title>破门时刻 · 异常管理部</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230A0C09'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23D8E6C8' stroke-width='2'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23E85555'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=3.15.0">
+  <link rel="stylesheet" href="pixel.css?v=3.15.0">
+  <link rel="stylesheet" href="theme-light.css?v=3.15.0">
+  <link rel="stylesheet" href="title.css?v=3.15.0">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main id="app">
+
+    <!-- 首页：标题画面式（v3.14.0 主界面重做，除按钮文字外不留文案） -->
+    <section id="screen-landing" class="screen active title-screen">
+      <div class="ts-art ts-art-landing" aria-hidden="true"></div>
+      <div class="ts-shade" aria-hidden="true"></div>
+      <div class="ts-grain" aria-hidden="true"></div>
+
+      <div class="ts-top">
+        <div class="ts-top-right">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+          <button id="btn-sound" class="icon-btn" aria-label="声音开关">SND</button>
+        </div>
+      </div>
+
+      <div class="ts-stage">
+        <button id="btn-start-action" class="btn primary ts-cta"><i aria-hidden="true"></i>开始行动</button>
+      </div>
+
+      <nav class="ts-dock" aria-label="主菜单">
+        <button id="btn-roster" class="ts-tab" aria-label="角色池与出击编成">队伍</button>
+        <button id="btn-archive" class="ts-tab" aria-label="异常档案与蓝图">档案</button>
+        <button class="ts-tab" data-landing-prep aria-label="整备">整备</button>
+        <button id="btn-help" class="ts-tab" aria-label="玩法与引导">手册</button>
+      </nav>
+
+      <div class="ts-sr" aria-hidden="true">
+        <p id="landing-cta-note"></p>
+        <div id="landing-meta"></div>
+        <div id="landing-current"></div>
+      </div>
+    </section>
+
+    <!-- 行动大厅：标题画面式 -->
+    <section id="screen-home" class="screen title-screen">
+      <div class="ts-art ts-art-lobby" aria-hidden="true"></div>
+      <div class="ts-shade" aria-hidden="true"></div>
+      <div class="ts-grain" aria-hidden="true"></div>
+
+      <div class="ts-top">
+        <button class="icon-btn back ts-back" data-back="landing" aria-label="返回首页">‹</button>
+        <div class="ts-top-right">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </div>
+
+      <div class="ts-stage">
+        <div id="lobby-cards" class="ts-portraits"></div>
+        <button id="btn-deploy" class="btn primary ts-cta"><i aria-hidden="true"></i>出击</button>
+        <div id="lobby-loot" class="ts-loot"></div>
+      </div>
+
+      <nav class="ts-dock" aria-label="大厅菜单">
+        <button class="ts-tab" data-lobby-recruit>招募</button>
+        <button class="ts-tab" data-lobby-roster>编成</button>
+        <button class="ts-tab" data-lobby-prep>整备</button>
+        <button class="ts-tab" data-route-action="archive">档案</button>
+        <button class="ts-tab" data-route-action="honor">荣誉</button>
+        <button class="ts-tab" data-route-action="help">手册</button>
+      </nav>
+
+      <div class="ts-sr" aria-hidden="true">
+        <span id="lobby-squad-name"></span>
+        <div id="lobby-aux"></div>
+        <div id="lobby-squad-stats"></div>
+        <div id="lobby-op-card"></div>
+        <span id="lobby-diff"></span>
+        <p id="lobby-note"></p>
+      </div>
+    </section>
+
+    <!-- 实时战斗 -->
+    <!-- 作战计划（v3.10.0：全托管后这是玩家唯一的决策界面） -->
+    <section id="screen-plan" class="screen">
+      <header class="topbar">
+        <button id="btn-plan-back" class="icon-btn back" aria-label="返回">‹</button>
+        <div class="top-title">作战计划</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="scroll-body" id="plan-body"></div>
+      <div class="sticky-cta">
+        <button id="btn-plan-cancel" class="btn ghost">返回大厅</button>
+        <button id="btn-plan-go" class="btn primary">执行计划</button>
+      </div>
+    </section>
+
+    <!-- 战术屏 -->
+    <section id="screen-tac" class="screen tac-screen">
+      <header class="tac-bar">
+        <div class="tac-bar-left">
+          <span class="tac-live"><i></i>LIVE</span>
+          <span id="tac-op" class="tac-op"></span>
+          <span id="tac-clock" class="tac-clock">00:00</span>
+          <span id="tac-floor" class="tac-floor">F1</span>
+        </div>
+        <div class="tac-bar-right">
+          <!-- v3.9.0：小队状态收进这条常驻读数，点击展开指挥舱 -->
+          <button id="tac-dock-toggle" class="dock-toggle" aria-expanded="false" aria-controls="tac-dock">
+            <span class="dt-label">指挥</span>
+            <span id="dock-meters" class="dt-meters" aria-hidden="true"></span>
+            <span id="dock-live" class="dt-live">4/4</span>
+            <span class="dt-chev" aria-hidden="true"></span>
+          </button>
+          <button id="btn-pause" class="chip">暂停</button>
+          <button id="btn-speed" class="chip">1×</button>
+          <button id="btn-to-report" class="btn primary small hidden">战后报告</button>
+        </div>
+      </header>
+
+      <!-- v3.10.0 计划执行条：全托管后玩家没有操作，只能看计划被执行到哪一步。
+           每项一个勾，完成变亮，失败划掉——这是「我在指挥」的唯一证据。 -->
+      <div id="tac-planbar" class="tac-planbar" aria-hidden="true"></div>
+
+      <div class="tac-main">
+        <div class="tac-stage">
+          <div id="tac-wrap" class="tac-wrap">
+            <div id="tac-view" class="tac-view"></div>
+            <div class="tac-scan" aria-hidden="true"></div>
+            <div class="tac-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div id="tac-banner" class="tac-banner" aria-hidden="true"></div>
+            <div class="tac-progress" aria-hidden="true"><i id="tac-progress-fill"></i></div>
+          </div>
+          <div id="tac-focus-hint" class="tac-focus-hint hidden">点击敌方单位，标记集火目标</div>
+        </div>
+
+        <!-- 指挥舱：默认收起，战场占满整宽；暂停时自动展开 -->
+        <div id="tac-dock-scrim" class="tac-dock-scrim" hidden></div>
+        <aside id="tac-dock" class="tac-dock" aria-hidden="true">
+          <div class="dock-bar">
+            <span class="dock-title">指挥舱</span>
+            <span class="dock-sub">CMD DECK</span>
+            <button id="tac-dock-close" class="dock-close" aria-label="收起指挥舱">✕</button>
+          </div>
+          <div class="dock-body">
+            <div class="ts-block ts-squad">
+              <div class="ts-title">小队<span id="ts-squad-note" class="ts-note"></span></div>
+              <div id="tac-ops" class="tac-ops" aria-label="小队状态"></div>
+            </div>
+
+            <!-- v3.10.0 全托管：战中的「宏观指令」整块取消，改为只读回执。
+                 玩家能确认「我下的计划正在被执行」，但改不了——改计划要回战前。 -->
+            <div class="ts-block ts-cmd">
+              <div class="ts-title">作战计划<span class="ts-lock">已下达 · 战中不可更改</span></div>
+              <div id="cmd-readout" class="cmd-readout"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 战后报告 -->
+    <section id="screen-debrief" class="screen">
+      <header class="topbar">
+        <div class="top-title">战后报告 · AAR</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="scroll-body" id="debrief-body"></div>
+      <div class="sticky-cta single">
+        <button id="btn-return" class="btn primary wide">返回行动大厅</button>
+      </div>
+    </section>
+
+    <!-- 角色池与出击编成（独立页） -->
+    <section id="screen-roster" class="screen">
+      <header class="topbar">
+        <button class="icon-btn back" data-overlay-back="roster" aria-label="返回">‹</button>
+        <div class="top-title">角色池与出击编成</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="scroll-body" id="roster-body"></div>
+    </section>
+
+    <!-- 荣誉榜（独立页） -->
+    <section id="screen-honor" class="screen">
+      <header class="topbar">
+        <button class="icon-btn back" data-overlay-back="honor" aria-label="返回">‹</button>
+        <div class="top-title">荣誉榜</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="scroll-body" id="honor-body"></div>
+    </section>
+
+    <!-- 档案馆（v3.15.0 独立页）：收容物 / 精英 / 自设 -->
+    <section id="screen-archive" class="screen">
+      <header class="topbar">
+        <button class="icon-btn back" data-overlay-back="archive" aria-label="返回">‹</button>
+        <div class="top-title">档案馆</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="archive-tabs" id="archive-tabs" role="tablist"></div>
+      <div class="scroll-body" id="archive-body"></div>
+    </section>
+
+    <!-- 指挥官手册（独立页） -->
+    <section id="screen-help" class="screen">
+      <header class="topbar">
+        <button class="icon-btn back" data-overlay-back="help" aria-label="返回">‹</button>
+        <div class="top-title">指挥官手册</div>
+        <div class="top-actions">
+          <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
+        </div>
+      </header>
+      <div class="scroll-body" id="help-body"></div>
+    </section>
+
+  </main>
+
+  <div id="modal-root" class="modal-root" aria-hidden="true"></div>
+  <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <!-- 构建产物：源文件合并压缩，由 npm run build 生成；源码位于 js/ 同名文件 -->
+  <script src="js/app.min.js?v=3.15.0"></script>
+</body>
+</html>

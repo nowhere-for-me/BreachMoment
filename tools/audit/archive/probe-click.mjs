@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'] });
+const page = await browser.newPage();
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+await page.setViewport({ width: 412, height: 915 });
+await page.goto('http://127.0.0.1:8131/index.html', { waitUntil: 'load' });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: 'load' });
+await sleep(700);
+const r1 = await page.evaluate(() => {
+  const b = document.getElementById('btn-start-action');
+  if (!b) return 'no btn';
+  const codes = [...b.textContent].map(c => c.codePointAt(0).toString(16)).join(',');
+  b.click();
+  return 'clicked, chars=' + codes;
+});
+console.log(r1);
+await sleep(700);
+console.log('screen:', await page.evaluate(() => [...document.querySelectorAll('.screen.active')].map(s => s.id).join(',')));
+console.log('errors:', errs);
+await browser.close();

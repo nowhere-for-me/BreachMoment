@@ -1,0 +1,49 @@
+{
+  "rounds": 8000,
+  "successRate": "34.15%",
+  "jamRate": "4.42% (3459/78329)",
+  "ourAccuracy": "73.77% (57784/78329 判定)",
+  "shotsPerEngage": "4.84",
+  "enemyHitShare": "100.00%",
+  "kiaShare": "8.68%",
+  "volatileHurtRate": "77.00%",
+  "fragUses": 0,
+  "fragHostage": 0,
+  "fragHvt": 0,
+  "blastHits": 84,
+  "avgTime": "32.4",
+  "avgScore": "69.9",
+  "grades": {
+    "B": 512,
+    "F": 5268,
+    "S": 973,
+    "A": 913,
+    "C": 291,
+    "D": 43
+  },
+  "failures": {
+    "人质死亡": 563,
+    "小队失去行动能力": 4115,
+    "清剿超时，残敌仍具威胁": 185,
+    "目标逃脱": 318,
+    "目标死亡": 84,
+    "情报被带离": 3
+  },
+  "missions": {
+    "belfry": 1682,
+    "tinhouse": 1640,
+    "drydock": 1648,
+    "ward": 1698,
+    "whitenoise": 1332
+  },
+  "postures": {
+    "stealth": 2667,
+    "assault": 2667,
+    "rescue": 2666
+  },
+  "byDifficulty": {
+    "standard": "56.99%",
+    "high": "31.98%",
+    "containment": "13.47%"
+  }
+}

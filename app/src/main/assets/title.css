@@ -1,0 +1,513 @@
+/* ==========================================================================
+   主界面：标题画面式（v3.14.0）
+   --------------------------------------------------------------------------
+   设计约束（来自需求）：
+     1. 两屏（首页 landing / 行动大厅 home）都改成标题画面式；
+     2. 除按钮上的文字外，不保留任何文案——品牌名、大标题、说明段、
+        数据格、行动流程列表、页脚声明全部删除；
+     3. 配色走「黑金提纯」：底色压到近黑冷调，金色提亮收窄中间调，
+        主按钮成为画面唯一亮点。
+
+   实现方式：
+     - 背景图铺满 + 缓慢漂移（28s），遮罩分三层（径向暗角 / 上下压暗 / 扫描线）；
+     - 主按钮在底部 1/4 处，底部 dock 放全部入口；
+     - 信息容器（#lobby-op-card / #landing-meta 等）保留在 .ts-sr 里，
+       JS 照常写入，界面不显示，避免改渲染函数带来的回归风险。
+
+   注意：本文件必须在 style.css / pixel.css / theme-light.css 之后加载，
+        否则 .btn.primary 的旧渐变会把 .ts-cta 盖掉。
+   ========================================================================== */
+
+:root {
+  --ts-gold: #f2d492;
+  --ts-gold-deep: #b78a45;
+  --ts-gold-hi: #ffe9b8;
+  --ts-ink: #12140c;
+  --ts-void: #05060a;
+}
+
+.title-screen {
+  background: var(--ts-void);
+  color: #e8e2d0;
+  overflow: hidden;
+}
+
+/* ---------- 背景层 ---------- */
+.ts-art {
+  position: absolute;
+  inset: -3%;
+  background-position: center 42%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform-origin: 50% 55%;
+  animation: tsDrift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.ts-art-landing { background-image: url("img/hero_breach_px.jpg"); background-position: center 92%; }
+.ts-art-lobby { background-image: url("img/scene_atrium_px.jpg"); background-position: center 78%; }
+
+@keyframes tsDrift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to   { transform: scale(1.075) translate3d(0, -1.1%, 0); }
+}
+
+.ts-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(118% 76% at 50% 40%, rgba(5, 6, 10, 0) 24%, rgba(5, 6, 10, 0.42) 66%, rgba(5, 6, 10, 0.90) 100%),
+    linear-gradient(180deg, rgba(5, 6, 10, 0.88) 0%, rgba(5, 6, 10, 0.10) 20%, rgba(5, 6, 10, 0.00) 48%, rgba(5, 6, 10, 0.58) 74%, rgba(5, 6, 10, 0.95) 100%);
+}
+
+/* 底部压暗：让「主按钮 + dock」这一组从背景里浮起来 */
+.title-screen::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 6, 10, 0) 0%, rgba(5, 6, 10, 0.18) 40%, rgba(5, 6, 10, 0.66) 78%, rgba(5, 6, 10, 0.86) 100%);
+}
+
+.ts-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.26) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+}
+
+/* 底部金色光晕，把主按钮从暗底里托起来 */
+.ts-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: 34px;
+  width: 540px;
+  height: 220px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(48% 50% at 50% 62%, rgba(242, 212, 146, 0.20), rgba(242, 212, 146, 0.05) 46%, rgba(242, 212, 146, 0) 72%);
+  animation: tsHalo 5.6s ease-in-out infinite;
+}
+
+@keyframes tsHalo {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* ---------- 顶栏：只留按钮 ---------- */
+.ts-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px + var(--safe-t)) 12px 0 calc(12px + var(--safe-l));
+}
+
+.ts-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.title-screen .icon-btn {
+  border-color: rgba(242, 212, 146, 0.20);
+  background: rgba(5, 6, 10, 0.46);
+  color: rgba(232, 226, 208, 0.62);
+  opacity: 0.82;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.title-screen .icon-btn:active {
+  color: var(--ts-gold-hi);
+  border-color: rgba(255, 233, 184, 0.72);
+  background: rgba(151, 116, 54, 0.26);
+}
+
+.title-screen .ts-back {
+  font-size: 20px;
+  padding: 0 12px 3px;
+  color: rgba(232, 226, 208, 0.82);
+}
+
+/* 浅色主题下这两屏仍是深色底图，按钮必须保持浅字，
+   否则 theme-light 的 --line / --ink 会把它们变成深灰压深灰。 */
+html[data-theme="light"] .title-screen .icon-btn {
+  border-color: rgba(242, 212, 146, 0.22);
+  background: rgba(5, 6, 10, 0.48);
+  color: rgba(232, 226, 208, 0.78);
+}
+
+/* ---------- 中央舞台 ---------- */
+.ts-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 0 24px calc(66px + var(--safe-b));
+  pointer-events: none;
+}
+
+.ts-stage > * {
+  pointer-events: auto;
+}
+
+/* ---------- 主按钮 ---------- */
+.ts-cta {
+  position: relative;
+  width: min(330px, 58%);
+  min-height: 58px;
+  padding: 0 28px;
+  font-family: var(--pixel);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.30em;
+  text-indent: 0.30em;
+  color: var(--ts-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.10) 10%, rgba(255, 255, 255, 0) 16%),
+    linear-gradient(180deg,
+      #fff8dd 0%,
+      #ffe9b6 13%,
+      #f4d192 33%,
+      #e7bd78 43%,
+      #c8934a 43.8%,
+      #b9832f 78%,
+      #9a6a24 100%);
+  border: 1px solid #ffeec2;
+  box-shadow:
+    0 0 0 1px rgba(8, 8, 6, 0.70),
+    0 0 0 2px rgba(255, 238, 194, 0.10),
+    0 0 30px rgba(242, 212, 146, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -3px 0 rgba(120, 78, 22, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.34);
+  line-height: 1;
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.16s, filter 0.14s;
+}
+
+.ts-cta::after {
+  opacity: 0.26;
+}
+
+/* 底部下缘压一条暗金，做出铭牌的厚度 */
+.ts-cta > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(180deg, rgba(96, 62, 14, 0) 0%, rgba(96, 62, 14, 0.78) 100%);
+  pointer-events: none;
+}
+
+.ts-cta:active:not(:disabled) {
+  transform: translateY(2px) scale(0.982);
+  filter: brightness(0.94);
+  box-shadow:
+    0 0 0 1px rgba(8, 8, 6, 0.62),
+    0 0 16px rgba(242, 212, 146, 0.20),
+    0 4px 14px rgba(0, 0, 0, 0.5),
+    inset 0 2px 3px rgba(96, 62, 12, 0.34);
+  transition-duration: 0.05s;
+}
+
+@media (hover: hover) {
+  .ts-cta:hover:not(:disabled) {
+    box-shadow:
+      0 0 0 1px rgba(8, 8, 6, 0.62),
+      0 0 34px rgba(255, 228, 168, 0.40),
+      0 14px 34px rgba(0, 0, 0, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.66),
+      inset 0 -2px 0 rgba(116, 76, 20, 0.42);
+  }
+}
+
+.ts-cta:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.4);
+}
+
+/* ---------- 底部 dock ---------- */
+.ts-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 6;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  width: min(330px, 58%);
+  padding: 0 0 calc(14px + var(--safe-b));
+  transform: translateX(-50%);
+}
+
+.ts-tab {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  border: 1px solid rgba(242, 212, 146, 0.18);
+  background: rgba(5, 6, 10, 0.52);
+  color: rgba(232, 226, 208, 0.74);
+  font-family: var(--pixel);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+  line-height: 1;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  transition: color 0.16s, border-color 0.16s, background 0.16s, transform 0.12s;
+}
+
+.ts-tab:active {
+  color: var(--ts-gold-hi);
+  border-color: rgba(255, 233, 184, 0.66);
+  background: rgba(151, 116, 54, 0.24);
+  transform: translateY(1px);
+  transition-duration: 0.05s;
+}
+
+.ts-tab.disabled,
+.ts-tab[disabled] {
+  opacity: 0.46;
+  color: rgba(232, 226, 208, 0.46);
+  border-color: rgba(242, 212, 146, 0.10);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .ts-tab:hover {
+    color: var(--ts-gold);
+    border-color: rgba(242, 212, 146, 0.46);
+    background: rgba(151, 116, 54, 0.14);
+  }
+}
+
+html[data-theme="light"] .ts-tab {
+  border-color: rgba(242, 212, 146, 0.20);
+  background: rgba(5, 6, 10, 0.54);
+  color: rgba(232, 226, 208, 0.78);
+}
+
+/* ---------- 大厅：四人头像条 ---------- */
+.ts-portraits {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 9px;
+  min-height: 0;
+}
+
+.ts-portraits:empty {
+  display: none;
+}
+
+.ts-portraits .lobby-card {
+  display: block;
+  width: 66px;
+  padding: 0;
+  border: 1px solid rgba(242, 212, 146, 0.26);
+  background: rgba(5, 6, 10, 0.55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  /* 只切上面两角：底部要留给血条，切左下角会把条切出缺口 */
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px);
+  transition: border-color 0.16s, transform 0.16s;
+}
+
+.ts-portraits .lobby-card.kia {
+  border-color: rgba(194, 84, 61, 0.46);
+}
+
+.ts-portraits .lobby-card.wia {
+  border-color: rgba(242, 212, 146, 0.42);
+}
+
+.ts-portraits .lobby-card img {
+  display: block;
+  width: 100%;
+  height: 78px;
+  border: 0;
+  border-bottom: 1px solid rgba(242, 212, 146, 0.20);
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.ts-portraits .lobby-card.kia img {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.ts-portraits .lobby-card.wia img {
+  filter: grayscale(0.72) brightness(0.72);
+}
+
+.ts-portraits .lc-top,
+.ts-portraits .lc-meta,
+.ts-portraits .lc-skill {
+  display: none;
+}
+
+.ts-portraits .lc-body {
+  padding: 0;
+}
+
+.ts-portraits .lc-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 5px 6px 6px;
+}
+
+.ts-portraits .lc-bar {
+  /* flex:1 在 column 容器里等于 flex-basis:0，会把 height 吃掉，实测塌成 0 高 */
+  flex: 0 0 3px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ts-portraits .lc-bar i {
+  box-shadow: 0 0 6px rgba(159, 184, 134, 0.35);
+}
+
+/* 缺员位：虚线框，不写「缺员 · 可招募」 */
+.ts-portraits .lobby-card.empty {
+  display: block;
+  height: 88px;
+  padding: 0;
+  border-style: dashed;
+  border-color: rgba(242, 212, 146, 0.26);
+  background: rgba(5, 6, 10, 0.30);
+  color: transparent;
+  font-size: 0;
+}
+
+/* ---------- 大厅：战利品 ---------- */
+.ts-loot {
+  display: flex;
+  justify-content: center;
+}
+
+.ts-loot:empty {
+  display: none;
+}
+
+.ts-loot .pending-loot {
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 16px;
+  font-family: var(--pixel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ts-gold);
+  border: 1px solid rgba(242, 212, 146, 0.46);
+  background: rgba(5, 6, 10, 0.62);
+  box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
+
+/* ---------- 视觉隐藏：保留容器给 JS 写入 ---------- */
+.ts-sr {
+  display: none !important;
+}
+
+/* ---------- 竖屏 ---------- */
+@media (max-aspect-ratio: 3/4) {
+  /* 竖屏不能对 960×540 做全屏 cover：那会把画面裁成中间 25% 的一条，
+     atrium 只剩吊车、belfry 只剩一面暗墙。改成「上半屏横幅 + 下沿渐隐」，
+     图在 412×503 的区域里 cover，还能保留 46% 的画面宽度。 */
+  .ts-art {
+    inset: 0 0 auto 0;
+    height: 60%;
+    background-position: center 58%;
+    animation: none;
+    transform: scale(1.01);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 56%, rgba(0, 0, 0, 0.62) 80%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 56%, rgba(0, 0, 0, 0.62) 80%, transparent 100%);
+  }
+
+  .ts-shade {
+    background:
+      radial-gradient(112% 62% at 50% 34%, rgba(5, 6, 10, 0) 26%, rgba(5, 6, 10, 0.44) 68%, rgba(5, 6, 10, 0.88) 100%),
+      linear-gradient(180deg, rgba(5, 6, 10, 0.82) 0%, rgba(5, 6, 10, 0.06) 22%, rgba(5, 6, 10, 0.10) 46%, rgba(5, 6, 10, 0.72) 74%, rgba(5, 6, 10, 0.96) 100%);
+  }
+
+  .ts-cta {
+    width: min(320px, 80%);
+    min-height: 56px;
+    font-size: 12px;
+  }
+
+  .ts-stage {
+    justify-content: flex-end;
+    padding-bottom: calc(150px + var(--safe-b));
+    gap: 16px;
+  }
+
+  .ts-dock {
+    width: min(360px, 86%);
+    gap: 5px;
+    padding: 0 0 calc(26px + var(--safe-b));
+  }
+
+  .ts-tab {
+    height: 38px;
+    padding: 0 3px;
+    font-size: 10px;
+    letter-spacing: 0.10em;
+    text-indent: 0.10em;
+  }
+
+  .ts-portraits .lobby-card {
+    width: 60px;
+  }
+
+  .ts-portraits .lobby-card img {
+    height: 70px;
+  }
+}
+
+/* ---------- 矮横屏（如 360 高度）---------- */
+@media (max-height: 380px) and (min-aspect-ratio: 3/4) {
+  .ts-stage {
+    padding-bottom: calc(70px + var(--safe-b));
+  }
+
+  .ts-cta {
+    min-height: 52px;
+  }
+
+  .ts-tab {
+    height: 36px;
+  }
+}
+
+/* ---------- 降低动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ts-art,
+  .ts-stage::before {
+    animation: none;
+  }
+}

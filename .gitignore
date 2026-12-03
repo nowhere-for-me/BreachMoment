@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration
+local.properties
+keystore.properties
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+
+# Signing material
+*.keystore
+*.jks
+
+# Node 构建依赖与产物
+node_modules/
+dist-web/
+app/src/main/assets/js/app.min.js
+
+# 性能基准输出
+tools/perf/*.json
+
+# 分发产物
+dist/

@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "url": "http://127.0.0.1:8123/index.html",
+    "rounds": 5,
+    "cpuThrottle": 4,
+    "chrome": "/usr/bin/google-chrome",
+    "capturedAt": "2026-11-21T13:20:33.803Z"
+  },
+  "loadMs": 197,
+  "dcl": 145,
+  "loadEvent": 195,
+  "fontMs": 2.8,
+  "ctaMs": 145.3,
+  "domNodes": 195,
+  "heapMB": 1.9,
+  "jsDur": 12,
+  "cssDur": 10,
+  "imgBytes": 115849,
+  "fontBytes": 958964,
+  "frameP50": 16.7,
+  "frameP95": 16.8,
+  "frameMax": 100.1,
+  "longTaskCount": 1,
+  "longTaskMax": 97,
+  "longTaskSum": 100,
+  "slowestResources": [
+    {
+      "name": "fusion-pixel-12px-zh_hans.woff2",
+      "dur": 27
+    },
+    {
+      "name": "app.min.js",
+      "dur": 12
+    },
+    {
+      "name": "style.css",
+      "dur": 5
+    },
+    {
+      "name": "pixel.css",
+      "dur": 5
+    },
+    {
+      "name": "hero_breach_px.jpg",
+      "dur": 5
+    }
+  ],
+  "perRun": [
+    {
+      "loadMs": 379,
+      "fontMs": 0.5,
+      "frameP95": 16.7,
+      "longTaskCount": 2
+    },
+    {
+      "loadMs": 424,
+      "fontMs": 4.7,
+      "frameP95": 16.8,
+      "longTaskCount": 1
+    },
+    {
+      "loadMs": 197,
+      "fontMs": 1.2,
+      "frameP95": 16.8,
+      "longTaskCount": 1
+    },
+    {
+      "loadMs": 186,
+      "fontMs": 2.8,
+      "frameP95": 16.7,
+      "longTaskCount": 1
+    },
+    {
+      "loadMs": 182,
+      "fontMs": 6.6,
+      "frameP95": 16.8,
+      "longTaskCount": 1
+    }
+  ]
+}

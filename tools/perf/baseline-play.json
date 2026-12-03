@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "url": "http://127.0.0.1:8131/index.html",
+    "rounds": 3,
+    "cpuThrottle": 4,
+    "sampleMs": 6000,
+    "capturedAt": "2026-11-23T16:35:58.695Z"
+  },
+  "loadMs": 183,
+  "briefMs": 188,
+  "briefDom": 983,
+  "enterExecMs": 3,
+  "enterRate": "3/3",
+  "fpsP50": 59.9,
+  "frameP50": 16.7,
+  "frameP95": 16.8,
+  "frameMax": 49.9,
+  "domPeak": 1030,
+  "heapPeak": 5.2,
+  "longTaskCount": 0,
+  "longTaskMax": 50,
+  "longTaskSum": 0,
+  "tacNodes": 433,
+  "floorLabel": "F1/3",
+  "logNodes": 85,
+  "floors": null,
+  "perRun": [
+    {
+      "enter": 20,
+      "p95": 33.3,
+      "max": 33.4,
+      "dom": 1030,
+      "heap": 5.2,
+      "long": 0,
+      "floor": "F1/3"
+    },
+    {
+      "enter": 3,
+      "p95": 16.8,
+      "max": 49.9,
+      "dom": 1121,
+      "heap": 5.2,
+      "long": 0,
+      "floor": "F1/4"
+    },
+    {
+      "enter": 3,
+      "p95": 16.8,
+      "max": 49.9,
+      "dom": 826,
+      "heap": 5,
+      "long": 1,
+      "floor": "F1/2"
+    }
+  ]
+}

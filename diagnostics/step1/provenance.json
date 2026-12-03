@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "baselineServerCommit": "4fe0dfa56955aa648b7f56dede4ef779bf456be1",
+  "baselineLocalCommit": "4ab46e6",
+  "diagnosticCommit": "230c31ab679859e5b0c0e430b0d08b3daf92d644",
+  "hashes": {
+    "app/src/js/aar.js": "750b8d87165d7d85b16be4c807ef139935dfb2816f5f33df92cd63c084c709b0",
+    "app/src/js/app.js": "55507122f98286932d43b05da5b13e218fa02e52a87790b2eea2401361f7ad35",
+    "app/src/js/archive.js": "04a122aafa0f94d72d4e867c2d2d9529db7a1c1d099620bf1df12f207e49e594",
+    "app/src/js/audio.js": "169bf4a0840e334d0dc14eeb08cc32148f4d3d9e2c010b5d8b6fdd9a4e3994de",
+    "app/src/js/characters.js": "52b09028005edd9b012fb7ac4ab3217ac6fa6d7d1838f00c684dc1f5928b3a8e",
+    "app/src/js/engine.js": "722223ac6bc1f3358bbb8be5b05f01fec9daa7c8fcd4e30c92bd99fb42ed0eff",
+    "app/src/js/generator.js": "1b62d456ff28255a0c83a82c8a62fce415a0122c3a2d9bb12fd6868a41f6a381",
+    "app/src/js/log.js": "969a86d00b77f149a1d2815def962c4c5604170354957c6e36a926e2e5197a69",
+    "app/src/js/missions.js": "bd04b8a481355de5e5ff1f553c0c44d9536d02d3df38c41a7e2cb16f6b37d63d",
+    "app/src/js/preparation.js": "9c2c54ec2033cdef3f886ead3a9d0ce0fd86f14f90eafaa8603b90456dd52e12",
+    "app/src/js/quips.js": "6d6a788470816aa2c7db90cd788aeb91d41b46b6afcd54048e0dd28c764b0c6a",
+    "app/src/js/run.js": "0be941316619fa44089d05dc4a4c97d1694e3c5c40bd8a01c96d46e74e1dbd4b",
+    "app/src/js/tactics.js": "598421edaaea3e5687d16cc2f5a3a1c3ff5e8a8260ddfd16dec15a1b25fd373d",
+    "app/src/js/tacview.js": "35ce7d12f715676aa67473ded0143d1914bb194d59dafd1d1ff39a4039460c6c",
+    "app/src/js/tour.js": "310ae5c42ab51ddb448430269b1b6b919dfd4115cedab7616164ba90ef5dfcbc",
+    "package-lock.json": "95e3e781b0d37d91a1a39ce047e3890147a41c5797555f2938ecd3aaf1ddc474",
+    "package.json": "5034038681b1cc001ba0b62cc545b2375cb10682cb6bc7f387d45d4a0da6137e",
+    "test/combat-diagnostic-test.js": "6339dcf8ad2b4d9188f69f7e99ba7069aa1c53cbe66360cd5ce00d0853e66b3e",
+    "tools/audit/combat-baseline.cjs": "c1e0e46c64466fcb580329e9c4e97078736e6bb32980904b461cc366ef47e7d3",
+    "tools/audit/combat-controls.cjs": "0cf568131a45b85cabfab2cd77a33da2a9dc740170182210456b50e5eb82a8c4",
+    "tools/audit/combat-diagnostic.cjs": "3579e6b82bec121e40ff71157857831dd5e5b77ab025bd9a6687183407813ac4",
+    "tools/audit/combat-evidence.cjs": "f3837817d1a0bf36403e8ed79c467a8defeda0a7f9f94508a491e891f944f564"
+  },
+  "sourceTreeUnchangedAgainstBaseline": true,
+  "apkBuilt": false
+}

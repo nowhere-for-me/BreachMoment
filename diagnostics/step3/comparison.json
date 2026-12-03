@@ -1,0 +1,279 @@
+{
+  "baselineCommit": "8e2dbeb",
+  "engineHash": "f62328cd0fd2e310cd7c12e990a21a6636dda84c76ba6048f6f911156bafa333",
+  "cases": [
+    {
+      "id": "belfry",
+      "inputHash": "b8f0d423dd9870fa11380296afd46b78a9f06944b10787a92b7617045710aab8",
+      "before": {
+        "time": 40.74,
+        "success": false,
+        "reason": "小队失去行动能力",
+        "contained": 0,
+        "downed": 4,
+        "hpLost": 440,
+        "roundsFired": 36,
+        "overlap": 0
+      },
+      "after": {
+        "time": 64,
+        "success": false,
+        "reason": "小队主动撤离，目标未达成",
+        "contained": 0,
+        "downed": 3,
+        "hpLost": 420,
+        "roundsFired": 45,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 5,
+        "invalidCooldown": 5,
+        "missingNotification": 5,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 5,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "c82b5a2d8d53e52180d8d52b8c56f486a4ad90050fb3cb03df6db701cceee0aa",
+      "afterDigest": "6a60e693ad63c8845467c3836501aca7af5d35fa27d21734c3f9222d82112e75",
+      "roundUnchanged": true
+    },
+    {
+      "id": "tinhouse",
+      "inputHash": "1a9571dcd7a41d5cc051855109c8c6a716abef2ac45d755c6eca3ceb6faa656e",
+      "before": {
+        "time": 43.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 50,
+        "roundsFired": 48,
+        "overlap": 0
+      },
+      "after": {
+        "time": 43.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 50,
+        "roundsFired": 48,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 0,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 0,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "03d94c2b6f39a88616d23f7215067b5c45e538be5c9445a138d27e1c7ef75547",
+      "afterDigest": "03d94c2b6f39a88616d23f7215067b5c45e538be5c9445a138d27e1c7ef75547",
+      "roundUnchanged": true
+    },
+    {
+      "id": "whitenoise",
+      "inputHash": "0811f66030bd9ce38bcb6796d4f5cfae65dd8f9757444673cf5b02d65d95e675",
+      "before": {
+        "time": 49.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 310,
+        "roundsFired": 45,
+        "overlap": 0
+      },
+      "after": {
+        "time": 59.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 3,
+        "hpLost": 430,
+        "roundsFired": 45,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 5,
+        "invalidCooldown": 5,
+        "missingNotification": 5,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 5,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "ebe67b6e4595283b0acb21a26e3f4fe19ec78009580c26f4ca28aff19ffe1542",
+      "afterDigest": "751a8b21c3ddaca943c0f4a252ad45eb083fad91ad7418db98af9dbd300b1a9e",
+      "roundUnchanged": true
+    },
+    {
+      "id": "drydock",
+      "inputHash": "a4d63b688d5336a7b60333857915c172e81ccfea0721a3c1ea8036dcbe458409",
+      "before": {
+        "time": 53.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 100,
+        "roundsFired": 66,
+        "overlap": 0
+      },
+      "after": {
+        "time": 59.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 150,
+        "roundsFired": 68,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 5,
+        "invalidCooldown": 5,
+        "missingNotification": 5,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 5,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "416d3ff44f55ef490f07380967c9e1657d47dddd511d5bb3b263b79056bdc65f",
+      "afterDigest": "2ec2dc8be6b6e34701de827595bfa3a8b6a644a3c015402c05f855f3f9f4d5b1",
+      "roundUnchanged": true
+    },
+    {
+      "id": "ward",
+      "inputHash": "92b9059fc4435be3e2f6adb84f3f18c0aef04d6b6119b6c42aea92aef2d8abb4",
+      "before": {
+        "time": 55.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 290,
+        "roundsFired": 51,
+        "overlap": 0
+      },
+      "after": {
+        "time": 65.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 2,
+        "hpLost": 350,
+        "roundsFired": 53,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 5,
+        "invalidCooldown": 5,
+        "missingNotification": 5,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 5,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "32e420f5007bf5b34d2b984cd750d0d57f9fd4eebae10e9e055cb159dbf626fc",
+      "afterDigest": "f896e66cf2fcb338e9d76c252c018c4996131eb0b04ca38f38b0a1438b556cbb",
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-1",
+      "inputHash": "27c2ce9d57e07a56bf503793f7a903e7a63c77cd523354d72f3dff9d24b52295",
+      "before": {
+        "time": 177.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 170,
+        "roundsFired": 109,
+        "overlap": 0
+      },
+      "after": {
+        "time": 177.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "downed": 0,
+        "hpLost": 80,
+        "roundsFired": 115,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 5,
+        "invalidCooldown": 5,
+        "missingNotification": 5,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 5,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "111ebae006145d0237f08f67602e306637909aa4909942ee43794cbd79a234f4",
+      "afterDigest": "427653f7fa29680263c9105ab2008177f6c87b77cdd1f171484d8b6a16b6b8b2",
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-2",
+      "inputHash": "d5a4877db6f00997bc7f0e6080199f242ce542f177b8836bdc9719827285053c",
+      "before": {
+        "time": 157.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 5,
+        "downed": 0,
+        "hpLost": 100,
+        "roundsFired": 70,
+        "overlap": 0
+      },
+      "after": {
+        "time": 157.4,
+        "success": true,
+        "reason": "目标完成",
+        "contained": 5,
+        "downed": 1,
+        "hpLost": 210,
+        "roundsFired": 69,
+        "overlap": 0
+      },
+      "beforeFire": {
+        "absorbed": 8,
+        "invalidCooldown": 8,
+        "missingNotification": 8,
+        "reloadStarts": 0
+      },
+      "afterFire": {
+        "absorbed": 7,
+        "invalidCooldown": 0,
+        "missingNotification": 0,
+        "reloadStarts": 0
+      },
+      "beforeDigest": "888164b49685625f97994b534a3bbc9865b8acfb8a7c4b367faee06c43c90c1d",
+      "afterDigest": "4eaabc4cedd73f7c6a6cdaa3ca52575db8844189d77ac1bd3feb76206648d1d0",
+      "roundUnchanged": true
+    }
+  ]
+}

@@ -7,15 +7,21 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const { load, ROOT, hash } = require('./combat-diagnostic.cjs');
 const { execute } = require('./combat-baseline.cjs');
-const engine = require('../../app/src/js/engine');
-
 const baselineCommit = '71ab055';
+// This compares the two movement checkpoints. Later firing changes can alter whole-run traces.
+const movementCommit = '8e2dbeb';
+const movementSource = execFileSync('git', ['show', `${movementCommit}:app/src/js/engine.js`], { cwd: ROOT, encoding: 'utf8' });
 const baselineDir = path.join(ROOT, 'diagnostics/step1');
 const ids = ['belfry', 'tinhouse', 'whitenoise', 'drydock', 'ward', 'multi-1', 'multi-2'];
 const baselineSource = execFileSync('git', ['show', `${baselineCommit}:app/src/js/engine.js`], { cwd: ROOT, encoding: 'utf8' });
 const engineFile = path.join(ROOT, 'app/src/js/engine.js');
-const oldModule = { exports: {} };
-new Function('require', 'module', 'exports', baselineSource)(createRequire(engineFile), oldModule, oldModule.exports);
+function sourceModule(source) {
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', source)(createRequire(engineFile), mod, mod.exports);
+  return mod.exports;
+}
+const oldEngine = sourceModule(baselineSource);
+const engine = sourceModule(movementSource);
 
 const close = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= 1.2;
 const rounded = n => +n.toFixed(2);
@@ -66,8 +72,8 @@ const cases = ids.map(id => {
         sample.contact && Math.hypot(sample.x - prev.x, sample.y - prev.y) < 0.15) oldContactWindows++;
     prevSamples.set(sample.id, sample);
   }
-  const diag = load();
-  const oldRun = execute(oldModule.exports, fixture);
+  const diag = load({ engineSource: movementSource });
+  const oldRun = execute(oldEngine, fixture);
   const newRun = execute(engine, fixture);
   const traced = execute(diag.engine, fixture, diag);
   assert(oldRun.completed && newRun.completed && traced.completed, `${id}: truncated replay`);
@@ -96,7 +102,7 @@ const cases = ids.map(id => {
   if (!checks.some(r => r.blocked)) assert.equal(newRun.digest, oldRun.digest, `${id}: changed without a veto`);
   const roundFixture = { ...fixture, opts: { ...fixture.opts, realtime: false, hold: false } };
   assert.equal(JSON.stringify(engine.simulate(roundFixture.mission, roundFixture.plan, roundFixture.loadout,
-    roundFixture.seed, roundFixture.roster, roundFixture.opts)), JSON.stringify(oldModule.exports.simulate(
+    roundFixture.seed, roundFixture.roster, roundFixture.opts)), JSON.stringify(oldEngine.simulate(
     roundFixture.mission, roundFixture.plan, roundFixture.loadout, roundFixture.seed, roundFixture.roster,
     roundFixture.opts)), `${id}: round-based result changed`);
   console.log(`${id}: reversed routes ${oldEnds.length} -> ${newEnds.length}, time ${before.time}s -> ${after.time}s, ${after.reason}`);

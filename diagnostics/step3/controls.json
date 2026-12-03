@@ -1,0 +1,708 @@
+[
+  {
+    "name": "reload wait",
+    "expected": "reload_wait",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0.7,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "reload_wait"
+      },
+      {
+        "seq": 3,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0.7,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "retreat prohibits shooting",
+    "expected": "retreat",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": true,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "retreat"
+      },
+      {
+        "seq": 3,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "rescue busy prohibits shooting",
+    "expected": "busy_rescue_or_contain",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": "rescue",
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "busy_rescue_or_contain"
+      },
+      {
+        "seq": 3,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": "rescue",
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "hidden target is not targetable",
+    "expected": "no_targetable",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "no_targetable"
+      },
+      {
+        "seq": 3,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "unentered cannot shoot",
+    "expected": "not_entered",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": false,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "not_entered"
+      },
+      {
+        "seq": 3,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": false,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "no ammunition reports dry rather than a real shot",
+    "expected": "dry",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 0,
+          "spares": 0,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "sight",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "distance": 0,
+        "range": 1000000000,
+        "reason": "eligible"
+      },
+      {
+        "seq": 3,
+        "kind": "score",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "score": 2.2399999999999998,
+        "cover": 0,
+        "distance": 0,
+        "priority": "threat",
+        "hp": 100,
+        "armor": 0,
+        "behavior": "guard"
+      },
+      {
+        "seq": 4,
+        "kind": "target",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "rawBest": "E1",
+        "pool": [
+          "E1"
+        ],
+        "ordered": [
+          "E1"
+        ]
+      },
+      {
+        "seq": 5,
+        "kind": "engine-event",
+        "t": 0,
+        "event": "engage",
+        "data": {
+          "opId": "A1",
+          "callsign": "DIAG-1",
+          "target": "甲壳看护",
+          "targetShort": "甲壳看护",
+          "targetId": "E1",
+          "result": "dry",
+          "shots": 0,
+          "ammoLeft": 0,
+          "depth": "far"
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "dry"
+      },
+      {
+        "seq": 7,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 0,
+          "spares": 0,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": true
+      }
+    ]
+  },
+  {
+    "name": "empty magazine starts a reload",
+    "expected": "empty_reload",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "shoot-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 0,
+          "spares": 2,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "sight",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "distance": 0,
+        "range": 1000000000,
+        "reason": "eligible"
+      },
+      {
+        "seq": 3,
+        "kind": "score",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "score": 2.2399999999999998,
+        "cover": 0,
+        "distance": 0,
+        "priority": "threat",
+        "hp": 100,
+        "armor": 0,
+        "behavior": "guard"
+      },
+      {
+        "seq": 4,
+        "kind": "target",
+        "t": 0,
+        "op": "A1",
+        "target": "E1",
+        "rawBest": "E1",
+        "pool": [
+          "E1"
+        ],
+        "ordered": [
+          "E1"
+        ]
+      },
+      {
+        "seq": 5,
+        "kind": "engine-event",
+        "t": 0,
+        "event": "reload",
+        "data": {
+          "opId": "A1",
+          "callsign": "DIAG-1",
+          "ammoLeft": 120
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "opShoot-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "empty_reload"
+      },
+      {
+        "seq": 7,
+        "kind": "shoot-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 0,
+          "spares": 2,
+          "reload": 1.1,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": null,
+          "facing": -1.5707963267948966
+        },
+        "returned": false
+      }
+    ]
+  },
+  {
+    "name": "existing route is not replanned each beat",
+    "expected": "route_in_progress",
+    "source": "controlled-state",
+    "events": [
+      {
+        "seq": 1,
+        "kind": "move-enter",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": [
+            {
+              "x": 55.6,
+              "y": 49.4
+            }
+          ],
+          "facing": -1.5707963267948966
+        },
+        "intent": {
+          "posture": "assault",
+          "retreat": false,
+          "contain": null,
+          "priority": "threat"
+        },
+        "focusPair": null
+      },
+      {
+        "seq": 2,
+        "kind": "opMove-branch",
+        "t": 0,
+        "id": "A1",
+        "reason": "route_in_progress"
+      },
+      {
+        "seq": 3,
+        "kind": "move-exit",
+        "t": 0,
+        "unit": {
+          "id": "A1",
+          "x": 47.6,
+          "y": 49.4,
+          "floor": 0,
+          "status": "ok",
+          "hp": 100,
+          "entered": true,
+          "outside": false,
+          "weapon": "步枪",
+          "rounds": 60,
+          "spares": 5,
+          "reload": 0,
+          "cd": 1.5757554786279797,
+          "jammed": false,
+          "suppressed": 0,
+          "busy": null,
+          "dragging": null,
+          "route": [
+            {
+              "x": 55.6,
+              "y": 49.4
+            }
+          ],
+          "facing": -1.5707963267948966
+        },
+        "returned": "undefined"
+      }
+    ]
+  }
+]

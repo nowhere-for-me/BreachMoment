@@ -9,9 +9,11 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '../..');
 const enginePath = path.join(ROOT, 'app/src/js/engine.js');
 const hash = s => crypto.createHash('sha256').update(s).digest('hex');
-function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
-  const original = fs.readFileSync(enginePath, 'utf8');
-  if (hash(original) !== 'bb21c4c388ad7f708871b0bf061ad265e7303227ceb90109f9d50e90cda7aaaa') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } = {}) {
+  const original = engineSource ?? fs.readFileSync(enginePath, 'utf8');
+  const digest = hash(original);
+  const step2 = engineSource !== undefined && digest === 'bb21c4c388ad7f708871b0bf061ad265e7303227ceb90109f9d50e90cda7aaaa';
+  if (!step2 && digest !== 'f62328cd0fd2e310cd7c12e990a21a6636dda84c76ba6048f6f911156bafa333') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -30,7 +32,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
     const end = source.indexOf('    function ' + endName + '(', start);
     if (start < 0 || end < 0) throw Error('Missing function ' + name);
     let part = source.slice(start, end), n = 0;
-    part = part.replace(/return(?: (false|true))?;/g, (s, value, offset) => {
+    part = part.replace(/return(?: (false|true|'armor'))?;/g, (s, value, offset) => {
       // callback returns in opMove do not use this syntax except the explicit no-op skips;
       // labels include all matches, verified against a pinned list and unit tests.
       const reason = labels[n++]; if (!reason) throw Error('Unmapped '+name+' return');
@@ -69,8 +71,21 @@ function load({ enabled = true, limit = 120000, rngOnly = false } = {}) {
   replace('        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;\n        return opSp.sight(op.x, op.y, e.x, e.y);', `        var dv=TAC.dist(op.x,op.y,e.x,e.y), vv=visionBetween(opSp,op,e);
         if(dv>vv) { dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:'out_of_range'}); return false; }
         var sv=opSp.sight(op.x,op.y,e.x,e.y); dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:sv?'eligible':'blocked'}); return sv;`);
-  replace('          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;', `          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;
-          dd('fire-cooldown',{id:operators[oi].id,returned:fired===undefined?'undefined':fired,next:operators[oi].fireCd});`);
+  const cooldownLine = step2
+    ? '          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;'
+    : '          else shooter.fireCd = shooter.reloadT > 0 ? 0 : 0.5;';
+  const shooterRef = step2 ? 'operators[oi]' : 'shooter';
+  replace(cooldownLine, `${cooldownLine}
+          dd('fire-cooldown',{id:${shooterRef}.id,returned:fired===undefined?'undefined':fired,next:${shooterRef}.fireCd,reload:${shooterRef}.reloadT});`);
+  replace('              o.roundsInMag = o.magSize;', `              o.roundsInMag = o.magSize;
+              dd('reload-complete',{id:o.id,rounds:o.roundsInMag,spares:o.spareMags});`);
+  if (!step2) {
+    replace('    function recordOpShot(op, target) {', `    function recordOpShot(op, target) {
+      var reportsBefore = reportQ.length;`);
+    replace('      noteOpCross(target, op);\n    }', `      noteOpCross(target, op);
+      dd('shot-notified',{op:op.id,target:target.id,reports:reportQ.length-reportsBefore,crossfire:!!(target._ocf&&target._ocf[target._ocf.length-1].id===op.id)});
+    }`);
+  }
   replace('    function rtSession() {', `    function rtSession() {
       if (!dd.wrapped) {
         opMove=dw(opMove,'move'); opShoot=dw(opShoot,'shoot'); dd.wrapped=true;

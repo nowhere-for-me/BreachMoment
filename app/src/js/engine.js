@@ -3308,9 +3308,7 @@
       if (op.roundsInMag <= 0) {
         if (op.spareMags > 0) {
           if (RT_MODE) {
-            /* v3.8.3：打空不再瞬补，要真的花 1.1 秒换弹（rtTick 里推进）。
-               返回 false（而非 true）是为了不进长冷却——否则 1.1 秒换弹
-               叠上 2.6 秒射速冷却，一次空仓要哑火近 4 秒。 */
+            /* rtTick 管理 1.1 秒装填，补满前禁止进入射击判定。 */
             op.reloadT = RTC.RELOAD_SEC;
             ev('reload', { opId: op.id, callsign: op.callsign, ammoLeft: totalRounds(op) });
             return false;
@@ -3457,7 +3455,8 @@
               targetId: target.id, result: 'armor', shots: shots, ammoLeft: totalRounds(op), depth: target.depth,
               targetHp: Math.max(0, target.hp), targetHpMax: target.hpMax || 3
             });
-            return;
+            if (RT_MODE) recordOpShot(op, target);
+            return 'armor';
           }
         }
         target.hp -= opDmg;
@@ -3505,10 +3504,14 @@
           suppressed: target.suppressed > 0.55
         });
       }
-      /* 枪声暴露射手位置：同层半径内的敌人拿到坐标（含掩体后看不见的） */
+      recordOpShot(op, target);
+      return true;
+    }
+
+    function recordOpShot(op, target) {
+      /* 枪声通知同层听得到的敌人，交叉火力记录本次射击的角度。 */
       hearNoise(op.x, op.y, op.floor, SENSE.HEAR_R * (fx.quietStep ? 0.6 : 1), true);
       noteOpCross(target, op);
-      return true;
     }
 
     /* v3.8.3 队员交叉火力：记下「谁在什么角度打的」，供下一发算夹角。
@@ -4088,10 +4091,12 @@
       return Math.max(1, b + (rng() < v - b ? 1 : 0));
     }
 
-    function rtOpCd(op) {
+    function rtOpCd(op, absorbed) {
       var kind = weaponKind(op.weapon);
       var base = RTC.OP_CD[kind] || 2.4;
-      return base * rtCdScale(kind) * (0.85 + rng() * 0.3);
+      /* 补记全吸收射击的标准间隔，避免该分支新增战斗随机数消耗。 */
+      var jitter = absorbed ? 1 : 0.85 + rng() * 0.3;
+      return base * rtCdScale(kind) * jitter;
     }
 
     function rtEnCd(en) {
@@ -4971,12 +4976,14 @@
         }
       });
 
-      /* 射击冷却到点：队员开火与否决定冷却长短，敌人按节拍开火 */
-      var oi, ej, fired;
+      /* 装填由上方的计时器完成，补满弹匣的同一帧即可重新判定开火。 */
+      var oi, ej;
       for (oi = 0; oi < operators.length; oi++) {
-        if (operators[oi].fireCd <= 0 && operators[oi].status === 'ok') {
-          fired = opShoot(operators[oi], round);
-          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;
+        var shooter = operators[oi];
+        if (shooter.fireCd <= 0 && shooter.status === 'ok' && shooter.reloadT <= 0) {
+          var fired = opShoot(shooter, round);
+          if (fired) shooter.fireCd = rtOpCd(shooter, fired === 'armor');
+          else shooter.fireCd = shooter.reloadT > 0 ? 0 : 0.5;
         }
       }
       for (ej = 0; ej < enemies.length; ej++) {

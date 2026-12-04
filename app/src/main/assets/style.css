@@ -3628,6 +3628,11 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .cd-growth p { margin: 0 0 4px; font-size: 10px; line-height: 1.5; color: var(--ink-dim); }
 .cd-growth b { color: var(--ink); }
 .cd-growth progress { display: block; width: 100%; height: 6px; accent-color: var(--olive); }
+.cd-career-track { margin-bottom: 4px; color: var(--ink-dim); font-size: 10px; line-height: 1.5; }
+.cd-career-track summary { cursor: pointer; overflow-wrap: anywhere; }
+.cd-career-track b { color: var(--ink); }
+.cd-career-track ul { margin: 4px 0; padding-left: 16px; overflow-wrap: anywhere; }
+
 
 .cd-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cd-trait { display: flex; gap: 6px; font-size: 9.5px; line-height: 1.5; }

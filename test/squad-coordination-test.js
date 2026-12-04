@@ -43,6 +43,18 @@ function setup(id = 'drydock') {
 }
 
 {
+  const { h, worker, victim } = setup();
+  worker.careerEffects = { revive: true };
+  Object.assign(victim, { status: 'downed', bleedOut: 5.5 });
+  h.move(worker);
+  assert.equal(worker.rescueT, 5, '战地急救缩短包扎，并利用不足六秒的窗口');
+  h.rescueTick(4.99);
+  assert.equal(victim.status, 'downed');
+  h.rescueTick(0.02);
+  assert.equal(victim.status, 'ok');
+}
+
+{
   const { h, worker, victim, sp } = setup();
   Object.assign(victim, { status: 'downed', bleedOut: 30, x: 28 });
   sp.findPath = () => [{ x: 20.4, y: 20 }];

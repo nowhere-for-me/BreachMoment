@@ -148,5 +148,24 @@ console.log('\n== 5. 撤销指令后不再派人 ==');
   check('撤销后没有收容事件', countKind(evts, 'contain') === 0);
 }
 
+console.log('\n== 6. 熟练封存与装备同时生效 ==');
+{
+  function measure(trained, gear) {
+    const m = buildMission('contain-stun');
+    const team = roster.map(o => ({ ...o, careerEffects: { contain: trained } }));
+    const sim = ENGINE.simulate(m, plan(true), loadout(true), 'contain-stun', team, {
+      realtime: true, hold: true, specials: gear ? { containGear: true } : {}
+    });
+    const events = [];
+    sim.setContain('E1');
+    advance(sim, 15, events);
+    return events.find(e => e.kind === 'containStart');
+  }
+  [false, true].forEach(gear => {
+    const normal = measure(false, gear), trained = measure(true, gear);
+    check('封存耗时缩短 10%' + (gear ? '（携带装备）' : ''), normal && trained && Math.abs(trained.sec - normal.sec * 0.9) < 1e-9);
+  });
+}
+
 console.log('\n=== 合计 ' + (failures ? 'FAIL ' + failures : '全部通过') + ' ===');
 process.exit(failures ? 1 : 0);

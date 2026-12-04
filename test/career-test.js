@@ -1,0 +1,83 @@
+'use strict';
+const assert = require('node:assert/strict');
+global.CQB_DATA = require('../app/src/js/missions.js');
+const CHARS = require('../app/src/js/characters.js');
+const RUN = require('../app/src/js/run.js');
+
+let meta = RUN.defaultMeta();
+const trainee = CHARS.generateCharacter(meta, { cls: 'scout' });
+const partner = CHARS.generateCharacter(meta, { cls: 'breacher' });
+const sniper = CHARS.generateCharacter(meta, { cls: 'sniper' });
+meta.characters = [trainee, partner, sniper];
+const [actor, victim, support] = meta.characters.map(c => c.id);
+const get = () => meta.characters.find(c => c.id === actor);
+let next = 0;
+function settle({ success = true, events = [], contained = 0, reserve = false, kia = false } = {}) {
+  const roster = meta.characters.filter(c => c.id !== support);
+  const run = RUN.createRun(meta, 'det:career-' + (++next), roster);
+  const node = run.layers[0][0];
+  const stats = { success, contained, operatorStates: [{ id: victim, status: 'ok' }] };
+  if (!reserve) stats.operatorStates.push({ id: actor, status: kia ? 'kia' : 'ok' });
+  const sim = { mission: { op: '测试行动 ' + next }, events, stats };
+  const rec = RUN.applyMissionResult(run, node, sim, meta);
+  const saved = JSON.stringify(meta);
+  assert.equal(RUN.applyMissionResult(run, node, sim, meta), rec);
+  assert.equal(JSON.stringify(meta), saved, 'duplicate settlement is a no-op');
+  return rec.notes.join('\n');
+}
+const contain = { kind: 'contain', opId: actor, t: 12, short: '封存目标' };
+const revive = { kind: 'revive', opId: actor, t: 28, victimId: victim, victimCallsign: '队友' };
+const downed = { kind: 'downed', opId: actor, t: 32, source: '敌方' };
+const retreat = { kind: 'cmd', what: 'retreat', value: true };
+
+// Old saves start with an empty history, including veteran and support characters.
+meta = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta)));
+assert.deepEqual(get().career, {});
+settle({ success: false, events: [contain, revive, downed, retreat], contained: 1 });
+assert.deepEqual(Object.keys(get().career), ['downed']);
+settle({ events: [contain, contain, revive, revive, downed, downed, { ...contain, opId: support }] });
+assert.equal(get().career.contain.sources.length, 1);
+assert.equal(get().career.revive.sources.length, 1);
+assert.equal(get().career.downed.sources.length, 2);
+assert.deepEqual(RUN.careerEffects(get()), { downed: true });
+assert.deepEqual(meta.characters.find(c => c.id === support).career, {});
+settle({ events: [contain, revive, downed] });
+assert.deepEqual(RUN.careerEffects(get()), { downed: true });
+const unlock = settle({ success: false, events: [contain, revive], contained: 1 });
+assert.match(unlock, /形成特长「熟练封存」/);
+assert.match(unlock, /形成特长「战地急救」/);
+assert.deepEqual(RUN.careerEffects(get()), { contain: true, revive: true, downed: true });
+assert.deepEqual(get().career.contain.sources[0], { action: 'det:career-2 / ' + get().career.contain.sources[0].action.split(' / ')[1], title: '测试行动 2', target: '封存目标', time: 12 });
+const careerBeforeRest = structuredClone(get().career);
+settle({ events: [contain, revive, downed] });
+assert.deepEqual(get().career, careerBeforeRest);
+
+settle({ reserve: true, success: false, events: [retreat], contained: 1 });
+settle({ reserve: true, success: false });
+assert.equal(get().career.downed.rests.length, 0);
+assert.match(settle({ reserve: true }), /轮休进度 1\/2/);
+meta = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta)));
+assert.equal(get().career.downed.rests.length, 1);
+assert.deepEqual(RUN.careerEffects(get()), { contain: true, revive: true, downed: true });
+settle({ events: [] });
+assert.equal(get().career.downed.rests.length, 1);
+assert.match(settle({ reserve: true, success: false, contained: 1 }), /解除「受创迟疑」/);
+assert.deepEqual(RUN.careerEffects(get()), { contain: true, revive: true });
+assert.deepEqual(get().career.downed.sources, careerBeforeRest.downed.sources);
+settle({ events: [downed] });
+assert.equal(get().career.downed.sources.length, 1);
+assert.equal(get().career.downed.rests.length, 0);
+assert.deepEqual(RUN.careerEffects(get()), { contain: true, revive: true });
+assert.match(settle({ events: [downed] }), /形成特长「受创迟疑」/);
+assert.deepEqual(RUN.careerEffects(get()), { contain: true, revive: true, downed: true });
+
+const corrupt = structuredClone(meta);
+corrupt.characters[0].career.downed.rests = ['duplicated', 'duplicated', 5];
+corrupt.characters[0].career.contain.sources = [{ action: 'same' }, { action: 'same' }, { time: 22 }];
+const normalized = RUN.normalizeMeta(corrupt).characters[0];
+assert.equal(normalized.career.contain.sources.length, 1);
+assert.deepEqual(normalized.career.downed.rests, ['duplicated']);
+const final = settle({ events: [revive, contain, downed], kia: true });
+assert.doesNotMatch(final, /形成特长/);
+assert.equal(get(), undefined);
+console.log('PASS career evidence, distinct actions, settlement retries, support exclusion, old saves, rotation and recovery');

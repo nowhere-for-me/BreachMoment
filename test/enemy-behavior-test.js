@@ -293,3 +293,17 @@ for (const reason of ['flank', 'pincer']) {
 }
 
 console.log('PASS enemy survival, role differences, bounded retreats, reports, and same-floor perception');
+
+{
+  function chance(affected) {
+    const { d, h, en, foe } = scene('drydock', f => {
+      f.roster[0].careerEffects = { downed: affected };
+    });
+    d.clear();
+    h.enemyShoot(en, 3, false);
+    const shot = d.records.find(r => r.kind === 'enemy-fire');
+    assert.equal(shot?.target, foe.id);
+    return shot.hitChance;
+  }
+  assert(Math.abs(chance(true) - chance(false) - 0.03) < 1e-9, '受创迟疑的敌方命中影响为 3 个百分点');
+}

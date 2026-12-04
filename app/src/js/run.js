@@ -713,6 +713,57 @@
     };
   }
 
+  var CAREER_TRAITS = [
+    { id: 'contain', name: '熟练封存', event: '完成封存', threshold: 3, effect: '实时封存耗时 ×0.9' },
+    { id: 'revive', name: '战地急救', event: '救起队友', threshold: 3, effect: '实时包扎耗时减 1 秒' },
+    { id: 'downed', name: '受创迟疑', event: '倒地回归', threshold: 2, effect: '敌方对其命中率 +3 个百分点' }
+  ];
+  var CAREER_REST = 2;
+
+  function normalizeCareer(c) {
+    var source = c.career || {};
+    var career = {};
+    CAREER_TRAITS.forEach(function (def) {
+      var saved = source[def.id];
+      if (!saved || !Array.isArray(saved.sources)) return;
+      var sources = [];
+      saved.sources.forEach(function (entry) {
+        if (!entry || typeof entry.action !== 'string' || !entry.action || sources.length >= def.threshold) return;
+        var action = entry.action.slice(0, 96);
+        if (sources.some(function (old) { return old.action === action; })) return;
+        sources.push({
+          action: action,
+          title: typeof entry.title === 'string' ? entry.title.slice(0, 60) : '',
+          target: typeof entry.target === 'string' ? entry.target.slice(0, 32) : '',
+          time: Math.max(0, Math.min(86400, Math.floor(Number(entry.time) || 0)))
+        });
+      });
+      if (!sources.length) return;
+      career[def.id] = { sources: sources };
+      if (def.id === 'downed') {
+        career[def.id].rests = sources.length === def.threshold && Array.isArray(saved.rests)
+          ? saved.rests.filter(function (id, i, all) {
+            return typeof id === 'string' && id.length > 0 && id.length <= 96 && all.indexOf(id) === i;
+          }).slice(0, CAREER_REST) : [];
+      }
+    });
+    return career;
+  }
+
+  function careerActive(c, def) {
+    var track = c.career && c.career[def.id];
+    return !!track && track.sources.length >= def.threshold &&
+      (def.id !== 'downed' || track.rests.length < CAREER_REST);
+  }
+
+  function careerEffects(c) {
+    var effects = {};
+    CAREER_TRAITS.forEach(function (def) {
+      if (careerActive(c, def)) effects[def.id] = true;
+    });
+    return effects;
+  }
+
   function normalizeCharacter(c) {
     if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
     if (typeof c.id !== 'string' || !c.id) return null;
@@ -761,6 +812,7 @@
     } else {
       c.skill = null;
     }
+    c.career = normalizeCareer(c);
     if (CHARS.derive) CHARS.derive(c);
     return c;
   }
@@ -2097,14 +2149,16 @@
     if (returned) notes.push('休养结束：' + returned + ' 名停职队员归队。');
   }
 
-  function careerProgress(sim) {
-    var stats = sim.stats || {};
-    // 撤离已执行，即使最终还没等到队员全部离场，失败也不结算经验。
+  function voluntaryRetreat(events) {
     var retreat = false;
-    (sim.events || []).forEach(function (e) {
+    return events.some(function (e) {
       if (e.kind === 'cmd' && e.what === 'retreat') retreat = e.value === true;
-      if (e.kind === 'retreatDone') retreat = true;
-    });
+      return e.kind === 'retreatDone';
+    }) || retreat;
+  }
+
+  function careerProgress(sim, retreat) {
+    var stats = sim.stats || {};
     if (retreat) return '';
     if (stats.contained > 0) return '完成封存';
     if (stats.hvt === 'captured') return '已抓捕目标';
@@ -2124,6 +2178,55 @@
       return e.status === 'active' && (e.behavior === 'guard' || nearby(e, 10));
     });
     return reached && !threatened ? '已控制人质区域' : '';
+  }
+
+  function updateCareer(meta, run, node, sim, deployed, qualifies, notes) {
+    var mission = sim.mission || run.mission || {};
+    var action = (String(run.id) + ' / ' + String(node.id)).slice(0, 96);
+    var title = String(mission.op || node.title || mission.name || node.missionId || node.id).slice(0, 60);
+    var evidence = Object.create(null);
+    (sim.events || []).forEach(function (event) {
+      if (!deployed[event.opId] || !CAREER_TRAITS.some(function (def) { return def.id === event.kind; })) return;
+      if (event.kind === 'revive' && (event.victimId === event.opId || !deployed[event.victimId])) return;
+      var events = evidence[event.opId] || (evidence[event.opId] = Object.create(null));
+      if (!events[event.kind]) events[event.kind] = event;
+    });
+    meta.characters.forEach(function (c) {
+      if (isSupportChar(c) || c.status === 'kia') return;
+      var trauma = CAREER_TRAITS[2];
+      if (!deployed[c.id]) {
+        if (qualifies && careerActive(c, trauma)) {
+          var track = c.career.downed;
+          if (track.rests.indexOf(action) >= 0) return;
+          track.rests.push(action);
+          notes.push(c.codename + (track.rests.length === CAREER_REST ? ' 完成轮休，解除「受创迟疑」。' :
+            ' 轮休进度 ' + track.rests.length + '/' + CAREER_REST + '。'));
+        }
+        return;
+      }
+      var events = evidence[c.id];
+      if (!events) return;
+      c.career = c.career || {};
+      CAREER_TRAITS.forEach(function (def) {
+        var event = events[def.id];
+        if (!event || (def.id !== 'downed' && !qualifies)) return;
+        var track = c.career[def.id];
+        if (track && track.sources.some(function (entry) { return entry.action === action; })) return;
+        if (track && track.sources.length >= def.threshold) {
+          if (def.id !== 'downed' || careerActive(c, def)) return;
+          track = null; // 已恢复的负面特长从新的两场倒地开始累计。
+        }
+        if (!track) track = c.career[def.id] = { sources: [] };
+        var target = event.short || event.label || event.victimCallsign || event.source || '';
+        track.sources.push({ action: action, title: title,
+          target: String(target).slice(0, 32), time: Math.max(0, Math.min(86400, Math.floor(Number(event.t) || 0))) });
+        if (def.id === 'downed') track.rests = [];
+        if (track.sources.length === def.threshold) {
+          notes.push(c.codename + ' 形成特长「' + def.name + '」。' +
+            (def.id === 'downed' ? '轮休两场有效行动可恢复。' : ''));
+        }
+      });
+    });
   }
 
   function applyMissionResult(run, node, sim, meta) {
@@ -2150,6 +2253,7 @@
     run.path.push(node.id);
 
     var notes = [];
+    var deployed = Object.create(null);
     (stats.operatorStates || []).forEach(function (o) {
       var opId = o.id;
       if (!opId) {
@@ -2158,7 +2262,8 @@
         });
       }
       var st = run.squad[opId];
-      if (!st) return;
+      if (!st || deployed[opId]) return;
+      deployed[opId] = true;
       var char = findMetaCharacter(meta, opId);
       if (o.status === 'kia') {
         st.status = 'kia';
@@ -2234,7 +2339,9 @@
        顺序反了会把本局新添的旧伤也一起扣掉，重伤就变成没代价。 */
     restAfterAction(meta, run, notes);
 
-    var progress = success ? '' : careerProgress(sim);
+    var retreat = voluntaryRetreat(sim.events || []);
+    var progress = success ? '' : careerProgress(sim, retreat);
+    updateCareer(meta, run, node, sim, deployed, !retreat && (success || !!progress), notes);
     var xpGain = CHARS.xpForMission(node.tier, success, !!progress, diff.xp);
     var xpNotes = [];
     var xpSeen = Object.create(null);
@@ -2749,6 +2856,10 @@
     rerollCost: rerollCost,
     firstAvailableForItem: firstAvailableForItem,
     applyMissionResult: applyMissionResult,
+    CAREER_TRAITS: CAREER_TRAITS,
+    CAREER_REST: CAREER_REST,
+    careerActive: careerActive,
+    careerEffects: careerEffects,
     resolveSupport: resolveSupport,
     eventFor: eventFor,
     EVENT_LIBRARY: EVENT_LIBRARY,

@@ -86,6 +86,7 @@
       hpMax: DATA.operatorBaseHp(c),
       skill: c.skill,
       traits: c.traits || [],
+      careerEffects: RUN.careerEffects(c),
       /* v3.15.0：旧伤/污染/状态必须随编成一起进引擎。
          之前这三个字段只活在 meta.characters 里，engine 收到的是干净副本，
          于是「旧伤扣起始血量」「污染停职」两条规则从未真正生效过。 */
@@ -3719,6 +3720,28 @@
   /* v3.5.4：队员详情。卡片里只能放「技能名 + 一句带数值的话」，
      完整的技能描述、持续时长、充能换算和特质全文都收进这个弹层。
      属性额外给一个全队均值参照——单看「命中 66」新手不知道算高还是低。 */
+  function careerDetailHTML(c) {
+    if (RUN.isSupportChar(c)) return '';
+    var rows = RUN.CAREER_TRAITS.map(function (def) {
+      var track = c.career && c.career[def.id];
+      if (!track) return '';
+      var active = RUN.careerActive(c, def);
+      var complete = track.sources.length >= def.threshold;
+      var status = complete ? (active ? def.effect : '已恢复') : def.event + ' ' + track.sources.length + '/' + def.threshold;
+      if (def.id === 'downed' && active) status += ' · 后备轮休 ' + track.rests.length + '/' + RUN.CAREER_REST;
+      var sources = track.sources.map(function (entry) {
+        var label = entry.title || entry.action;
+        if (entry.title) label += '（' + entry.action + '）';
+        return '<li>' + esc(label) + ' · ' + fmtClock(entry.time) + ' ' + esc(def.event) +
+          (entry.target ? ' · ' + esc(entry.target) : '') + '</li>';
+      }).join('');
+      return '<details class="cd-career-track"><summary><b>' + esc(def.name) + '</b> · ' + esc(status) +
+        '</summary><ul>' + sources + '</ul></details>';
+    }).join('');
+    return '<section class="cd-career"><h4 class="cd-h">经历与特长</h4>' +
+      (rows || '<p class="cd-empty">待记录封存、救援或倒地后的生还经历。</p>') + '</section>';
+  }
+
   function openCharDetail(id) {
     var c = findMetaChar(id);
     if (!c) return;
@@ -3810,7 +3833,7 @@
         '<div class="cd-stats">' + statCells + '</div>' +
         '<div class="cd-col-skill"><h4 class="cd-h">专属技能</h4>' + skillHtml +
           '<div class="cd-growth"><h4 class="cd-h">专业成长</h4>' + growthHtml + '</div></div>' +
-        '<div class="cd-col-main"><h4 class="cd-h">特质</h4><ul class="cd-traits">' + traitHtml + '</ul></div>' +
+        '<div class="cd-col-main"><h4 class="cd-h">特质</h4><ul class="cd-traits">' + traitHtml + '</ul>' + careerDetailHTML(c) + '</div>' +
       '</div>' +
       '<div class="modal-actions">' +
         '<button class="btn ghost" data-close>关闭</button>' +

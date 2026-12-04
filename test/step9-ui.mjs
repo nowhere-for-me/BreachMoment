@@ -20,6 +20,13 @@ try {
   await page.setViewport({ width: 915, height: 412 });
   await page.goto(url, { waitUntil: 'load' });
   async function click(selector) {
+    await page.waitForFunction(sel => {
+      const el = document.querySelector(sel);
+      if (!el || el.disabled) return false;
+      el.scrollIntoView({ block: 'nearest' });
+      const rect = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }, { timeout: 10000 }, selector);
     await page.locator(selector).setTimeout(10000).click();
   }
   await click('.tb-skip');

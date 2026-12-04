@@ -21,8 +21,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const current = !historical && !step5;
   const step6 = engineSource !== undefined && digest === '7f5f1d2c84abdfece60be7608be6ebf7b63919d5c62613325384eac71cdedae5';
   const step7 = engineSource !== undefined && digest === 'ecc9e7b58dad788b15bf1d6b186d4dde6d08d4fa7ebead499396e32f202052b5';
-  // Step 8 equipment modifiers preserve the instrumented return branches and anchors.
-  if (current && !step6 && !step7 && digest !== '2402e54b732d2f90920f680745a7c58733389f66d4895cab0e8f279347f91a95') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step8 = engineSource !== undefined && digest === '2402e54b732d2f90920f680745a7c58733389f66d4895cab0e8f279347f91a95';
+  // Step 10 career effects preserve the instrumented combat return branches and anchors.
+  if (current && !step6 && !step7 && !step8 && digest !== '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -120,7 +121,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
 `);
   tagShoot();
   if (step5 || current) replace('      noteCrossfire(target, enemy);', `      noteCrossfire(target, enemy);
-      dd('enemy-fire',{id:enemy.id,target:target.id,floor:enemy.floor});`);
+      dd('enemy-fire',{id:enemy.id,target:target.id,floor:enemy.floor,hitChance:p});`);
   replace('    function ev(kind, data) {', `    function ev(kind, data) {
       dd('engine-event',{event:kind,data:data});`);
   replace('        score += rng() * 0.45;\n        if (score > bestScore)', `        score += rng() * 0.45;

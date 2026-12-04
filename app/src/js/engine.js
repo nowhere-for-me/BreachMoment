@@ -798,6 +798,7 @@
         role: o.role,
         cls: o.cls || '',
         weapon: o.weapon,
+        careerEffects: o.careerEffects || {},
         skill: skill,
         charge: skill ? (skill.timing === 'breach' ? cost : 2) : 0,
         chargeMax: cost,
@@ -1609,6 +1610,10 @@
     }
 
     /* 队员移动/行动前的救援判定；返回 true 表示本回合已经用掉行动 */
+    function rescueSeconds(op) {
+      return RTC.RESCUE_SEC - (op.careerEffects.revive === true ? 1 : 0);
+    }
+
     function rescueStep(op) {
       var found = nearestDowned(op);
       if (!found) return false;
@@ -1623,7 +1628,7 @@
         if (RT_MODE) {
           var end = toVictim[toVictim.length - 1];
           if (!end || TAC.dist(end.x, end.y, victim.x, victim.y) > 2.4 ||
-              pathLength(op, toVictim) / opMoveSpeed + RTC.RESCUE_SEC >= victim.bleedOut) return false;
+              pathLength(op, toVictim) / opMoveSpeed + rescueSeconds(op) >= victim.bleedOut) return false;
           if (!emitMove(op, 'op', toVictim, 'rescue', 17)) return false;
           op.approachVictim = victim.id;
           victim.treatBy = op.id;
@@ -1633,7 +1638,7 @@
         return emitMove(op, 'op', toVictim, 'rescue', 17);
       }
 
-      if (RT_MODE && victim.bleedOut <= RTC.RESCUE_SEC) return false;
+      if (RT_MODE && victim.bleedOut <= rescueSeconds(op)) return false;
       var foe = RT_MODE ? currentFireTarget(op, sp) : nearestEnemyOf(op);
 
       /* 第二步：先把人拖到掩体后，就地急救会再中一枪 */
@@ -1648,7 +1653,7 @@
             TAC.dist(dragSpot.x, dragSpot.y, casualtyEnd.x, casualtyEnd.y) <= 2.4 &&
             sp.walkable(dragSpot.x, dragSpot.y, casualtyEnd.x, casualtyEnd.y) &&
             sp.coverAt(dragSpot.x, dragSpot.y, foe.x, foe.y) >= 0.35 &&
-            pathLength(op, dragPath) / RTC.DRAG_SPEED + RTC.RESCUE_SEC < victim.bleedOut) {
+            pathLength(op, dragPath) / RTC.DRAG_SPEED + rescueSeconds(op) < victim.bleedOut) {
           op.route = dragPath.slice();
           op.routeReason = 'rescue';
           op.routeIdx = 0;
@@ -1715,7 +1720,7 @@
       if (RT_MODE) {
         victim.treatBy = op.id;
         op.busy = 'rescue';
-        op.rescueT = RTC.RESCUE_SEC;
+        op.rescueT = rescueSeconds(op);
         op.rescueTarget = victim.id;
         return true;
       }
@@ -3883,6 +3888,7 @@
       p = clamp(p, 0.04, 0.55);
       /* 难度命中乘算（步骤 6）：放在 clamp 之后才不会被上限吃掉 */
       if (diff.accMul && diff.accMul !== 1) p = clamp(p * diff.accMul, 0.04, 0.72);
+      if (target.careerEffects.downed === true) p = Math.min(p + 0.03, diff.accMul && diff.accMul !== 1 ? 0.72 : 0.55);
 
       /* 记下这次开火，供其他敌人算交叉火力（无论中不中，子弹已经压过来了） */
       noteCrossfire(target, enemy);
@@ -5547,7 +5553,7 @@
           var casualty = opById(op.approachVictim);
           var approaching = casualty && casualty.status === 'downed' && op.status === 'ok' &&
             !op.outside && op.floor === casualty.floor && op.route && op.routeReason === 'rescue' &&
-            casualty.bleedOut > RTC.RESCUE_SEC && !rtCmd.retreat;
+            casualty.bleedOut > rescueSeconds(op) && !rtCmd.retreat;
           if (!approaching) {
             if (casualty && casualty.treatBy === op.id) casualty.treatBy = null;
             if (op.routeReason === 'rescue' && !op.rescueDrag) op.route = null;
@@ -5566,7 +5572,7 @@
         if (drag) {
           var arrived = !op.route && TAC.dist(op.x, op.y, drag.end.x, drag.end.y) < 0.1;
           if ((!arrived && op.route !== drag.route) || op.bodyT >= RTC.BODY_SIDE_SEC ||
-              victim.bleedOut <= RTC.RESCUE_SEC) {
+              victim.bleedOut <= rescueSeconds(op)) {
             rtFinishRescueAction(op, victim);
             return;
           }
@@ -5589,7 +5595,7 @@
           op.rescueDrag = null;
           op.dragging = null;
           victim.dragDone = true;
-          op.rescueT = RTC.RESCUE_SEC;
+          op.rescueT = rescueSeconds(op);
           return;
         }
         if (TAC.dist(op.x, op.y, victim.x, victim.y) > 2.4 ||
@@ -5710,8 +5716,8 @@
        入口只有两个：被打残（hp ≤ 1）或被震晕（stun > 0）。
        收容不是隔空点一下——派最近的健康队员走过去，站着封存 4.5 秒：
        这段时间他不开枪、不能动，中弹就断，目标站起来也断。 */
-    function containSeconds() {
-      return RTC.CONTAIN_SEC * (fx.containGear ? 0.6 : 1);
+    function containSeconds(op) {
+      return RTC.CONTAIN_SEC * (fx.containGear ? 0.6 : 1) * (op.careerEffects.contain === true ? 0.9 : 1);
     }
 
     function enemyContainable(e) {
@@ -5822,11 +5828,11 @@
       }
       worker.busy = 'contain';
       worker.containTarget = id;
-      worker.containT = containSeconds();
+      worker.containT = containSeconds(worker);
       worker.containHp0 = worker.hp;
       ev('containStart', {
         opId: worker.id, callsign: worker.callsign, enemyId: id,
-        label: target.label, short: target.short, sec: containSeconds()
+        label: target.label, short: target.short, sec: worker.containT
       });
       addFlag(worker.callsign + ' 开始封存 ' + (target.short || target.label), 'info');
     }

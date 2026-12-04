@@ -1615,6 +1615,9 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   contain: layout paint;
 }
 
+/* 多层按钮留出独立边栏，地图和单位不会被按钮覆盖。 */
+.tac-view.with-floor-rail { margin-inline-end: 40px; }
+
 .tac-view svg {
   display: block;
   width: 100%;
@@ -1751,6 +1754,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 }
 
 .tac-floor-btn.on {
+  opacity: 1;
   background: #2a3323;
   border-color: #7f9d6a;
   color: #e8ead9;
@@ -2339,15 +2343,30 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .tac-unit.escaped { opacity: 0.08; }
 
 .tac-tracer {
-  stroke: #e6c47f;
-  stroke-width: 0.45;
-  stroke-linecap: round;
-  animation: tacTracer 0.45s ease-out forwards;
+  stroke: #d5e4a6;
+  stroke-width: 0.54;
+  stroke-linecap: butt;
+  animation: tacTracer 0.24s ease-out forwards;
 }
+.tac-tracer.enemy { stroke: #f08e78; }
+.tac-tracer.sniper { stroke: #f2ead0; stroke-width: 0.7; }
+.tac-tracer.miss { stroke-dasharray: 1.45 1.15; stroke-width: 0.44; }
+.tac-tracer.armor { stroke-dasharray: 3.2 0.8; }
 
-.tac-tracer.enemy { stroke: #c2543d; }
-.tac-tracer.miss { stroke: #a9905a; opacity: 0.6; }
-.tac-tracer.sniper { stroke: #d8e6ca; stroke-width: 0.55; }
+.tac-impact {
+  fill: none;
+  stroke: #fbb09a;
+  stroke-width: 0.62;
+  stroke-linecap: square;
+  paint-order: stroke;
+  animation: tacImpact 0.32s steps(3, end) forwards;
+}
+.tac-impact.armor { stroke: #f6d785; }
+.tac-impact.miss { stroke: #bbb49c; stroke-width: 0.48; }
+@keyframes tacImpact {
+  0%, 50% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 /* 敌方投掷物：外圈＝杀伤范围，内圈涨满＝引信到点。
    小屏（640 宽）上细描边只有 1px 出头，会被队员图标压没，所以：
@@ -2412,7 +2431,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 #tac-view.ended.fail { box-shadow: inset 0 0 46px rgba(194, 84, 61, 0.16); }
 
 @keyframes tacTracer {
-  from { opacity: 0.95; }
+  from { opacity: 0.92; }
   to { opacity: 0; }
 }
 
@@ -2441,9 +2460,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   to { opacity: 0.9; letter-spacing: 0.2em; }
 }
 
-/* ---------- 动态演出：跟随镜头、交火特效与符号状态 ---------- */
-.tac-unit.firing .tac-core,
-.tac-unit.firing .tac-op-ring,
+/* ---------- 动态演出：交火特效与单位状态 ---------- */
 .tac-unit.hit .tac-core,
 .tac-unit.suppressed .tac-halo,
 .tac-unit.down .tac-core,
@@ -2452,8 +2469,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   transform-origin: center;
 }
 
-.tac-unit.firing .tac-core { animation: tacKick 0.2s ease-out; }
-.tac-unit.firing .tac-op-ring { animation: tacRingKick 0.24s ease-out; }
+.tac-unit.firing .tac-facing { animation: tacKick 0.15s steps(2, end); }
 .tac-unit.hit .tac-core { animation: tacUnitHit 0.26s steps(2, end); }
 .tac-unit.suppressed .tac-halo {
   opacity: 0.34;
@@ -2471,13 +2487,8 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   animation: tacMuzzle 0.17s ease-out forwards;
 }
 
-.tac-shell {
-  fill: #e2c489;
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tacShell 0.5s ease-out forwards;
-}
+.tac-muzzle.enemy { fill: #ffab8e; stroke: #ffd5b3; }
+.tac-muzzle.sniper { fill: #f1ebcd; }
 
 .tac-spark {
   stroke: #f0d79a;
@@ -2516,9 +2527,9 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .tac-shock.good { stroke: #a9c48e; }
 
 .tac-screen-flash { animation: tacScreenFlash 0.36s ease-out forwards; }
-.tac-screen-flash.white { fill: rgba(240, 246, 230, 0.6); }
-.tac-screen-flash.red { fill: rgba(194, 60, 44, 0.55); }
-.tac-screen-flash.warm { fill: rgba(240, 170, 90, 0.32); }
+.tac-screen-flash.white { fill: rgba(240, 246, 230, 0.20); }
+.tac-screen-flash.red { fill: rgba(194, 60, 44, 0.16); }
+.tac-screen-flash.warm { fill: rgba(240, 170, 90, 0.12); }
 
 .tac-debris {
   stroke: #c9a45c;
@@ -2532,22 +2543,13 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .tac-debris.frag { stroke: #f0a26a; }
 
 @keyframes tacKick {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.55); }
-  100% { transform: scale(1); }
-}
-
-@keyframes tacRingKick {
-  0% { opacity: 0.7; transform: scale(1); }
-  100% { opacity: 0; transform: scale(2.4); }
+  0% { transform: translateX(-0.85px); }
+  100% { transform: translateX(0); }
 }
 
 @keyframes tacUnitHit {
-  0% { opacity: 1; }
-  25% { opacity: 0.15; }
-  50% { opacity: 1; }
-  75% { opacity: 0.25; }
-  100% { opacity: 1; }
+  0%, 40% { stroke: #ffd6bd; stroke-width: 0.85; }
+  100% { stroke-width: 0.35; }
 }
 
 @keyframes tacSuppressed {
@@ -2569,14 +2571,6 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   0% { transform: scale(0.4); opacity: 1; }
   60% { transform: scale(1.15); opacity: 0.9; }
   100% { transform: scale(0.5); opacity: 0; }
-}
-
-@keyframes tacShell {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  100% {
-    transform: translate(calc(var(--sx, 1.5) * 1px), calc(var(--sy, -1) * 1px)) rotate(160deg);
-    opacity: 0;
-  }
 }
 
 @keyframes tacSpark {
@@ -2607,20 +2601,20 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tac-unit.firing .tac-core,
-  .tac-unit.firing .tac-op-ring,
+  .tac-unit.firing .tac-facing,
   .tac-unit.hit .tac-core,
   .tac-unit.suppressed .tac-halo,
   .tac-unit.down .tac-core,
   .tac-unit.down .tac-halo { animation: none; }
 
   .tac-tracer,
-  .tac-burst,
   .tac-muzzle,
+  .tac-impact { animation: none; }
+
+  .tac-burst,
   .tac-spark,
   .tac-splat,
   .tac-shock,
-  .tac-shell,
   .tac-screen-flash,
   .tac-debris { animation-duration: 0.01s; }
 }
@@ -4185,14 +4179,6 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 @keyframes floorFlipNo {
   0%   { opacity: .15; transform: translateY(-4px); }
   100% { opacity: 1;   transform: none; }
-}
-/* 层间转场：只给带 data-floor 的 <g>，幅度 1.6 用户单位（约 10px） */
-.tac-floor[data-floor].floor-enter {
-  animation: floorEnter .3s cubic-bezier(.16, 1, .3, 1) both;
-}
-@keyframes floorEnter {
-  0%   { opacity: 0; transform: translateY(1.6px); }
-  100% { opacity: 1; transform: none; }
 }
 .tac-bar .chip { font-size: 9px; padding: 3px 8px; }
 .tac-bar .btn.small { font-size: 9px; padding: 3px 8px; }

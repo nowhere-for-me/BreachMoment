@@ -1533,23 +1533,7 @@ img, .hero-art, .brief-hero-art, .mn-art {
   background: repeating-linear-gradient(180deg,
     rgba(0, 0, 0, 0.16) 0 1px,
     transparent 1px 3px);
-  opacity: 0.5;
-}
-
-#screen-exec .tac-scan::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 24%;
-  background: linear-gradient(180deg,
-    transparent, rgba(138, 164, 115, 0.09), transparent);
-  animation: termScan 7s linear infinite;
-}
-
-@keyframes termScan {
-  from { transform: translateY(-40%); }
-  to { transform: translateY(440%); }
+  opacity: 0.28;
 }
 
 #screen-exec .tac-reticle {
@@ -1780,9 +1764,9 @@ img, .hero-art, .brief-hero-art, .mn-art {
 
 /* ---------- 战术窗：朝向、拖尾、限帧 ---------- */
 .tac-facing {
-  fill: rgba(230, 196, 127, 0.8);
-  stroke: rgba(8, 12, 8, 0.55);
-  stroke-width: 0.18;
+  fill: #ceddb4;
+  stroke: #161e12;
+  stroke-width: 0.26;
 }
 
 .tac-unit.enemy .tac-facing { fill: rgba(226, 118, 92, 0.9); }
@@ -1900,18 +1884,6 @@ img, .hero-art, .brief-hero-art, .mn-art {
 
 #screen-exec .status-skill-name { font-size: 9.5px; }
 #screen-exec .status-charge-num { font-size: 7.5px; }
-
-/* 抖动走容器合成层，避免整块 SVG 重绘 */
-#screen-exec .tac-view {
-  will-change: transform;
-  transition: none;
-}
-
-/* 曳光弹：虚线而不是长实线，降低刺眼感 */
-.tac-tracer {
-  stroke-dasharray: 2.4 1.8;
-  stroke-linecap: butt;
-}
 
 /* ---------- 片头：入场动画与角标 ---------- */
 .exec-slate .slate-corner {

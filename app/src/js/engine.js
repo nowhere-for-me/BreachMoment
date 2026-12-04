@@ -5874,13 +5874,13 @@
         ev('downed', {
           opId: o.id, callsign: o.callsign, role: o.role,
           source: (t.ownerLabel || '敌方') + ' 的投掷物', sourceId: t.ownerId,
-          bleedOut: bleedBudget()
+          damageKind: 'blast', bleedOut: bleedBudget()
         });
         addFlag(o.callsign + ' 被投掷物炸倒，' + (RT_MODE ? '90 秒' : BLEED_ROUNDS + ' 回合') + '内需救援', 'bad');
       } else {
         ev('wound', {
           opId: o.id, callsign: o.callsign, dmg: dmg, hp: o.hp, hpMax: o.hpMax,
-          source: (t.ownerLabel || '敌方') + ' 的投掷物', sourceId: t.ownerId
+          source: (t.ownerLabel || '敌方') + ' 的投掷物', sourceId: t.ownerId, damageKind: 'blast'
         });
       }
     }

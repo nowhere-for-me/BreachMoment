@@ -1,5 +1,5 @@
 /* 破门时刻 · 动态战术态势窗
- * 简化符号 + 自动跟随镜头 + 交火演出
+ * 简化符号 + 固定楼层全景 + 交火演出
  */
 (function (root) {
   'use strict';
@@ -42,6 +42,7 @@
     var MULTI = !!FLOORS;
     var STAIR_SEC = 3;   /* 与引擎 RTC.STAIR_SEC 同步 */
     var viewFloor = 0;
+    var floorEpoch = 0;
 
     var baseLayout = mission.layout || (FLOORS ? FLOORS[0].layout : null) || {
       room: { x: 8, y: 8, w: 84, h: 46 },
@@ -56,19 +57,13 @@
     }
     var room = baseLayout.room;
     var walls = baseLayout.walls || [];
-    /* 画幅跟着房间走（v3.1）：v3.0 把房间放大到 126×69，但镜头边界仍是
-       旧的 100×60，右侧 26 单位被永久裁掉——队员一走到房间深处就出画。
-       四周各留 8 单位余量，正好等于旧版 84×46 + 16 的口径。 */
-    var BASE = {
-      x: Math.max(0, room.x - 8),
-      y: Math.max(0, room.y - 8),
-      w: room.w + 16,
-      h: room.h + 16
-    };
+    /* 固定全景：四周留出入口外待命位与单位标签所需的空间。 */
+    var OVERVIEW_PAD = 10;
+    var overview = overviewFrame(getRoom());
     var units = {};
     var timers = {};
     var timerSeq = 0;
-    var effectsLayer, unitsLayer, marksLayer, sayLayer, overlayLayer, svgEl, aiLayer, poseLayer;
+    var effectsLayer, impactLayer, unitsLayer, marksLayer, sayLayer, overlayLayer, svgEl, aiLayer, poseLayer;
     var fogLayer, visionLayer, fogMemoryPath, fogVisionGroup;
     var rafId = null;
     var lastFrame = 0;
@@ -89,24 +84,11 @@
 
     /* ---------- 像素步进与冲击 ---------- */
     var stepDt = 0;
-    var hitStopUntil = 0;                  /* 命中顿帧：单位停住，镜头照走 */
-    var shakeAmp = 0;
-    var shakeUntil = 0;
+    var hitStopUntil = 0;
     var trailClock = 0;
     var routeTrail = 0;
-    var fxTokens = 6;                      /* 曳光预算：同帧十几条线会糊成一团 */
-    var CAM_LOCK = 0, CAM_PRIO = 0;
-    var camFrame = null, camFrameAt = 0;
-    var camFocusPts = null, camFocusZoom = 1.2; /* 特写框引用：锁内跟人走 */
-    var camFocusAt = 0;   /* 特写框重算的时刻闸门：不必每帧重排 */
-    var camFrameSkip = 0; /* 交火取景死区连续跳过次数，防止小队走出画面 */
-    var lastFocus = { x: 0, y: 0, t: -1e9 };
-    /* v3.12.0 镜头导演节流：上次采纳的时刻与级别 */
-    var lastAcceptT = -1e9, lastAcceptPrio = 0;
-    var combatStarted = false;
 
-    /* v3.12.0 观战性能埋点：只计数、不参与逻辑。用来区分「镜头切得勤」
-       与「每帧太贵」两种卡顿——没有这组数字就只能靠肉眼猜。 */
+    /* 保留旧诊断字段供历史探针读取；固定全景下运镜和震屏计数恒为 0。 */
     var tacDbg = {
       focusTry: 0,   /* 请求运镜次数 */
       focusLock: 0,  /* 被锁定窗口 / 硬间隔挡掉 */
@@ -134,23 +116,18 @@
       return 0;
     }
 
-    function shakeScreen(amp, ms) {
-      if (reduceMotion) return;
-      tacDbg.shake++;
-      shakeAmp = Math.max(shakeAmp, amp);
-      shakeUntil = Math.max(shakeUntil, now() + ms);
-      /* v3.12.0：抖动期间把画幅提升为独立合成层，位移只走 GPU，
-         不再让整块 SVG 跟着重绘。只在抖动窗口内挂，平时不占显存。 */
-      if (container && container.style && !lastShakeTr) container.style.willChange = 'transform';
-      ensureTick();
+    function overviewFrame(rm) {
+      return {
+        x: rm.x - OVERVIEW_PAD,
+        y: rm.y - OVERVIEW_PAD,
+        w: rm.w + OVERVIEW_PAD * 2,
+        h: rm.h + OVERVIEW_PAD * 2
+      };
     }
 
-    /* ---------- 镜头 ---------- */
-    var cam = {
-      x: BASE.x, y: BASE.y, w: BASE.w, h: BASE.h,
-      tx: BASE.x, ty: BASE.y, tw: BASE.w, th: BASE.h
-    };
-    var camHoldUntil = 0;
+    function overviewViewBox(frame) {
+      return [frame.x, frame.y, frame.w, frame.h].join(' ');
+    }
 
     function later(fn, ms) {
       /* 执行后立即从表中移除，避免长局里定时器 id 只增不减 */
@@ -290,16 +267,19 @@
       return pointVisibleWith(visibleOps(), x, y);
     }
 
-    /* v3.13.0 弹道可见性：比「看得见」宽一档。
-       敌方打偏的弹道如果也走 pointVisible，只有约两成能画出来——因为
-       背后/侧面开枪的敌人不在任何人的视锥里。但子弹擦着耳朵飞过去，
-       人是「感觉到」的，不需要正眼看着。所以退一步：同一房间、且在
-       感知半径内就画。隔墙与远距离仍然不画，否则迷雾等于失效。 */
-    function shotVisible(shooter, target) {
-      if (!shooter || !target) return false;
-      if (pointVisible(shooter.x, shooter.y)) return true;
-      if (shooter.outside) return false;
-      return dist2(shooter.x, shooter.y, target.x, target.y) <= VISION_R;
+    function onViewFloor(unit) {
+      return !!unit && (!MULTI || (unit.floor || 0) === viewFloor);
+    }
+
+    function shotPathLength(from, to) {
+      var length = dist2(from.x, from.y, to.x, to.y);
+      var dx = (to.x - from.x) / length;
+      var dy = (to.y - from.y) / length;
+      getWalls().forEach(function (wall) {
+        var hit = rayRect(from.x, from.y, dx, dy, wall);
+        if (hit !== null && hit > 0.05 && hit < length) length = hit;
+      });
+      return length;
     }
 
     function exploredPath() {
@@ -372,7 +352,7 @@
         var unit = units[id];
         if (!unit || unit.type === 'op') return;
         if (RT_SESSION) return; /* 实时路径：可见性由 syncState 每帧直驱 */
-        unit.g.style.opacity = pointVisibleWith(ops, unit.x, unit.y) ? '' : '0';
+        setUnitVisible(unit, pointVisibleWith(ops, unit.x, unit.y));
       });
       fogDirty = false;
     }
@@ -408,14 +388,14 @@
     }
 
     function setUnitVisible(u, on) {
+      u.visible = on;
       if (u.g.style) u.g.style.opacity = on ? '' : '0';
       else u.g.setAttribute('style', 'opacity:' + (on ? '1' : '0'));
     }
 
     function syncState(snap) {
       if (!snap || !RT_SESSION || !unitsLayer) return;
-      /* 实时快照就是当前状态：镜头取景、事件兜底都读这份，
-         旧版只在 create 时抓一次，镜头取景永远停在开局站位。 */
+      /* 事件使用最近一次实时快照。 */
       state = snap;
 
       var ops = visibleOps();
@@ -472,16 +452,15 @@
           }
         }
         u.inside = !o.outside && o.entered;
-        if (u.inside) combatStarted = true;
         /* v3.9.0：刚进屋的那一下给一道切角弧——CQB 里最经典的动作，
            从门口向两侧各扫 70°，0.85 秒收掉。只在「楼外 → 楼内」跳变时触发。 */
         if (u.inside && !wasIn) sweepIn(o.id, u);
-        var show = u.inside && (!MULTI || u.floor === viewFloor);
+        var show = onViewFloor(u);
         setUnitVisible(u, show);
         /* 意图标签只给看得见的单位，看不见的不用维护。
            说话的两秒里把这个人的意图收起来——气泡已经说了更具体的事，
            两层字叠在一起反而都读不清。气泡消失后下一帧自动恢复。 */
-        if (show) {
+        if (show && u.inside) {
           if (o.say) {
             if (u.intentEl) clearIntent(u.id);
           } else {
@@ -554,8 +533,9 @@
         ho.floor = snap.hostage.floor || 0;
         setPos(ho, snap.hostage.x, snap.hostage.y, hoFl);
         if (snap.hostage.status !== 'safe') markDown('HOSTAGE');
-        setUnitVisible(ho, (!MULTI || ho.floor === viewFloor));
+        setUnitVisible(ho, onViewFloor(ho));
       }
+      if (units.CASE) setUnitVisible(units.CASE, onViewFloor(units.CASE));
 
       /* 狙击支援充能环：0 → 满的环形进度，就绪时呼吸光 + 击杀计数 */
       if (sniperWrap && snap.sniper) {
@@ -727,7 +707,7 @@
       return html;
     }
 
-    var html = '<svg viewBox="' + BASE.x + ' ' + BASE.y + ' ' + BASE.w + ' ' + BASE.h +
+    var html = '<svg viewBox="' + overviewViewBox(overview) +
       '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
       '<defs>' +
         '<pattern id="tacGridFine" width="2" height="2" patternUnits="userSpaceOnUse">' +
@@ -785,12 +765,13 @@
     /* v3.9.0：tac-pose-layer 是战术动作层——贴墙条、手势指向、掩护符号。
        压在地图之上、单位之下：动作是「这个人在做什么」的注释，不能盖住人。 */
     html += '<g class="tac-ai-layer"></g><g class="tac-pose-layer"></g><g class="tac-effects"></g><g class="tac-units"></g><g class="tac-marks"></g>' +
-      '<g class="tac-say-layer"></g><g class="tac-overlay"></g></svg>';
+      '<g class="tac-impacts" pointer-events="none"></g><g class="tac-say-layer"></g><g class="tac-overlay"></g></svg>';
     container.innerHTML = html;
     svgEl = container.querySelector('svg');
     aiLayer = container.querySelector('.tac-ai-layer');
     poseLayer = container.querySelector('.tac-pose-layer');
     effectsLayer = container.querySelector('.tac-effects');
+    impactLayer = container.querySelector('.tac-impacts');
     unitsLayer = container.querySelector('.tac-units');
     marksLayer = container.querySelector('.tac-marks');
     sayLayer = container.querySelector('.tac-say-layer');
@@ -812,6 +793,7 @@
         var b = document.createElement('button');
         b.className = 'tac-floor-btn' + (fi === 0 ? ' on' : '');
         b.setAttribute('aria-label', '查看第 ' + (fi + 1) + ' 层');
+        b.setAttribute('aria-pressed', fi === 0 ? 'true' : 'false');
         b.innerHTML = '<b>F' + (fi + 1) + '</b><i class="tac-floor-foes">0</i>' +
           /* v3.5.1：floors[].name 自带「F1 · 」前缀，按钮左侧已经画了楼层号，
              直接用会出现「F1 / F1 · 动力泵房」的重复，这里剥掉前缀只留主题名。 */
@@ -821,6 +803,7 @@
         floorBtns.push(b);
       });
       wrap.appendChild(floorRail);
+      container.classList.add('with-floor-rail');
     }
     if (MULTI) buildFloorRail();
 
@@ -850,319 +833,87 @@
     }
     buildSniperRing();
 
-    function setViewFloor(fi, at) {
-      if (fi === viewFloor || !svgEl) return;
+    function setViewFloor(fi) {
+      if (!MULTI || !svgEl || fi === viewFloor ||
+          !Number.isInteger(fi) || fi < 0 || fi >= FLOORS.length) return;
       viewFloor = fi;
       var groups = svgEl.querySelectorAll('.tac-floor');
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i];
-        var idx = Number(g.getAttribute('data-floor'));
-        var on = idx === fi;
+        var on = Number(g.getAttribute('data-floor')) === fi;
         if (g.style) g.style.display = on ? '' : 'none';
         else g.setAttribute('style', on ? '' : 'display:none');
-        /* v3.11.0 层间转场：新层淡入 + 极轻上浮，旧层直接撤。
-           不做交叉淡化——两层同时可见会重影，比硬切更糊。
-           幅度压到 1.6 用户单位（约 10px），避免观众误以为是镜头在动。 */
-        if (on && g.classList && !reduceMotion) {
-          g.classList.remove('floor-enter');
-          if (g.getBoundingClientRect) g.getBoundingClientRect();
-          g.classList.add('floor-enter');
-        }
       }
-      /* fog 蒙版换到新层的房间几何 */
+      floorEpoch++;
+      effectsLayer.innerHTML = '';
+      impactLayer.innerHTML = '';
+      overlayLayer.innerHTML = '';
+      poseLayer.querySelectorAll('.tac-pose-sweep').forEach(removeNode);
+      Object.keys(units).forEach(function (id) {
+        var u = units[id];
+        if (u.shotAngle == null) return;
+        u.shotToken++;
+        u.shotAngle = null;
+        u.g.classList.remove('firing');
+        applyFacing(u);
+      });
+
       var rm = getRoom();
-      var fogRect = svgEl.querySelector('#tacFogRect');
-      var maskRect = svgEl.querySelector('#tacFogMaskRect');
-      if (fogRect) {
-        fogRect.setAttribute('x', rm.x); fogRect.setAttribute('y', rm.y);
-        fogRect.setAttribute('width', rm.w); fogRect.setAttribute('height', rm.h);
+      overview = overviewFrame(rm);
+      var viewBox = overviewViewBox(overview);
+      if (svgEl.getAttribute('viewBox') !== viewBox) {
+        tacDbg.view++;
+        svgEl.setAttribute('viewBox', viewBox);
       }
-      if (maskRect) {
-        maskRect.setAttribute('x', rm.x); maskRect.setAttribute('y', rm.y);
-        maskRect.setAttribute('width', rm.w); maskRect.setAttribute('height', rm.h);
-      }
+      /* 蒙版及其矩形都要使用新层几何，楼层大小不必相同。 */
+      ['#tacFogRect', '#tacFogMaskRect', '#' + FOG_ID].forEach(function (selector) {
+        var node = svgEl.querySelector(selector);
+        if (!node) return;
+        node.setAttribute('x', rm.x);
+        node.setAttribute('y', rm.y);
+        node.setAttribute('width', rm.w);
+        node.setAttribute('height', rm.h);
+      });
       switchExplored();
-      fogDirty = true;
+      if (RT_SESSION) syncState(state);
       updateFog(true);
-      /* 换层不硬切：先缓推回全景，再让交火取景重新框住新层的小队。
-         有到达坐标时给一个短特写，观众能看清人是从哪个楼梯口上来的。 */
-      camFrame = null;
-      camFocusPts = null;
-      lastFocus.t = -1e9;
-      CAM_LOCK = 0;
-      CAM_PRIO = 0;
-      if (RT_SESSION && !reduceMotion) {
-        resetCamera(false);
-        if (at && typeof at.x === 'number') focusOn([at], 1.18, 760, 3);
-      } else {
-        resetCamera(true);
-      }
       floorBtns.forEach(function (b, i) {
         if (b.classList) b.classList.toggle('on', i === fi);
         else b.className = 'tac-floor-btn' + (i === fi ? ' on' : '');
+        b.setAttribute('aria-pressed', i === fi ? 'true' : 'false');
       });
       ensureTick();
-    }
-
-    /* ---------- 镜头控制 ---------- */
-    var lastViewAt = 0, viewDirty = false;
-
-    /* v3.12.0：viewBox 写入限到 ~30Hz。
-       写一次 viewBox 会让整个 SVG 子树重新布局 + 重绘 + 光栅化，而相机在
-       跟随模式下几乎每一帧都在缓动，于是 60fps 就是 60 次全量重绘。单位
-       动作仍然 60fps，只有相机取景降频——人眼对取景位移的帧率不敏感，
-       30Hz 看不出差别，但重绘量直接减半。 */
-    function applyView(force) {
-      if (!svgEl) return;
-      var t = now();
-      if (!force && t - lastViewAt < 30) { viewDirty = true; return; }
-      viewDirty = false;
-      lastViewAt = t;
-      tacDbg.view++;
-      svgEl.setAttribute('viewBox',
-        cam.x.toFixed(2) + ' ' + cam.y.toFixed(2) + ' ' + cam.w.toFixed(2) + ' ' + cam.h.toFixed(2));
-    }
-
-    /* 视野宽度按「每世界单位 ≈ 6.2px」折算：大屏看得更广，而不是把单位放大。
-       竖屏 412px → 66 单位；横屏 940px → 100 单位（上限＝整层）。 */
-    function baseViewW() {
-      var cw = container && container.clientWidth ? container.clientWidth : 0;
-      if (!cw) return BASE.w / 1.2;
-      return clamp(cw / 6.2, 46, BASE.w);
-    }
-
-    /* 镜头导演：交火事件密集时不再「谁后发生听谁的」。
-       同级别事件在锁定窗口内直接丢弃，倒地/闪光这类高优先级才允许打断。 */
-    /* 由点集（可含活的单位引用）算取景框：特写期间每帧重算，跟人走 */
-    function frameOfPoints(list, zoom) {
-      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      var pts = [];
-      (list || []).forEach(function (pt) {
-        if (pt && typeof pt.x === 'number' && typeof pt.y === 'number' &&
-            isFinite(pt.x) && isFinite(pt.y)) pts.push(pt);
-      });
-      if (!pts.length) return null;
-      pts.forEach(function (pt) {
-        if (pt.x < minX) minX = pt.x;
-        if (pt.x > maxX) maxX = pt.x;
-        if (pt.y < minY) minY = pt.y;
-        if (pt.y > maxY) maxY = pt.y;
-      });
-      var aspect = BASE.w / BASE.h;
-      var needW = (maxX - minX) + 16;
-      var needH = (maxY - minY) + 12;
-      var w = Math.max(Math.min(baseViewW(), BASE.w / Math.max(1, zoom || 1.2)), needW, needH * aspect);
-      w = clamp(w, 46, BASE.w);
-      var h = w / aspect;
-      var cx = clamp((minX + maxX) / 2, BASE.x + w / 2, BASE.x + BASE.w - w / 2);
-      var cy = clamp((minY + maxY) / 2, BASE.y + h / 2, BASE.y + BASE.h - h / 2);
-      return { x: cx - w / 2, y: cy - h / 2, w: w, h: h, cx: cx, cy: cy };
-    }
-
-    /* v3.12.0：焦点是否已经落在当前取景框的中央区。
-       这是「镜头切太勤」的最大来源——交火九成发生在小队身边，而镜头本来
-       就跟着小队走，此时再推一次特写只是把画面拽一下又拽回来。
-
-       判据用「焦点中心是否在画面中央 70% 区域」，不能用「整个焦点框装得下」：
-       frameOfPoints 的最小宽度就是 46 单位（clamp 下限），和相机最窄宽度相等，
-       框永远装不进 66% 视野，那条闸会永远不触发。 */
-    function focusInView(f) {
-      if (!f || !(cam.w > 0) || !(cam.h > 0)) return false;
-      var cx = f.x + f.w / 2, cy = f.y + f.h / 2;
-      var nx = (cx - cam.x) / cam.w;
-      var ny = (cy - cam.y) / cam.h;
-      return nx > 0.15 && nx < 0.85 && ny > 0.15 && ny < 0.85;
-    }
-
-    function focusOn(points, zoom, holdMs, prio) {
-      if (reduceMotion) return;
-      tacDbg.focusTry++;
-      var t = now();
-      var p = prio || (holdMs >= 1500 ? 3 : (holdMs >= 1200 ? 2 : 1));
-
-      /* 硬间隔：同级别不能互相插队。原来是「锁定窗口 + 优先级」，两个
-         prio 3 事件可以隔 28ms 连续切镜——观感上就是画面被猛拽。
-         高一级可以插队，但也要等满 600ms。 */
-      if (t - lastAcceptT < 900 && p <= lastAcceptPrio) { tacDbg.focusLock++; return; }
-      if (t - lastAcceptT < 600) { tacDbg.focusLock++; return; }
-
-      if (t < CAM_LOCK && p <= CAM_PRIO) { tacDbg.focusLock++; return; }
-      var list = [];
-      (points || []).forEach(function (pt) {
-        if (pt && typeof pt.x === 'number' && typeof pt.y === 'number' &&
-            isFinite(pt.x) && isFinite(pt.y)) list.push(pt);
-      });
-      if (!list.length) return;
-
-      var f = frameOfPoints(list, zoom);
-      if (!f) return;
-
-      /* 同一片交火区内不重复运镜。v3.12.0 起对所有优先级生效——
-         之前 prio 3 完全不判重，倒地/受伤/击杀可以在同一格反复推拉。 */
-      if (t - lastFocus.t < 2200 &&
-          Math.abs(f.cx - lastFocus.x) + Math.abs(f.cy - lastFocus.y) < 11) { tacDbg.focusDup++; return; }
-
-      /* 已经看得见就不运镜：低优先级一律放行原画面，只有倒地/阵亡这类
-         高权重事件才允许在画面内继续推近。 */
-      if (p <= 2 && focusInView(f)) { tacDbg.focusInView++; return; }
-
-      lastFocus.x = f.cx;
-      lastFocus.y = f.cy;
-      lastFocus.t = t;
-      lastAcceptT = t;
-      lastAcceptPrio = p;
-      tacDbg.focusOK++;
-      if (tacDbg.focusAt.length < 400) tacDbg.focusAt.push(Math.round(t));
-
-      cam.tx = f.x;
-      cam.ty = f.y;
-      cam.tw = f.w;
-      cam.th = f.h;
-      /* 特写框存引用：锁内用单位当前位置重算，人走到哪镜头跟到哪。
-         v3.12.0：停留从 1.25s 放到 1.7s。1.25s 太短，玩家刚看清就切走，
-         连续几次就形成「镜头一直在动」的印象。 */
-      camFocusPts = list;
-      camFocusZoom = zoom;
-      camFocusAt = 0;
-      camHoldUntil = t + Math.min(holdMs || 1200, 1700);
-      CAM_LOCK = t + clamp((holdMs || 1200) * 0.6, 500, 1400);
-      CAM_PRIO = p;
-      camFrame = null;
-      ensureTick();
-    }
-
-    /* 交火取景：包住本层所有在场队员（外扩 18 单位），不额外推近。
-       镜头跟着打，而不是永远停在整层全景。 */
-    function combatFrame() {
-      if (!RT_SESSION || !state || !state.operators) return null;
-      /* 破门前的小队还在楼外，取景没有意义；等第一个人进屋再接管 */
-      if (!combatStarted) return null;
-      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, n = 0;
-      state.operators.forEach(function (o) {
-        if (o.status !== 'ok' || o.outside || !o.entered) return;
-        if (MULTI && (o.floor || 0) !== viewFloor) return;
-        if (o.x < minX) minX = o.x;
-        if (o.x > maxX) maxX = o.x;
-        if (o.y < minY) minY = o.y;
-        if (o.y > maxY) maxY = o.y;
-        n++;
-      });
-      if (!n) return null;
-      var aspect = BASE.w / BASE.h;
-      var w = Math.max(baseViewW(), (maxX - minX) + 20, ((maxY - minY) + 16) * aspect);
-      w = clamp(w, 46, BASE.w);
-      var h = w / aspect;
-      var cx = clamp((minX + maxX) / 2, BASE.x + w / 2, BASE.x + BASE.w - w / 2);
-      var cy = clamp((minY + maxY) / 2, BASE.y + h / 2, BASE.y + BASE.h - h / 2);
-      return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
-    }
-
-    function resetCamera(immediate) {
-      cam.tx = BASE.x;
-      cam.ty = BASE.y;
-      cam.tw = BASE.w;
-      cam.th = BASE.h;
-      camHoldUntil = 0;
-      if (immediate && !reduceMotion) {
-        cam.x = BASE.x;
-        cam.y = BASE.y;
-        cam.w = BASE.w;
-        cam.h = BASE.h;
-        applyView(true);
-      } else if (!reduceMotion) {
-        ensureTick();
-      }
-    }
-
-    function updateCamera(dt, ts) {
-      if (reduceMotion) return false;
-      if (ts < camHoldUntil && camFocusPts) {
-        /* 特写锁内：框随单位当前位置重算，队员走动镜头不掉队。
-           v3.12.0：重算降频到 ~18Hz。每帧重算会让相机追着目标的
-           亚像素抖动，viewBox 跟着每帧重写——画面持续微颤，看着就像卡。 */
-        if (ts > camFocusAt) {
-          camFocusAt = ts + 55;
-          var ff = frameOfPoints(camFocusPts, camFocusZoom);
-          if (ff) {
-            cam.tx = ff.x;
-            cam.ty = ff.y;
-            cam.tw = ff.w;
-            cam.th = ff.h;
-          }
-        }
-      } else if (ts > camHoldUntil) {
-        camFocusPts = null;
-        /* 特写结束：回到「包住小队」的交火取景；没有队员信息时回全景。
-           v3.12.0 加死区：包围盒的毫米级变化不推动镜头，只有差异超过
-           0.7 单位才接受新取景；连续 3 次被拒后强制接受，避免小队走远出画。 */
-        if (!camFrame || ts > camFrameAt) {
-          var nf = combatFrame();
-          camFrameAt = ts + 140;
-          if (!camFrame) {
-            camFrame = nf;
-            camFrameSkip = 0;
-          } else if (nf) {
-            var moved = Math.abs(nf.x - camFrame.x) + Math.abs(nf.y - camFrame.y);
-            if (moved > 0.7 || Math.abs(nf.w - camFrame.w) > 2.4 || ++camFrameSkip > 3) {
-              camFrame = nf;
-              camFrameSkip = 0;
-            }
-          }
-        }
-        var f = camFrame || { x: BASE.x, y: BASE.y, w: BASE.w, h: BASE.h };
-        /* v3.12.0 取景死区：小队在画面里小幅走动不推动镜头目标，
-           只有逼近边缘（超过视野 8%）或队形明显变化（缩放超 10%）
-           才改目标。不加这一层，包围盒每 140ms 就把目标拽一次，
-           相机永远在缓动途中——这才是「viewBox 每秒写 60 次」的根。 */
-        if (Math.abs(f.x - cam.tx) > cam.w * 0.08 ||
-            Math.abs(f.y - cam.ty) > cam.h * 0.08 ||
-            Math.abs(f.w - cam.tw) > cam.w * 0.10) {
-          cam.tx = f.x;
-          cam.ty = f.y;
-          cam.tw = f.w;
-          cam.th = f.h;
-        }
-      }
-      /* 平移 110ms / 缩放 340ms：跟随模式下镜头贴着移动的队员走；
-         推拉仍然慢速缓动，特写切景不会被带得发飘 */
-      var alpha = 1 - Math.exp(-dt / 110);
-      var alphaZ = 1 - Math.exp(-dt / 340);
-      var pairs = [['x', 'tx'], ['y', 'ty'], ['w', 'tw'], ['h', 'th']];
-      var busy = false;
-      pairs.forEach(function (pair) {
-        var key = pair[0];
-        var target = pair[1];
-        var diff = cam[target] - cam[key];
-        /* v3.12.0：收敛阈值 0.008 → 0.02 世界单位（约 0.12px）。
-           原来 0.05px 的差异也会触发一次 viewBox 重写，等于每帧都在让
-           整个 SVG 重新光栅化；放到 0.02 仍是肉眼无损，写入量能降三成。 */
-        if (Math.abs(diff) > 0.02) {
-          cam[key] += diff * (key === 'w' || key === 'h' ? alphaZ : alpha);
-          busy = true;
-        } else if (cam[key] !== cam[target]) {
-          cam[key] = cam[target];
-          busy = true;
-        }
-      });
-      if (busy) applyView();
-      else if (viewDirty) applyView(true);
-      return busy;
     }
 
     /* ---------- 单位 ---------- */
-    function applyPos(unit) {
-      unit.g.style.transform = 'translate(' + unit.x + 'px, ' + unit.y + 'px)';
+    function applyPos(unit, offsetX, offsetY) {
+      unit.drawX = unit.x + (offsetX || 0);
+      unit.drawY = unit.y + (offsetY || 0);
+      unit.g.style.transform = 'translate(' + unit.drawX + 'px, ' + unit.drawY + 'px)';
     }
 
     function applyFacing(unit) {
-      if (!unit.arrow) return;
-      var deg = (unit.facing || 0) * 180 / Math.PI;
-      /* v3.1.3：去掉 5° 量化——转向由插值驱动，角度完全连续；
-         缓存按 0.1° 精度，避免无变化帧重写 DOM */
-      var d = Math.round(deg * 10) / 10;
+      if (!unit.weapon) return;
+      var angle = unit.shotAngle == null ? unit.facing || 0 : unit.shotAngle;
+      var d = Math.round(angle * 1800 / Math.PI) / 10;
       if (unit._deg === d) return;
       unit._deg = d;
-      unit.arrow.setAttribute('transform', 'rotate(' + d + ')');
+      unit.weapon.setAttribute('transform', 'rotate(' + d + ')');
+    }
+
+    function showShotPose(unit, angle) {
+      if (!unit.weapon) return;
+      unit.shotAngle = angle;
+      applyFacing(unit);
+      var token = (unit.shotToken || 0) + 1;
+      unit.shotToken = token;
+      unit.g.classList.add('firing');
+      later(function () {
+        if (unit.shotToken !== token) return;
+        unit.shotAngle = null;
+        unit.g.classList.remove('firing');
+        applyFacing(unit);
+      }, 155);
     }
 
     function setFacing(unit, angle) {
@@ -1212,7 +963,7 @@
       for (var k = 0; k < list.length; k++) {
         var u2 = list[k];
         if (!u2._sx && !u2._sy) continue;
-        u2.g.style.transform = 'translate(' + (u2.x + u2._sx) + 'px, ' + (u2.y + u2._sy) + 'px)';
+        applyPos(u2, u2._sx, u2._sy);
       }
     }
 
@@ -1223,7 +974,6 @@
       var moving = false;
       var nowMs = ts;
       var frozen = nowMs < hitStopUntil;
-      fxTokens = Math.min(9, fxTokens + dt / 1000 * 13);
 
       /* 单位动作连续插值：路径行走每帧推进，tx/ty 收敛按帧率无关系数平滑 */
       var stepped = true;
@@ -1237,8 +987,7 @@
         var wantTrail = trailClock >= 165;
         if (wantTrail) trailClock = 0;
 
-        /* 路径行走也按 12fps 步进推进：60fps 走路会把像素格子感抹平，
-           镜头仍然是 60fps，只有单位动作降频 */
+        /* 路径上的残影按间隔绘制，保留像素格子感。 */
         routeTrail += stepDt;
         var emitTrail = routeTrail >= 140;
         if (emitTrail) routeTrail = 0;
@@ -1298,51 +1047,13 @@
         if (moving) applySeparation();
       }
 
-      var cameraMoving = updateCamera(dt, ts);
-      applyShake(nowMs);
-
       if (fogDirty && ts - lastFog > 90) updateFog(false);
 
-      if (moving || cameraMoving || fogDirty || nowMs < shakeUntil) {
+      if (moving || fogDirty) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = null;
         lastFrame = 0;
-      }
-    }
-
-    var lastShakeTr = '';
-    var lastShakeAt = 0;
-
-    function applyShake(nowMs) {
-      if (!container) return;
-      if (nowMs >= shakeUntil || shakeAmp <= 0) {
-        if (lastShakeTr) {
-          container.style.transform = '';
-          lastShakeTr = '';
-        }
-        /* 无论这一轮有没有真正产生位移都要收回合成层，
-           否则 0 位移的震动会让 will-change 永久挂在画幅上。 */
-        if (container.style.willChange) container.style.willChange = '';
-        shakeAmp = 0;
-        return;
-      }
-      /* v3.12.0：位移更新降到 ~30Hz。
-         60Hz 随机整数像素在像素风画面里等于每帧跳一格，观感直接就是
-         「掉帧」；隔帧更新让抖动成为可辨认的抖动，而不是持续的破碎感。
-         同时也是把整屏 transform 写入减半。 */
-      if (nowMs - lastShakeAt < 32) return;
-      lastShakeAt = nowMs;
-      var k = (shakeUntil - nowMs) / 160;
-      if (k > 1) k = 1;
-      var a = shakeAmp * k;
-      /* 整数像素位移，保住像素风的硬边；同值不重写，减少重排 */
-      var dx = Math.round((Math.random() * 2 - 1) * a);
-      var dy = Math.round((Math.random() * 2 - 1) * a);
-      var tr = dx || dy ? 'translate(' + dx + 'px,' + dy + 'px)' : '';
-      if (tr !== lastShakeTr) {
-        container.style.transform = tr;
-        lastShakeTr = tr;
       }
     }
 
@@ -1624,7 +1335,7 @@
        两道弧用 dashoffset 动画自己「长出来」，0.85 秒后连节点一起删干净——
        这是演出，不是常驻标记，所以不进 poseMarks，也不做同步。 */
     function sweepIn(id, unit) {
-      if (!poseLayer || reduceMotion) return;
+      if (!poseLayer || reduceMotion || !onViewFloor(unit)) return;
       var f = unit.facing || 0;
       var spread = 1.22;      /* 70° */
       var r = 3.6;
@@ -2040,14 +1751,17 @@
         g.appendChild(focusRing);
       }
 
-      /* 朝向指示：军标里的"箭头"，让静止的单位也有姿态 */
-      var arrow = null;
+      /* 短枪管和朝外的尖端共用一个角度，开火时只让枪后坐。 */
+      var weapon = null;
       if (type === 'op' || type === 'enemy') {
-        arrow = document.createElementNS(NS, 'polygon');
-        arrow.setAttribute('points',
-          (coreR + 0.62) + ',0 ' + (coreR + 1.95) + ',-0.7 ' + (coreR + 1.95) + ',0.7');
-        arrow.setAttribute('class', 'tac-facing');
-        g.appendChild(arrow);
+        weapon = document.createElementNS(NS, 'g');
+        weapon.setAttribute('class', 'tac-weapon');
+        var barrel = document.createElementNS(NS, 'path');
+        var edge = coreR + 0.35;
+        barrel.setAttribute('d', 'M' + edge + ' -.48 H2.9 V-.9 L3.65 0 2.9 .9 V.48 H' + edge + 'Z');
+        barrel.setAttribute('class', 'tac-facing');
+        weapon.appendChild(barrel);
+        g.appendChild(weapon);
       }
 
       if (label) {
@@ -2127,19 +1841,19 @@
       if (stairRing.style) stairRing.style.display = 'none';
       else stairRing.setAttribute('style', 'display:none');
       var unit = {
-        id: id, type: type, g: g, core: core, arrow: arrow,
+        id: id, type: type, g: g, core: core, weapon: weapon,
         hpFill: hpFill, hpW: hpW, hpBg: hpBg, hpValue: hpValue,
         stairRing: stairRing, ringLen: ringLen,
-        x: x, y: y, tx: x, ty: y, inside: false, floor: 0
+        x: x, y: y, tx: x, ty: y, inside: false, floor: 0, visible: true
       };
       units[id] = unit;
       applyPos(unit);
-      if (arrow) applyFacing(unit);
+      if (weapon) applyFacing(unit);
       return unit;
     }
 
     function trail(unit) {
-      if (!fxRoom(1)) return;
+      if (!onViewFloor(unit) || !unit.visible || !fxRoom(1)) return;
       var c = document.createElementNS(NS, 'circle');
       c.setAttribute('cx', unit.x.toFixed(2));
       c.setAttribute('cy', unit.y.toFixed(2));
@@ -2206,7 +1920,8 @@
       addUnit('HVT', 'hvt', state.hvt.x, state.hvt.y, 'T', 2.0);
     }
     if (mission.case) {
-      addUnit('CASE', 'case', mission.case.x, mission.case.y, 'C', 1.49);
+      var caseMarker = addUnit('CASE', 'case', mission.case.x, mission.case.y, 'C', 1.49);
+      caseMarker.floor = mission.case.floor || 0;
     }
 
     updateFog(true);
@@ -2216,93 +1931,84 @@
       return effectsLayer.childElementCount + (n || 1) < 120;
     }
 
-    function tracer(from, to, cls) {
-      if (!from || !to || !fxRoom(1)) return;
-      /* 预算制：平均 13 条/秒足够看清交火，同帧二十条只会糊成一片。
-         狙击线是单发关键信息，不占预算。 */
-      if (cls !== 'sniper') {
-        if (fxTokens < 1) return;
-        fxTokens -= 1;
-      }
-      var dd = dist2(from.x, from.y, to.x, to.y);
-      var ux = (to.x - from.x) / dd;
-      var uy = (to.y - from.y) / dd;
-      var x1 = from.x + ux * 2.1 + (Math.random() * 0.7 - 0.35);
-      var y1 = from.y + uy * 2.1 + (Math.random() * 0.7 - 0.35);
-      var x2 = to.x + (Math.random() * 2 - 1) * 0.7;
-      var y2 = to.y + (Math.random() * 2 - 1) * 0.7;
+    function shotImpact(p, result) {
+      if (!p || impactLayer.childElementCount >= 24) return;
+      var mark = document.createElementNS(NS, 'path');
+      /* 四角标记命中，菱形标记吸收，偏离单位的像素碎屑标记打偏。 */
+      var shape = result === 'miss' ? 'M-1.2 .5h.9M.6-.8h.9M.7 .8h.55' :
+        result === 'armor' ? 'M0 -3.8L3.8 0 0 3.8 -3.8 0Z' :
+        'M-3.5 -1.6v-1.9h1.9M1.6 -3.5h1.9v1.9M3.5 1.6v1.9H1.6M-1.6 3.5h-1.9V1.6';
+      mark.setAttribute('d', shape);
+      mark.setAttribute('transform', 'translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')');
+      mark.setAttribute('class', 'tac-impact ' + result);
+      impactLayer.appendChild(mark);
+      later(function () { removeNode(mark); }, 330);
+    }
+
+    function drawShot(from, to, side, result, muzzle) {
+      var dx = to.x - from.x, dy = to.y - from.y;
+      var length = Math.sqrt(dx * dx + dy * dy);
+      if (length < 0.05 || !fxRoom(1)) return;
+      var start = muzzle ? Math.min(from.weapon ? 3.35 : 1.2, length * 0.55) : 0;
+      var x = from.x + dx / length * start;
+      var y = from.y + dy / length * start;
+      var shot = document.createElementNS(NS, 'g');
+      shot.setAttribute('class', 'tac-shot');
+      shot.setAttribute('pointer-events', 'none');
       var line = document.createElementNS(NS, 'line');
-      line.setAttribute('x1', x1.toFixed(2));
-      line.setAttribute('y1', y1.toFixed(2));
-      line.setAttribute('x2', x1.toFixed(2));
-      line.setAttribute('y2', y1.toFixed(2));
-      line.setAttribute('class', 'tac-tracer ' + (cls || ''));
-      effectsLayer.appendChild(line);
-      /* 弹道分三段伸展：把瞬时闪光拉成看得见的飞行 */
-      var segs = reduceMotion ? 1 : 3;
-      for (var i = 1; i <= segs; i++) {
-        (function (k) {
-          later(function () {
-            line.setAttribute('x2', (x1 + (x2 - x1) * k).toFixed(2));
-            line.setAttribute('y2', (y1 + (y2 - y1) * k).toFixed(2));
-          }, k * 38);
-        })(i / segs);
+      line.setAttribute('x1', x.toFixed(2));
+      line.setAttribute('y1', y.toFixed(2));
+      line.setAttribute('x2', to.x.toFixed(2));
+      line.setAttribute('y2', to.y.toFixed(2));
+      line.setAttribute('class', 'tac-tracer ' + side + ' ' + result);
+      shot.appendChild(line);
+      if (muzzle) {
+        var flash = document.createElementNS(NS, 'path');
+        flash.setAttribute('d', 'M-.3 -.5H.6L1.6 -1.1 1.4 -.4 2.4 0 1.4 .4 1.6 1.1 .6 .5H-.3Z');
+        flash.setAttribute('class', 'tac-muzzle ' + side);
+        var socket = document.createElementNS(NS, 'g');
+        socket.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') rotate(' +
+          (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + ')');
+        socket.appendChild(flash);
+        shot.appendChild(socket);
       }
-      later(function () { removeNode(line); }, 520);
+      effectsLayer.appendChild(shot);
+      later(function () { removeNode(shot); }, 250);
     }
 
-    function recoil(id, tx, ty) {
-      var u = units[id];
-      if (!u || !u.core || reduceMotion) return;
-      var dx = tx - u.x;
-      var dy = ty - u.y;
-      var d = Math.sqrt(dx * dx + dy * dy) || 1;
-      u.core.style.transform = 'translate(' +
-        (-dx / d * 0.9).toFixed(2) + 'px,' + (-dy / d * 0.9).toFixed(2) + 'px)';
-      later(function () {
-        if (u.core) u.core.style.transform = '';
-      }, 90);
+    function showShot(shooter, target, side, result) {
+      if (!shooter || !onViewFloor(target) || (side !== 'sniper' && !onViewFloor(shooter))) return;
+      var dx = target.x - shooter.x, dy = target.y - shooter.y;
+      var gap = Math.sqrt(dx * dx + dy * dy);
+      var angle = Math.atan2(dy, dx);
+      var seen = side !== 'enemy' || (shooter.visible && pointVisible(shooter.x, shooter.y));
+      /* 迷雾中的近身来火只画靠近受击者的一小段，保留方向提示。 */
+      if (!seen && (gap < 6 || gap > VISION_R || shotPathLength(shooter, target) < gap - 0.2)) return;
+      var aim = { x: target.drawX, y: target.drawY };
+      if (result === 'miss') {
+        var offset = Math.random() < 0.5 ? 3.8 : -3.8;
+        aim.x -= Math.sin(angle) * offset;
+        aim.y += Math.cos(angle) * offset;
+      }
+      var from = seen
+        ? (shooter.weapon ? { x: shooter.drawX, y: shooter.drawY, weapon: true } : shooter)
+        : { x: target.drawX - Math.cos(angle) * 4, y: target.drawY - Math.sin(angle) * 4 };
+      if (result === 'miss' && gap > 0.05 && side !== 'sniper') {
+        var path = shotPathLength(from, aim);
+        var length = dist2(from.x, from.y, aim.x, aim.y);
+        aim.x = from.x + (aim.x - from.x) * path / length;
+        aim.y = from.y + (aim.y - from.y) * path / length;
+      }
+      if (seen) showShotPose(shooter, Math.atan2(aim.y - from.y, aim.x - from.x));
+      drawShot(from, aim, side, result, seen);
+      shotImpact(aim, result);
+      return true;
     }
 
-    function muzzleAt(from, to) {
-      if (!from || !to || !fxRoom(1)) return;
-      var d = dist2(from.x, from.y, to.x, to.y);
-      var ux = (to.x - from.x) / d;
-      var uy = (to.y - from.y) / d;
-      var px = -uy, py = ux;
-      var x = from.x + ux * 2.1;
-      var y = from.y + uy * 2.1;
-      var poly = document.createElementNS(NS, 'polygon');
-      poly.setAttribute('points',
-        (x + ux * 3.1).toFixed(2) + ',' + (y + uy * 3.1).toFixed(2) + ' ' +
-        (x + px * 1.15).toFixed(2) + ',' + (y + py * 1.15).toFixed(2) + ' ' +
-        (x - px * 1.15).toFixed(2) + ',' + (y - py * 1.15).toFixed(2));
-      poly.setAttribute('class', 'tac-muzzle');
-      effectsLayer.appendChild(poly);
-      later(function () { removeNode(poly); }, 200);
-    }
-
-    function shellCasing(from, to) {
-      if (!from || !to || !fxRoom(1)) return;
-      var d = dist2(from.x, from.y, to.x, to.y);
-      var px = -(to.y - from.y) / d;
-      var py = (to.x - from.x) / d;
-      var side = Math.random() < 0.5 ? -1 : 1;
-      var g = document.createElementNS(NS, 'g');
-      g.setAttribute('transform',
-        'translate(' + (from.x + px * side * 1.5).toFixed(2) + ' ' +
-        (from.y + py * side * 1.5).toFixed(2) + ')');
-      var r = document.createElementNS(NS, 'rect');
-      r.setAttribute('x', 0);
-      r.setAttribute('y', 0);
-      r.setAttribute('width', 0.85);
-      r.setAttribute('height', 0.3);
-      r.setAttribute('class', 'tac-shell');
-      r.style.setProperty('--sx', (px * side * 1.7).toFixed(2));
-      r.style.setProperty('--sy', (py * side * 1.7 - 0.9).toFixed(2));
-      g.appendChild(r);
-      effectsLayer.appendChild(g);
-      later(function () { removeNode(g); }, 580);
+    function showOpInjury(unit, source, blast, result) {
+      if (!onViewFloor(unit) || !unit.visible) return;
+      if (!source || blast || !showShot(source, unit, 'enemy', result)) shotImpact(unit, result);
+      if (result === 'hit') splatter(unit, 'blood');
     }
 
     function impactSpark(p, tint) {
@@ -2355,19 +2061,19 @@
       later(function () { removeNode(c); }, 780);
     }
 
-    var lastFlashAt = { red: -1e9, white: -1e9, warm: -1e9 };
+    var lastFlashAt = { white: -1e9, warm: -1e9 };
     function screenFlash(cls) {
       if (!fxRoom(1)) return;
       var key = cls || 'white';
       var t = now();
-      /* 全屏闪光限流：队员连续中弹时每发都闪红，画面会一直在抖 */
-      if (t - (lastFlashAt[key] || -1e9) < (key === 'red' ? 620 : 260)) return;
+      /* 破门和强光的全景提示做限流，保持地图对比。 */
+      if (reduceMotion || t - lastFlashAt[key] < 260) return;
       lastFlashAt[key] = t;
       var r = document.createElementNS(NS, 'rect');
-      r.setAttribute('x', BASE.x);
-      r.setAttribute('y', BASE.y);
-      r.setAttribute('width', BASE.w);
-      r.setAttribute('height', BASE.h);
+      r.setAttribute('x', overview.x);
+      r.setAttribute('y', overview.y);
+      r.setAttribute('width', overview.w);
+      r.setAttribute('height', overview.h);
       r.setAttribute('class', 'tac-screen-flash ' + (cls || 'white'));
       overlayLayer.appendChild(r);
       later(function () { removeNode(r); }, 500);
@@ -2394,16 +2100,18 @@
 
     function smokeCloud(p, type) {
       if (!p) return;
-      var count = type === 'smoke' ? 4 : 3;
+      var epoch = floorEpoch;
+      var count = type === 'dust' ? 1 : 3;
       for (var i = 0; i < count; i++) {
         (function (i) {
           later(function () {
+            if (epoch !== floorEpoch || !fxRoom(1)) return;
             var ang = (i / count) * Math.PI * 2 + Math.random() * 0.6;
             var dist = i === 0 ? 0 : 2 + Math.random() * 2.5;
             var c = document.createElementNS(NS, 'circle');
             c.setAttribute('cx', (p.x + Math.cos(ang) * dist).toFixed(2));
             c.setAttribute('cy', (p.y + Math.sin(ang) * dist * 0.7).toFixed(2));
-            c.setAttribute('r', (3 + Math.random() * 2.5).toFixed(2));
+            c.setAttribute('r', type === 'dust' ? 3.5 : (3 + Math.random() * 2.5).toFixed(2));
             c.setAttribute('class', 'tac-burst ' + type);
             effectsLayer.appendChild(c);
             later(function () { removeNode(c); }, 2900);
@@ -2587,19 +2295,17 @@
       scheduleFog();
 
       if (e.kind === 'breach') {
+        if (viewFloor !== 0) return;
         var p = entryPoint(e.entryId);
         if (p) {
           /* 入口坐标贴在房间边界上，特效要往室内推一点才不会被画幅裁掉 */
           var iv = inward(findEntry(e.entryId));
           var bp = { x: p.x + iv.x * 2.4, y: p.y + iv.y * 2.4 };
-          focusOn([bp], 1.2, 1100);
           screenFlash('warm');
           shockRing(bp, 'good');
           burst(bp.x, bp.y, 'breach');
           smokeCloud(bp, 'dust');
           debris(bp, 'dust');
-          debris(bp, 'dust');
-          shakeScreen(2.8, 300);
           hitStop(55, 2);
         }
         if (e.secondaryId) {
@@ -2615,57 +2321,31 @@
       }
 
       if (e.kind === 'sniper' && e.result !== 'no-target') {
-        var ow = mission.overwatch;
         var targetUnit = units[e.targetId];
-        if (targetUnit) {
-          focusOn([targetUnit], 1.3, 1400);
-          if (ow) {
-            tracer({ x: ow.x, y: ow.y }, targetUnit, 'sniper');
-            muzzleAt({ x: ow.x, y: ow.y }, targetUnit);
-          }
-          if (e.result === 'hit') {
-            later(function () {
-              markDown(e.targetId);
-              kick(e.targetId, 'hit', 320);
-              splatter(targetUnit, 'ichor');
-              hitStop(70, 2);
-              shakeScreen(2.6, 300);
-            }, 120);
-          } else {
-            impactSpark({ x: targetUnit.x + 1.2, y: targetUnit.y - 1 }, '');
-            burst(targetUnit.x + 1.2, targetUnit.y - 1, 'miss');
+        if (onViewFloor(targetUnit)) {
+          var sniperHit = e.result === 'hit';
+          showShot(mission.overwatch, targetUnit, 'sniper', sniperHit ? 'hit' : 'miss');
+          if (sniperHit) {
+            markDown(e.targetId);
+            splatter(targetUnit, 'ichor');
           }
         }
         return;
       }
 
-      /* 狙击支援射击（步骤 4）：从观察点/画外到目标的一次性狙线 */
       if (e.kind === 'sniperShot') {
         var snFrom = (mission.overwatch && mission.overwatch.available)
-          ? { x: mission.overwatch.x, y: mission.overwatch.y }
+          ? mission.overwatch
           : { x: (room.x + room.w) + 8, y: room.y - 8 };
         var snId = e.result === 'pin' ? 'HVT' : e.targetId;
         var snTgt = units[snId];
-        if (snTgt && (!MULTI || (snTgt.floor || 0) === viewFloor)) {
-          focusOn([snTgt], 1.3, 1200);
-          tracer(snFrom, snTgt, 'sniper');
-          muzzleAt(snFrom, snTgt);
+        if (onViewFloor(snTgt)) {
+          showShot(snFrom, snTgt, 'sniper', e.result === 'kill' ? 'hit' : e.result === 'armor' ? 'armor' : 'miss');
           if (e.result === 'kill') {
-            later(function () {
-              markDown(snId);
-              kick(snId, 'hit', 320);
-              splatter(snTgt, 'ichor');
-              hitStop(70, 2);
-              shakeScreen(2.4, 280);
-            }, 110);
+            markDown(snId);
+            splatter(snTgt, 'ichor');
           } else if (e.result === 'pin') {
-            later(function () { kick(snId, 'stunned', 900); }, 110);
-            impactSpark({ x: snTgt.x + 1.0, y: snTgt.y - 1.2 }, '');
-          } else {
-            later(function () {
-              impactSpark({ x: snTgt.x + 1.0, y: snTgt.y - 1.2 }, '');
-              burst(snTgt.x + 1.0, snTgt.y - 1.2, 'miss');
-            }, 110);
+            kick(snId, 'stunned', 900);
           }
         }
         return;
@@ -2674,7 +2354,6 @@
       if (e.kind === 'skill') {
         var skillUnit = units[e.opId];
         if (skillUnit) {
-          focusOn([skillUnit], 1.22, 1100);
           pulse(e.opId, 'treated', 1400);
           kick(e.opId, 'firing', 220);
         }
@@ -2697,8 +2376,7 @@
         var armored = units[e.targetId];
         if (armored) {
           armored.g.classList.remove('trait-armor');
-          shockRing(armored, 'frag');
-          impactSpark(armored, 'armor');
+          if (onViewFloor(armored) && armored.visible) impactSpark(armored, 'armor');
           pulse(e.targetId, 'treated', 700);
         }
         return;
@@ -2706,17 +2384,14 @@
 
       if (e.kind === 'volatile') {
         var volatileUnit = units[e.enemyId];
-        if (volatileUnit) {
-          focusOn([volatileUnit], 1.3, 1500);
+        if (onViewFloor(volatileUnit)) {
           shockRing(volatileUnit, 'frag');
           burst(volatileUnit.x, volatileUnit.y, 'frag');
           debris(volatileUnit, 'dust');
           splatter(volatileUnit, 'ichor');
-          shakeScreen(3.2, 320);
-          hitStop(75, 2);
+          screenFlash('warm');
         }
         if (e.opId) kick(e.opId, 'hit', 360);
-        screenFlash('warm');
         return;
       }
 
@@ -2724,7 +2399,6 @@
         var lurker = units[e.enemyId];
         if (lurker) {
           lurker.g.classList.remove('trait-lurker');
-          focusOn([lurker], 1.34, 1400);
           pulse(e.enemyId, 'hit-pulse', 900);
           kick(e.enemyId, 'stunned', 600);
         }
@@ -2732,28 +2406,30 @@
       }
 
       if (e.kind === 'frag') {
-        var fp = zonePoint(e.depth);
-        focusOn([fp], 1.3, 1300);
-        screenFlash('warm');
-        shockRing(fp, 'frag');
-        burst(fp.x, fp.y, 'frag');
-        debris(fp, 'frag');
-        shakeScreen(3.4, 340);
-        hitStop(80, 3);
-        (e.killedIds || []).forEach(function (id, i) {
-          later(function () {
-            markDown(id);
-            var eu = units[id];
-            if (eu) splatter(eu, 'ichor');
-          }, 50 + i * 40);
+        if (viewFloor === 0) {
+          var fp = zonePoint(e.depth);
+          screenFlash('warm');
+          shockRing(fp, 'frag');
+          burst(fp.x, fp.y, 'frag');
+          debris(fp, 'frag');
+        }
+        (e.killedIds || []).forEach(function (id) {
+          markDown(id);
+          if (onViewFloor(units[id])) splatter(units[id], 'ichor');
         });
         return;
       }
 
-      if (e.kind === 'throwable') {
-        var zp = zonePoint(e.depth);
+      if (e.kind === 'enemyBlast' || e.kind === 'throwable') {
+        if ((e.floor || 0) !== viewFloor) return;
+        var zp = typeof e.x === 'number' && typeof e.y === 'number' ? e : zonePoint(e.depth);
+        if (e.kind === 'enemyBlast' || e.type === 'frag') {
+          shockRing(zp, 'frag');
+          burst(zp.x, zp.y, 'frag');
+          debris(zp, 'frag');
+          return;
+        }
         if (e.type === 'flash') {
-          focusOn([zp], 1.28, 1500);
           screenFlash('white');
           shockRing(zp, '');
           burst(zp.x, zp.y, 'flash');
@@ -2761,17 +2437,14 @@
             kick(id, 'stunned', 1600);
           });
         } else if (e.type === 'smoke') {
-          focusOn([zp], 1.16, 1600);
           smokeCloud(zp, 'smoke');
         } else if (e.type === 'emp') {
-          focusOn([zp], 1.22, 1500);
           screenFlash('white');
           shockRing(zp, 'emp');
           (e.stunnedIds || []).forEach(function (id) {
             kick(id, 'stunned', 1400);
           });
         } else if (e.type === 'teargas') {
-          focusOn([zp], 1.2, 1600);
           smokeCloud(zp, 'gas');
         }
         return;
@@ -2788,13 +2461,12 @@
       }
 
       if (e.kind === 'entry') {
-        combatStarted = true;
         var primaryEntry = findEntry(e.entryId);
         var secondaryEntry = e.secondaryId ? findEntry(e.secondaryId) : null;
-        focusOn([primaryEntry, secondaryEntry || primaryEntry], 1.16, 900);
         if (RT_SESSION) {
           /* 实时路径：位置由 syncState 直驱，这里只标记入场 */
           var sweepN = 0;
+          var sweepEpoch = floorEpoch;
           (state.operators || []).forEach(function (op) {
             var u = units[op.id];
             if (!u) return;
@@ -2806,7 +2478,7 @@
             if (sweepN < 2) {
               sweepN++;
               (function (uid, unit) {
-                later(function () { sweepIn(uid, unit); }, 120);
+                later(function () { if (sweepEpoch === floorEpoch) sweepIn(uid, unit); }, 120);
               })(op.id, u);
             }
           });
@@ -2825,6 +2497,7 @@
             setPos(u, pos2.x, pos2.y);
           });
         }
+        if (viewFloor !== 0) return;
         burst(primaryEntry.x, primaryEntry.y, 'breach');
         debris(primaryEntry, 'dust');
         if (secondaryEntry) {
@@ -2878,7 +2551,6 @@
           } else if (victimU && victimU.g.classList) {
             victimU.g.classList.add('dragged');
           }
-          if (carrier && victimU) focusOn([carrier, victimU], 1.28, 1200);
         } else if (e.phase === 'check') {
           if (carrier) kick(e.id, 'treated', 620);
           if (victimU) pulse(e.victimId, 'treated', 900);
@@ -2888,163 +2560,50 @@
 
       if (e.kind === 'pinned') {
         var pinU = units[e.enemyId];
-        if (pinU) {
+        if (onViewFloor(pinU) && pinU.visible) {
           kick(e.enemyId, 'stunned', 760);
           impactSpark({ x: pinU.x + 0.8, y: pinU.y - 1.2 }, '');
         }
         return;
       }
 
-      /* v3.13.0：敌方打偏的弹道。旧版只有命中才发事件，敌人八成以上的
-         开火在屏幕上不存在——玩家看到的是「它隔几秒凭空出一次招」，
-         这是回合制感最重的一条。落点按侧向随机偏移 1.2~3.4 单位，
-         画成擦身而过：看得见火力，但不会被误读成命中。 */
       if (e.kind === 'enemyShot') {
-        var esShooter = units[e.shooterId];
-        var esTarget = units[e.targetId];
-        if (!esShooter || !esTarget) return;
-        if (!shotVisible(esShooter, esTarget)) return;
-        var esAng = Math.atan2(esTarget.y - esShooter.y, esTarget.x - esShooter.x);
-        var esOff = 1.2 + Math.random() * 2.2;
-        var esSide = Math.random() < 0.5 ? -1 : 1;
-        var esAim = {
-          x: esTarget.x - Math.sin(esAng) * esOff * esSide,
-          y: esTarget.y + Math.cos(esAng) * esOff * esSide
-        };
-        tracer(esShooter, esAim, 'enemy');
-        muzzleAt(esShooter, esAim);
-        recoil(e.shooterId, esAim.x, esAim.y);
-        if (Math.random() < 0.55) impactSpark(esAim, '');
+        showShot(units[e.shooterId], units[e.targetId], 'enemy', 'miss');
         return;
       }
 
       if (e.kind === 'engage') {
         var opUnit = units[e.opId];
         var enemyUnit = units[e.targetId];
-        if (!opUnit || !enemyUnit) return;
-        setFacing(opUnit, Math.atan2(enemyUnit.y - opUnit.y, enemyUnit.x - opUnit.x));
-        /* v3.12.0：开火是最高频事件（四个队员持续交火），之前每次都给
-           prio 2 去抢镜头。降到 1：镜头空闲、且目标不在画面里时才推。 */
-        focusOn([opUnit, enemyUnit], 1.3, 900, 1);
-
-        if (e.result === 'jam' || e.result === 'dry') {
-          kick(e.opId, 'firing', 200);
-          return;
-        }
-
-        if (e.result === 'armor') {
-          kick(e.opId, 'firing', 220);
-          impactSpark(enemyUnit, 'armor');
-          pulse(e.targetId, 'hit-pulse', 500);
-          if (typeof e.targetHp === 'number') setHp(e.targetId, e.targetHp, e.targetHpMax);
-          return;
-        }
-
-        /* 点射分串：3~4 串、66ms 间隔，起手按单位 id 错峰，
-           避免四个人同一帧一起喷火。第一串给完整反馈，后面只留曳光与枪口。 */
-        /* v3.13.0：判定已改为单发，但表现仍要保留「点射」的形状——
-           三串、间隔 66ms，整段约 0.2 秒；击杀多给一串收尾。
-           这样每次开火在屏幕上是一个过程，而不是一闪而过的火花。 */
-        var volleys = e.result === 'down' ? 4 : 3;
-        var volleyGap = 66;
-        var startMs = e.opId ? (e.opId.charCodeAt(e.opId.length - 1) % 5) * 19 : 0;
-        for (var si = 0; si < volleys; si++) {
-          (function (si) {
-            later(function () {
-              tracer(opUnit, enemyUnit, e.result === 'miss' ? 'miss' : '');
-              muzzleAt(opUnit, enemyUnit);
-              if (si < 2) shellCasing(opUnit, enemyUnit);
-              recoil(e.opId, enemyUnit.x, enemyUnit.y);
-              if (si === 0) {
-                /* v3.12.0：只有把敌人打倒才震屏。普通命中每次开火都震，
-                   四个队员同时打就是持续抖动——那是「卡」的主要观感来源。 */
-                if (e.result === 'down') shakeScreen(2, 240);
-                /* 只有击杀/倒地才顿帧：普通命中每发都顿会把交火拖成慢动作 */
-                if (e.result === 'down') hitStop(65, 2);
-              }
-              if (si === 0 || (e.result === 'down' && si === volleys - 1)) {
-                if (e.result === 'miss') {
-                  impactSpark({ x: enemyUnit.x + 2.2, y: enemyUnit.y - 1.4 }, '');
-                } else {
-                  impactSpark(enemyUnit, 'red');
-                }
-              }
-            }, startMs + si * volleyGap);
-          })(si);
-        }
-        kick(e.opId, 'firing', 240 + volleys * volleyGap);
-
-        if (e.result === 'down') {
-          later(function () {
-            markDown(e.targetId);
-            splatter(enemyUnit, 'ichor');
-            pulse(e.targetId, 'hit-pulse', 700);
-            hitStop(65, 2);
-            shakeScreen(2.2, 260);
-          }, 300);
+        if (!opUnit || !enemyUnit || e.result === 'jam' || e.result === 'dry') return;
+        var enemyDown = e.result === 'down';
+        showShot(opUnit, enemyUnit, 'friendly', enemyDown ? 'hit' : e.result);
+        if (!RT_SESSION && typeof e.targetHp === 'number') setHp(e.targetId, e.targetHp, e.targetHpMax);
+        if (enemyDown) {
+          markDown(e.targetId);
+          if (onViewFloor(enemyUnit)) splatter(enemyUnit, 'ichor');
         } else if (e.result === 'hit') {
-          later(function () {
-            kick(e.targetId, 'hit', 300);
-            impactSpark(enemyUnit, 'red');
-            if (typeof e.targetHp === 'number') setHp(e.targetId, e.targetHp, e.targetHpMax);
-          }, 240);
+          kick(e.targetId, 'hit', 300);
         }
         return;
       }
 
-      if (e.kind === 'wound') {
-        var hitU = units[e.opId];
-        var hitShooter = units[e.sourceId];
-        if (hitShooter && hitU) {
-          /* 受击镜头联动：包围盒往来源一侧压 60% 重心，画面轻微偏向枪口来向 */
-          var bias = {
-            x: hitShooter.x * 0.6 + hitU.x * 0.4,
-            y: hitShooter.y * 0.6 + hitU.y * 0.4
-          };
-          /* 受伤原来按 holdMs ≥1500 自动进到 prio 3，等于每一发都能打断
-             任何镜头。降到 2：能推近，但要让位给倒地/阵亡，也要等硬间隔。 */
-          focusOn([hitShooter, hitU, bias], 1.3, 1400, 2);
-        }
-        if (hitShooter && hitU && pointVisible(hitShooter.x, hitShooter.y)) {
-          tracer(hitShooter, hitU, 'enemy');
-          muzzleAt(hitShooter, hitU);
-        }
-        if (hitU) {
-          splatter(hitU, 'blood');
-          screenFlash('red');
-          /* v3.12.0：队员中弹不再震屏。已有闪红 + 打击回弹 + 血溅三层反馈，
-             再加一次整屏抖动只会让密集交火时的画面持续晃。 */
-          kick(e.opId, 'hit', 340);
-          setHp(e.opId, e.hp, e.hpMax);
-          if (e.hp / e.hpMax <= 0.34) pulse(e.opId, 'hp-crit', 1000);
-        }
-        return;
-      }
-
-      if (e.kind === 'downed') {
-        var downU = units[e.opId];
-        var downShooter = units[e.sourceId];
-        if (downShooter && downU) {
-          focusOn([downShooter, downU], 1.42, 2300);
-          if (pointVisible(downShooter.x, downShooter.y)) {
-            tracer(downShooter, downU, 'enemy');
-            muzzleAt(downShooter, downU);
-          }
-        }
-        if (downU) {
-          splatter(downU, 'blood');
-          screenFlash('red');
-          kick(e.opId, 'hit', 460);
-          setHp(e.opId, 0, e.hpMax || downU.hpMax || DATA.OP_HP);
-          setDowned(e.opId, true);
-          shakeScreen(3, 230);
-        }
+      if (e.kind === 'wound' || e.kind === 'downed') {
+        var injured = units[e.opId];
+        if (!injured) return;
+        var downed = e.kind === 'downed';
+        var absorbed = !downed && e.dmg === 0;
+        showOpInjury(injured, units[e.sourceId], e.blast || e.damageKind === 'blast', absorbed ? 'armor' : 'hit');
+        if (!absorbed) kick(e.opId, 'hit', downed ? 460 : 340);
+        if (!RT_SESSION) setHp(e.opId, downed ? 0 : e.hp, e.hpMax || injured.hpMax || DATA.OP_HP);
+        if (downed) setDowned(e.opId, true);
+        else if (e.hp / e.hpMax <= 0.34) pulse(e.opId, 'hp-crit', 1000);
         return;
       }
 
       if (e.kind === 'bleeding') {
         var bleedU = units[e.opId];
-        if (bleedU) {
+        if (onViewFloor(bleedU)) {
           pulse(e.opId, 'bleeding', 760);
           if (fxRoom(1)) {
             var drop = document.createElementNS(NS, 'circle');
@@ -3066,21 +2625,19 @@
           setDowned(e.opId, true);
           if (deadU.g.classList) deadU.g.classList.remove('dragged');
           deadU.g.classList.add('kia');
-          screenFlash('red');
+          if (onViewFloor(deadU)) shotImpact(deadU, 'hit');
         }
         return;
       }
 
       if (e.kind === 'revive') {
         var revU = units[e.victimId];
-        var revBy = units[e.opId];
         if (revU) {
           setDowned(e.victimId, false);
           if (revU.g.classList) revU.g.classList.remove('dragged');
           setHp(e.victimId, e.hp, e.hpMax);
           pulse(e.victimId, 'treated', 1200);
         }
-        if (revBy && revU) focusOn([revBy, revU], 1.32, 1600);
         return;
       }
 
@@ -3095,15 +2652,8 @@
 
       if (e.kind === 'casualty') {
         var victim = units[e.opId];
-        var shooter = units[e.sourceId];
-        focusOn([shooter, victim], 1.32, 1800);
-        if (shooter && victim && pointVisible(shooter.x, shooter.y)) {
-          tracer(shooter, victim, 'enemy');
-          muzzleAt(shooter, victim);
-        }
         if (victim) {
-          splatter(victim, 'blood');
-          screenFlash('red');
+          showOpInjury(victim, units[e.sourceId], e.blast, 'hit');
           kick(e.opId, 'hit', 360);
           later(function () {
             victim.g.classList.add(e.severity === 'kia' ? 'kia' : 'wia');
@@ -3113,38 +2663,14 @@
       }
 
       if (e.kind === 'enemyVolley') {
+        /* 旧回放只提供齐射与压制，没有每发的命中判定。 */
         var activeOps = (state.operators || []).filter(function (op) {
-          var u2 = units[op.id];
-          return u2 && !u2.g.classList.contains('kia') && !u2.g.classList.contains('downed');
-        });
-        var focusPts = [];
-        (e.shooterIds || []).slice(0, 3).forEach(function (sid) {
-          if (units[sid]) focusPts.push(units[sid]);
-        });
-        activeOps.forEach(function (op) {
-          if (units[op.id]) focusPts.push(units[op.id]);
-        });
-        focusOn(focusPts, 1.14, 1000);
-        (e.shooterIds || []).slice(0, 3).forEach(function (sid, i) {
-          later(function () {
-            var shooterUnit = units[sid];
-            var targetOp = activeOps[(i + e.round) % Math.max(1, activeOps.length)];
-            if (!shooterUnit || !targetOp) return;
-            var targetUnit2 = units[targetOp.id];
-            if (!targetUnit2) return;
-            if (!pointVisible(shooterUnit.x, shooterUnit.y)) return;
-            tracer(shooterUnit, targetUnit2, 'enemy');
-            muzzleAt(shooterUnit, targetUnit2);
-            recoil(sid, targetUnit2.x, targetUnit2.y);
-            impactSpark(targetUnit2, 'red');
-            /* v3.12.0：敌方齐射的震动减到 0.9。齐射是高频事件（每个敌人小队
-               每几秒一轮），1.4 的幅度叠上队员中弹时的抖动会糊成一片。 */
-            if (i === 0) { shakeScreen(0.9, 140); hitStop(35, 1); }
-          }, i * 70);
+          var unit = units[op.id];
+          return onViewFloor(unit) && !unit.g.classList.contains('kia') && !unit.g.classList.contains('downed');
         });
         if (activeOps.length) {
           var suppressedOp = activeOps[e.round % activeOps.length];
-          if (suppressedOp) kick(suppressedOp.id, 'suppressed', 900);
+          kick(suppressedOp.id, 'suppressed', 900);
         }
         return;
       }
@@ -3152,7 +2678,6 @@
       if (e.kind === 'medkit') {
         var medUnit = units[e.opId];
         if (medUnit) {
-          focusOn([medUnit], 1.18, 900);
           pulse(e.opId, 'treated', 1600);
           shockRing(medUnit, 'good');
           burst(medUnit.x, medUnit.y, 'good');
@@ -3161,38 +2686,27 @@
       }
 
       if (e.kind === 'guardThreat') {
-        var hostageUnit = units.HOSTAGE;
-        if (hostageUnit) {
-          focusOn([hostageUnit, units[guardId]], 1.3, 1200);
-          pulse('HOSTAGE', 'threat', 1200);
-          if (guardId && units[guardId]) {
-            tracer(units[guardId], hostageUnit, 'enemy');
-            muzzleAt(units[guardId], hostageUnit);
-          }
-        }
+        if (onViewFloor(units.HOSTAGE)) pulse('HOSTAGE', 'threat', 1200);
         return;
       }
 
       if (e.kind === 'hostageDown') {
-        var hp = units.HOSTAGE;
-        if (hp) {
-          focusOn([hp], 1.3, 1500);
-          splatter(hp, 'blood');
-          screenFlash('red');
-          shakeScreen(2.8, 300);
-          hitStop(75, 2);
+        var hostageUnit = units.HOSTAGE;
+        if (onViewFloor(hostageUnit) && hostageUnit.visible) {
+          if (e.cause !== 'guard' || !showShot(units[guardId], hostageUnit, 'enemy', 'hit')) {
+            shotImpact(hostageUnit, 'hit');
+          }
+          splatter(hostageUnit, 'blood');
         }
         markDown('HOSTAGE');
-        if (hp) burst(hp.x, hp.y, 'frag');
         return;
       }
 
       if (e.kind === 'hvtDown') {
         var hvd = units.HVT;
-        if (hvd) {
-          focusOn([hvd], 1.3, 1500);
+        if (onViewFloor(hvd)) {
+          shotImpact(hvd, 'hit');
           splatter(hvd, 'ichor');
-          screenFlash('red');
         }
         markDown('HVT');
         if (hvd) burst(hvd.x, hvd.y, 'frag');
@@ -3200,8 +2714,6 @@
       }
 
       if (e.kind === 'hvtFlee') {
-        var findHvt = units.HVT;
-        focusOn([findHvt], 1.24, 1100);
         moveTowardEscape('HVT', e.stage === 'last' ? 0.72 : 0.38);
         pulse('HVT', 'threat', 900);
         return;
@@ -3215,7 +2727,6 @@
       if (e.kind === 'escapeBlocked') {
         var escEntry = mission.escape ? findEntry(mission.escape.entryId) : null;
         if (escEntry) {
-          focusOn([{ x: escEntry.x, y: escEntry.y }], 1.2, 1200);
           burst(escEntry.x, escEntry.y, 'blocked');
           shockRing({ x: escEntry.x, y: escEntry.y }, 'good');
         }
@@ -3225,8 +2736,6 @@
       }
 
       if (e.kind === 'escapeFlee') {
-        var fleeUnit = units[e.carrierId];
-        focusOn([fleeUnit], 1.2, 1100);
         moveTowardEscape(e.carrierId, e.stage === 'last' ? 0.72 : 0.38);
         pulse(e.carrierId, 'threat', 900);
         return;
@@ -3240,7 +2749,6 @@
       if (e.kind === 'capture') {
         var hvtUnit = units.HVT;
         if (hvtUnit) {
-          focusOn([hvtUnit], 1.26, 1200);
           hvtUnit.g.classList.add('controlled');
           shockRing(hvtUnit, 'good');
           burst(hvtUnit.x, hvtUnit.y, 'good');
@@ -3251,7 +2759,6 @@
       if (e.kind === 'caseSecure') {
         var caseUnit = units.CASE;
         if (caseUnit) {
-          focusOn([caseUnit], 1.24, 1200);
           caseUnit.g.classList.add('controlled');
           shockRing(caseUnit, 'good');
           burst(caseUnit.x, caseUnit.y, 'good');
@@ -3260,8 +2767,8 @@
       }
 
       if (e.kind === 'clear') {
-        resetCamera();
-        var clearRing = { x: room.x + room.w / 2, y: room.y + room.h / 2 };
+        var clearRoom = getRoom();
+        var clearRing = { x: clearRoom.x + clearRoom.w / 2, y: clearRoom.y + clearRoom.h / 2 };
         shockRing(clearRing, 'good');
         var label = document.createElementNS(NS, 'text');
         label.setAttribute('class', 'tac-clear');
@@ -3273,11 +2780,6 @@
         later(function () { removeNode(label); }, 2400);
         return;
       }
-
-      if (e.kind === 'end') {
-        resetCamera();
-        return;
-      }
     }
 
     function finalize(stats) {
@@ -3286,17 +2788,7 @@
         ? session.result().state
         : state;
       snapAll();
-      /* 终局缓推回全景：硬切会让最后一击的余韵直接断掉 */
-      camFrame = null;
-      camFocusPts = null;
-      CAM_LOCK = 0;
-      CAM_PRIO = 0;
-      resetCamera(!RT_SESSION || reduceMotion);
-      shakeAmp = 0;
-      shakeUntil = 0;
       hitStopUntil = 0;
-      if (container) container.style.transform = '';
-      lastShakeTr = '';
       var success = stats && stats.success;
       container.classList.add('ended');
       container.classList.add(success ? 'success' : 'fail');
@@ -3340,20 +2832,23 @@
       if (sniperWrap && sniperWrap.parentNode) sniperWrap.parentNode.removeChild(sniperWrap);
       sniperWrap = null;
       sniperArcEl = null;
-      container.classList.remove('ended', 'success', 'fail');
-      container.style.transform = '';
-      lastShakeTr = '';
+      container.classList.remove('ended', 'success', 'fail', 'with-floor-rail');
       container.innerHTML = '';
     }
 
     function getView() {
       return {
-        cx: cam.x + cam.w / 2,
-        cy: cam.y + cam.h / 2,
-        w: cam.w,
-        zoom: BASE.w / Math.max(1, cam.w),
+        cx: overview.x + overview.w / 2,
+        cy: overview.y + overview.h / 2,
+        w: overview.w,
+        zoom: 1,
         floor: viewFloor
       };
+    }
+
+    if (RT_SESSION) {
+      syncState(state);
+      updateFog(true);
     }
 
     return {

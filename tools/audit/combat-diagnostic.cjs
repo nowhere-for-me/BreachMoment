@@ -19,7 +19,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const historical = legacy || step4;
   const step5 = engineSource !== undefined && digest === '7e63218a9646152dcfb629a896ab285feed2c4083b6db4b0ac62e215bd008885';
   const current = !historical && !step5;
-  if (current && digest !== '7f5f1d2c84abdfece60be7608be6ebf7b63919d5c62613325384eac71cdedae5') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step6 = engineSource !== undefined && digest === '7f5f1d2c84abdfece60be7608be6ebf7b63919d5c62613325384eac71cdedae5';
+  // Step 7 adds damage metadata to two events only; instrumented branches are identical to Step 6.
+  if (current && !step6 && digest !== 'ecc9e7b58dad788b15bf1d6b186d4dde6d08d4fa7ebead499396e32f202052b5') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {

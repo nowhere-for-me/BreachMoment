@@ -1526,6 +1526,7 @@
       text = event.type === 'flash' ? 'FLASH OUT // 闪光投出'
         : event.type === 'smoke' ? 'SMOKE // 烟幕展开'
         : event.type === 'emp' ? 'EMP // 电磁脉冲'
+        : event.type === 'frag' ? 'FRAG OUT // 破片投出'
         : 'TEAR GAS // 催泪扩散';
       tone = event.type === 'teargas' ? 'alert' : '';
     } else if (event.kind === 'enemyVolley') {
@@ -1535,11 +1536,6 @@
       if (event.result === 'down') {
         text = 'TARGET DOWN // ' + (event.targetShort || '目标清除');
         tone = 'good';
-      } else if (event.result === 'armor') {
-        text = 'ARMOR // 甲壳抵挡';
-        tone = 'alert';
-      } else if (event.result === 'hit') {
-        text = 'HIT // ' + (event.targetShort || '目标受创');
       }
     } else if (event.kind === 'armorBreak') {
       text = 'ARMOR BREAK // 甲壳碎裂';
@@ -1865,16 +1861,15 @@
     updateTacBanner(e);
     updateHudFromEvent(e);
     playLineSound({ event: e, kind: e.kind === 'radio' ? 'radio' : 'prose', important: false });
-    /* 我方跨层时视角自动跟随；手动切层不受影响 */
+    /* 我方跨层时切到目的楼层全景，楼层按钮仍可随时查看。 */
     if (e.kind === 'floorChange' && e.side === 'op' && state.tac && state.tac.setViewFloor) {
-      state.tac.setViewFloor(e.floor, { x: e.x, y: e.y });
+      state.tac.setViewFloor(e.floor);
     }
   }
 
   /* ---------- 指挥舱（v3.9.0） ----------
      右栏 224px 常驻改成可收起的浮层：战场吃满整宽，收起态只留顶栏一条读数
-     （4 根血条 + 可用人数）。浮层不挤压战场容器，所以 tacview 的
-     baseViewW() 阈值不用重算——宽度变化由容器自身承担。 */
+     （4 根血条 + 可用人数）。地图区域的尺寸保持固定。 */
   var dockOpen = false;
 
   function setDock(open) {

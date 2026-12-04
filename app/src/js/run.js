@@ -2097,6 +2097,35 @@
     if (returned) notes.push('休养结束：' + returned + ' 名停职队员归队。');
   }
 
+  function careerProgress(sim) {
+    var stats = sim.stats || {};
+    // 撤离已执行，即使最终还没等到队员全部离场，失败也不结算经验。
+    var retreat = false;
+    (sim.events || []).forEach(function (e) {
+      if (e.kind === 'cmd' && e.what === 'retreat') retreat = e.value === true;
+      if (e.kind === 'retreatDone') retreat = true;
+    });
+    if (retreat) return '';
+    if (stats.contained > 0) return '完成封存';
+    if (stats.hvt === 'captured') return '已抓捕目标';
+
+    // 引擎以 safe 表示人质存活。还需小队抵达人质身边，且控制周围和看护。
+    var field = sim.state || {};
+    var host = field.hostage;
+    if (!host || host.status !== 'safe') return '';
+    function nearby(entity, radius) {
+      var dx = entity.x - host.x, dy = entity.y - host.y;
+      return entity.floor === host.floor && dx * dx + dy * dy <= radius * radius;
+    }
+    var reached = (field.operators || []).some(function (o) {
+      return o.status === 'ok' && !o.outside && nearby(o, 6);
+    });
+    var threatened = (field.enemies || []).some(function (e) {
+      return e.status === 'active' && (e.behavior === 'guard' || nearby(e, 10));
+    });
+    return reached && !threatened ? '已控制人质区域' : '';
+  }
+
   function applyMissionResult(run, node, sim, meta) {
     if (!node || run.records[node.id]) return run.records[node.id] || null;
     meta = meta || defaultMeta();
@@ -2205,8 +2234,10 @@
        顺序反了会把本局新添的旧伤也一起扣掉，重伤就变成没代价。 */
     restAfterAction(meta, run, notes);
 
-    var xpGain = Math.max(1, Math.round(CHARS.xpForMission(node.tier, success) * (diff.xp || 1)));
-    var xpApplied = 0;
+    var progress = success ? '' : careerProgress(sim);
+    var xpGain = CHARS.xpForMission(node.tier, success, !!progress, diff.xp);
+    var xpNotes = [];
+    var xpSeen = Object.create(null);
     (stats.operatorStates || []).forEach(function (o) {
       var opId = o.id;
       if (!opId) {
@@ -2214,17 +2245,19 @@
           if (run.callsigns[id] === o.callsign) opId = id;
         });
       }
-      if (!opId || o.status === 'kia') return;
+      if (!opId || xpSeen[opId] || o.status === 'kia' || !run.squad[opId]) return;
       var c = findMetaCharacter(meta, opId);
-      if (!c) return;
+      if (!c || isSupportChar(c)) return;
+      xpSeen[opId] = true;
       c.missions = (c.missions || 0) + 1;
       var res = CHARS.grantXp(c, xpGain);
-      xpApplied++;
-      if (res.levels) {
-        notes.push(c.codename + '（' + c.name + '）升至 ' + res.level + ' 级，属性与专属技能强化。');
+      if (res.gained) {
+        xpNotes.push(c.codename + ' +' + res.gained + ' XP' +
+          (res.levels ? '（升至 Lv.' + res.level + '）' : ''));
       }
     });
-    if (xpApplied) notes.push('幸存队员获得 ' + xpGain + ' 点经验。');
+    if (xpNotes.length) notes.push((progress ? progress + ' · ' : '') + '专业成长：' + xpNotes.join('、') + '。');
+    else if (!success && !xpGain) notes.push('本局无经验。失败局须完成有效目标进展，主动撤离不发放经验。');
 
     /* 狙击支援战后表现（步骤 4）：歼敌 ×0.5 + 目标达成 +2 + BOSS +3。
        记入角色累计战绩（狙击手不受伤/无污染，只涨熟练与表现分）。 */

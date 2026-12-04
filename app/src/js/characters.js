@@ -4,6 +4,9 @@
 (function (root) {
   'use strict';
 
+  var MAX_LEVEL = 6;
+  var FAILED_PROGRESS_XP = 0.25;
+
   var QUALITY = {
     common: { id: 'common', name: '普通', weight: 0.65, power: 1.00, cost: 6 },
     rare: { id: 'rare', name: '稀有', weight: 0.28, power: 1.30, cost: 6 },
@@ -335,13 +338,15 @@
   }
 
   function derive(c) {
+    normalizeGrowth(c);
     var cls = classById(c.cls);
     var acc = cls.acc;
     var exposure = cls.exposure;
     acc += (c.stats.aim - 50) * 0.0022;
     exposure += (50 - c.stats.mobility) * 0.0018;
-    acc += (c.level - 1) * 0.004;
-    exposure -= (c.level - 1) * 0.002;
+    // 旧档只保留迁移时已经获得的通用属性加成。
+    acc += (c.legacyLevel - 1) * 0.004;
+    exposure -= (c.legacyLevel - 1) * 0.002;
     c.traits.forEach(function (t) {
       var mods = t.mods || {};
       if (mods.acc) acc += mods.acc;
@@ -384,7 +389,8 @@
         will: rollStat(cls.stats.will)
       },
       traits: makeTraits(),
-      level: opts.level || 1,
+      level: clamp(Math.floor(opts.level || 1), 1, MAX_LEVEL),
+      legacyLevel: 1,
       xp: 0,
       missions: 0,
       kills: 0,
@@ -469,6 +475,7 @@
       stats: stats,
       traits: traits,
       level: 1,
+      legacyLevel: 1,
       xp: 0,
       missions: 0,
       kills: 0,
@@ -614,34 +621,58 @@
     return null;
   }
 
-  function xpToNext(level) {
-    return 30 + Math.max(0, (level || 1) - 1) * 18;
+  function normalizeGrowth(c) {
+    if (typeof c.legacyLevel !== 'number' || !isFinite(c.legacyLevel)) c.legacyLevel = c.level;
+    c.legacyLevel = clamp(Math.floor(c.legacyLevel), 1, c.level);
   }
 
-  function xpForMission(tier, success) {
-    var t = tier || 1;
-    var base = success ? (16 + t * 8) : (6 + t * 3);
-    return Math.round(base);
+  function xpToNext(level) {
+    return level >= MAX_LEVEL ? 0 : 30 + Math.max(0, (level || 1) - 1) * 18;
+  }
+
+  function xpForMission(tier, success, hasProgress, multiplier) {
+    var full = Math.round((16 + (tier || 1) * 8) * (multiplier || 1));
+    return success ? full : hasProgress ? Math.round(full * FAILED_PROGRESS_XP) : 0;
+  }
+
+  function improveSkill(skill, level) {
+    if (!skill || skill.timing === 'support') return;
+    if (skill.timing === 'combat' && (level === 3 || level === 5)) {
+      skill.cost = Math.max(3, (skill.cost || 6) - 1);
+    }
+    // 离散效果在 Lv.4 增加一个单位，避免连续乘法停在同一个取整值。
+    if (['breachQuiet', 'breachDamage', 'breachStun', 'extraBurst'].indexOf(skill.effect) >= 0) {
+      if (level === 4) skill.power = Math.round(skill.power) + 1;
+    } else if (skill.effect !== 'woundSave') {
+      skill.power = round3(skill.power * 1.06);
+    }
   }
 
   function grantXp(c, amount) {
-    if (!c || !amount) return { gained: 0, levels: 0 };
-    c.xp = (c.xp || 0) + amount;
+    if (!c) return { gained: 0, levels: 0 };
+    if (!isFinite(amount) || amount < 1 || c.level >= MAX_LEVEL) {
+      return { gained: 0, levels: 0, level: c.level };
+    }
+    normalizeGrowth(c);
+    var gained = Math.floor(amount);
+    c.xp = (c.xp || 0) + gained;
     var levels = 0;
-    while (c.xp >= xpToNext(c.level)) {
+    var cls = classById(c.cls);
+    while (c.level < MAX_LEVEL && c.xp >= xpToNext(c.level)) {
       c.xp -= xpToNext(c.level);
       c.level += 1;
       levels += 1;
-      var cls = classById(c.cls);
       (cls.growth || []).forEach(function (k) {
         if (typeof c.stats[k] === 'number') c.stats[k] = Math.min(99, c.stats[k] + 1);
       });
-      if (c.skill) {
-        c.skill.power = round3(c.skill.power * 1.035);
-      }
+      improveSkill(c.skill, c.level);
+    }
+    if (c.level >= MAX_LEVEL) {
+      gained = Math.max(0, gained - c.xp);
+      c.xp = 0;
     }
     if (levels) derive(c);
-    return { gained: amount, levels: levels, level: c.level };
+    return { gained: gained, levels: levels, level: c.level };
   }
 
   function portraitOf(c) {
@@ -657,7 +688,7 @@
   /* v3.5.4：技能短句要带数值。
      旧版卡片只有「全队命中提升」这种六七个字的定性短语，玩家没法比两个技能
      谁更强。这里按 effect 把 power / duration 翻成人话——power 是角色实例上的
-     最终值（升级时 ×1.035），所以每次渲染都重算，不做静态文案。 */
+     最终值，所以每次渲染都重算，不做静态文案。 */
   function pctText(v) {
     var n = Math.round((v || 0) * 1000) / 10;
     return (n > 0 ? '+' : '') + n + '%';
@@ -678,8 +709,8 @@
       case 'surge': return '自身命中 ' + pctText(p) + ' · 前压一掩体';
       case 'breachQuiet': return '破门噪音 −' + Math.round(p);
       case 'entrySurprise': return '突入先手 +' + (Math.round(p * 10) / 10);
-      case 'breachDamage': return '入口 2 名收容体受创';
-      case 'breachStun': return '入口 2 名收容体失能';
+      case 'breachDamage': return '入口至多 2 名目标各受 ' + Math.max(1, Math.round(p)) + ' 点伤害';
+      case 'breachStun': return '入口至多 2 名目标失能 ' + Math.max(1, Math.round(p)) + ' 拍';
       case 'sniperCharge': return '狙击充能 −' + Math.round(p) + ' 秒';
       /* 狙击支援两条（v3.5.4 补）：power 是「减伤从 50% 提到 60%」与
          「威胁权重 +0.5 档」，直接说结果比说系数有用。 */
@@ -728,6 +759,8 @@
     SNIPER_BATCH_RATE: SNIPER_BATCH_RATE,
     makeEmergencyBatch: makeEmergencyBatch,
     findCharacter: findCharacter,
+    MAX_LEVEL: MAX_LEVEL,
+    FAILED_PROGRESS_XP: FAILED_PROGRESS_XP,
     xpToNext: xpToNext,
     xpForMission: xpForMission,
     grantXp: grantXp,

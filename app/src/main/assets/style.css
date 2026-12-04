@@ -3625,6 +3625,10 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .cds-facts dd { flex: 1 1 auto; margin: 0; color: var(--ink); }
 .cd-empty { font-size: 10px; color: var(--faint); }
 
+.cd-growth p { margin: 0 0 4px; font-size: 10px; line-height: 1.5; color: var(--ink-dim); }
+.cd-growth b { color: var(--ink); }
+.cd-growth progress { display: block; width: 100%; height: 6px; accent-color: var(--olive); }
+
 .cd-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cd-trait { display: flex; gap: 6px; font-size: 9.5px; line-height: 1.5; }
 .cd-trait b { flex: 0 0 auto; font-family: var(--mono); font-size: 8.5px; font-weight: 400; }

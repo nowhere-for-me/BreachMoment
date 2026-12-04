@@ -1,0 +1,4 @@
+{"id":"belfry","posture":"rescue","seeds":12,"recruit":{"wins":10,"hpLostMean":185},"veteran":{"wins":10,"hpLostMean":171.7}}
+{"id":"tinhouse","posture":"assault","seeds":12,"recruit":{"wins":10,"hpLostMean":238.3},"veteran":{"wins":12,"hpLostMean":179.2}}
+{"id":"whitenoise","posture":"stealth","seeds":12,"recruit":{"wins":9,"hpLostMean":266.7},"veteran":{"wins":11,"hpLostMean":216.7}}
+{"opening":[{"breachSkill":"突入先手 +2.5。","charge":[6,0,6,6]},{"breachSkill":"突入先手 +3.3。","charge":[4,0,4,4]}]}

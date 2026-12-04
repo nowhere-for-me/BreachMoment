@@ -57,11 +57,12 @@ function operative(c, i) {
   const c = CHARS.generateCharacter(meta, { cls: 'assaulter' });
   const acc0 = c.acc;
   const power0 = c.skill.power;
+  const cost0 = c.skill.cost;
   const res = CHARS.grantXp(c, 500);
   check(c.level > 1, 'level increases with xp');
   check(res.levels > 0, 'level-up count reported');
   check(c.acc > acc0, 'accuracy grows with level');
-  check(c.skill.power > power0, 'skill power grows with level');
+  check(c.skill.power > power0 || c.skill.cost < cost0, 'skill power or charge cost improves with level');
 }
 
 // 3. 普通招募批次与应急招募

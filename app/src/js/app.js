@@ -3778,6 +3778,21 @@
         '</div>';
     }
 
+    var xpTarget = CHARS.xpToNext(c.level);
+    var growth = CHARS.classById(c.cls).growth || [];
+    var growthLabels = growth.map(function (k) {
+      return STAT_LABELS.filter(function (stat) { return stat.k === k; })[0].label;
+    }).join('、');
+    var growthHtml;
+    if (RUN.isSupportChar(c)) {
+      growthHtml = '<p>场外狙击支援使用表现分。</p>';
+    } else if (!xpTarget) {
+      growthHtml = '<p>' + (c.level > CHARS.MAX_LEVEL ? '已保留旧档等级' : '已达 Lv.' + CHARS.MAX_LEVEL) + '</p>';
+    } else {
+      growthHtml = '<p><b>' + c.xp + ' / ' + xpTarget + ' XP</b> · 下一级 ' + esc(growthLabels) + '各 +1（属性最高 99）</p>' +
+        '<progress aria-label="升级经验" max="' + xpTarget + '" value="' + Math.min(xpTarget, c.xp) + '"></progress>';
+    }
+
     var st = (state.run && state.run.squad && state.run.squad[c.id]) || {};
     var on = (state.meta.squadIds || []).indexOf(c.id) >= 0;
     var savedInjury = state.run && state.run.squad && state.run.squad[c.id] ? st.injury : c.injury;
@@ -3794,7 +3809,8 @@
       '</div>' +
       '<div class="cd-wrap">' +
         '<div class="cd-stats">' + statCells + '</div>' +
-        '<div class="cd-col-skill"><h4 class="cd-h">专属技能</h4>' + skillHtml + '</div>' +
+        '<div class="cd-col-skill"><h4 class="cd-h">专属技能</h4>' + skillHtml +
+          '<div class="cd-growth"><h4 class="cd-h">专业成长</h4>' + growthHtml + '</div></div>' +
         '<div class="cd-col-main"><h4 class="cd-h">特质</h4><ul class="cd-traits">' + traitHtml + '</ul></div>' +
       '</div>' +
       '<div class="modal-actions">' +

@@ -882,6 +882,7 @@
     state.prepDraft = PREP.create(state.meta, run, String(run.id) + '|' + node.id);
     state.prepDraft.step = 0;
     state.prepDraft.completed = 0;
+    state.prepPages = [0, 0];
     state.sim = null;
     openPlan();
   }
@@ -1247,16 +1248,17 @@
 
   function prepMemberCard(c) {
     var d = state.prepDraft;
-    var picked = d.selectedIds.indexOf(c.id) >= 0;
+    var slot = d.selectedIds.indexOf(c.id);
+    var picked = slot >= 0;
     var support = RUN.isSupportChar(c);
     var blocked = support || !deployableChar(c) || (state.run.squad[c.id] && state.run.squad[c.id].status !== 'ok');
     var hp = DATA.operatorMaxHp(c, c.injury || 0);
-    var reason = picked && blocked ? '当前不可参战 · 点击移除' : support ? '场外狙击支援 · 不占参战名额' : c.status === 'kia' ? '已阵亡 · 不可参战' : c.status === 'wia' ? '停职中 · 不可参战' : picked ? '已选参战' : '点击加入';
+    var reason = picked && blocked ? '不可出战 · 移除' : support ? '场外支援' : blocked ? (c.status === 'kia' ? '已阵亡' : '不可出战') : picked ? '已选 · ' + (slot + 1) + ' 号' : '点击加入';
     return '<button class="prep-member' + (picked ? ' selected' : '') + '" data-prep-member="' + esc(c.id) + '" aria-pressed="' + picked + '"' + (blocked && !picked ? ' disabled' : '') + '>' +
       '<img src="' + portraitSrc(c) + '" alt=""' + portraitStyle(c) + '>' +
       '<span class="prep-member-body"><strong>' + esc(c.codename || c.name) + (c.elite ? ' · 精英' : '') + '</strong>' +
       '<span>' + esc(c.role) + ' · Lv.' + (c.level || 1) + '</span>' +
-      '<span>生命 ' + DATA.hpText(hp, hp) + ' · 旧伤 ' + (c.injury || 0) + '/6</span>' +
+      '<span class="prep-member-vitals">HP ' + hp + ' · 伤 ' + (c.injury || 0) + '/6</span>' +
       '<span class="prep-selection">' + reason + '</span></span></button>';
   }
 
@@ -1273,40 +1275,61 @@
     return PREP.validate(d, state.meta, state.run);
   }
 
+  function prepPage(cards, step, pageSize) {
+    var last = Math.max(0, Math.ceil(cards.length / pageSize) - 1);
+    var page = Math.max(0, Math.min(state.prepPages[step], last));
+    state.prepPages[step] = page;
+    return {
+      cards: cards.slice(page * pageSize, (page + 1) * pageSize).join(''),
+      nav: last ? '<nav class="prep-pages" aria-label="' + (step === 0 ? '参战队员分页' : '异常装备分页') + '">' +
+        '<button type="button" data-prep-page="-1"' + (page === 0 ? ' disabled' : '') + '>上一页</button>' +
+        '<span aria-live="polite">' + (page + 1) + ' / ' + (last + 1) + '</span>' +
+        '<button type="button" data-prep-page="1"' + (page === last ? ' disabled' : '') + '>下一页</button></nav>' : ''
+    };
+  }
+
   function renderPreparation() {
     var d = state.prepDraft, host = $('plan-body');
     if (!d || !host || !state.mission) return;
     var titles = ['参战队员', '异常装备', '作战方针'];
-    var instructions = ['选择 1–4 名可参战队员。可返回调整，未出击前不会改动正式编成。', '每人最多携带一件。可以全部不带；选择只在确认出击后生效。', '只需确定整体打法，入口、常规装备、投掷和交战细节交给小队。'];
     var validation = preparationValidation();
     var html = '<div class="prep-progress" aria-label="战前整备步骤">' + titles.map(function (title, i) {
       return '<button class="prep-step' + (d.step === i ? ' current' : '') + (i < d.step ? ' done' : '') + '" data-prep-step="' + i + '"' + (i > d.completed ? ' disabled' : '') + (d.step === i ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b><span>' + title + '</span></button>';
     }).join('') + '</div>';
-    html += '<div class="prep-head"><div><h2>' + titles[d.step] + '</h2><p>' + instructions[d.step] + '</p></div><span>' + esc(RUN.difficultyById(state.run.difficulty).name) + ' · ' + ((state.mission.floors || []).length || 1) + ' 层</span></div>';
+    $('prep-context').textContent = RUN.difficultyById(state.run.difficulty).name + ' · ' + ((state.mission.floors || []).length || 1) + ' 层';
     if (d.step === 0) {
-      if (state.mission.contentBrief) html += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
-      if (state.mission.echoFloor != null) html += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
-      html += '<div class="prep-section-label">已选 ' + d.selectedIds.length + ' / 4 <span>选择顺序决定队内编号</span></div><div class="prep-member-grid">' + state.meta.characters.map(prepMemberCard).join('') + d.selectedIds.filter(function (id) { return !findMetaChar(id); }).map(function (id) { return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>队员已离队</strong><span>' + esc(id) + '</span><span class="prep-selection">点击移除失效选择</span></span></button>'; }).join('') + '</div>';
+      var notes = '';
+      if (state.mission.contentBrief) notes += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
+      if (state.mission.echoFloor != null) notes += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       var sniper = RUN.sniperOf(state.meta);
-      if (sniper) html += '<p class="prep-note">场外支援：' + esc(sniper.codename || sniper.name) + ' · 自动支援，不占 4 个参战名额。</p>';
+      if (sniper) notes += '<p class="prep-note">场外支援：' + esc(sniper.codename || sniper.name) + ' · 自动支援，不占参战名额。</p>';
+      var missing = d.selectedIds.filter(function (id) { return !findMetaChar(id); }).map(function (id) {
+        return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>队员已离队</strong><span>点击移除失效选择</span></span></button>';
+      });
+      var rosterPage = prepPage(missing.concat(state.meta.characters.map(prepMemberCard)), 0, 6);
+      html += '<div class="prep-roster' + (notes ? ' has-notes' : '') + '"><div class="prep-roster-main">' +
+        '<div class="prep-list-head"><div class="prep-section-label">已选 ' + d.selectedIds.length + ' / 4<span>按选择顺序编号</span></div>' + rosterPage.nav + '</div>' +
+        '<div class="prep-member-grid">' + rosterPage.cards + '</div></div>' + (notes ? '<aside class="prep-notes">' + notes + '</aside>' : '') + '</div>';
     } else if (d.step === 1) {
       var roster = draftRoster();
       if (d.selectedIds.indexOf(state.prepOpId) < 0) state.prepOpId = d.selectedIds[0];
       var selectedOp = state.prepOpId;
       html += '<div class="prep-gear-layout"><div class="prep-wearers" aria-label="选择携带者">' + roster.map(function (o) {
         var item = d.specials[o.id] ? RUN.specialById(d.specials[o.id]) : null;
-        return '<button class="prep-wearer' + (o.id === selectedOp ? ' selected' : '') + '" data-prep-wearer="' + esc(o.id) + '" aria-pressed="' + (o.id === selectedOp) + '"><b>' + esc(o.callsign + ' · ' + o.codename) + '</b><span>' + (item ? esc(item.name) : '不携带') + '</span></button>';
-      }).join('') + '<button class="btn ghost prep-clear" data-prep-clear>全队不携带</button></div><div class="prep-items">';
-      html += '<button class="prep-item' + (!d.specials[selectedOp] ? ' selected' : '') + '" data-prep-item="" aria-pressed="' + !d.specials[selectedOp] + '"><strong>不携带异常装备</strong><span>没有额外污染或异常代价</span></button>';
-      var items = PREP.availableItems(state.run);
-      html += items.map(function (id) {
-        var sp = RUN.specialById(id);
-        if (!sp) return '';
+        return '<button class="prep-wearer' + (o.id === selectedOp ? ' selected' : '') + '" data-prep-wearer="' + esc(o.id) + '" aria-pressed="' + (o.id === selectedOp) + '"><b>' + esc((d.selectedIds.indexOf(o.id) + 1) + ' 号 · ' + o.codename) + '</b><span>' + (item ? esc(item.name) : '不携带') + '</span></button>';
+      }).join('') + '<button class="btn ghost prep-clear" data-prep-clear>全队不携带</button></div><div class="prep-stock">';
+      var items = PREP.availableItems(state.run).map(RUN.specialById).filter(Boolean);
+      var gearCards = items.map(function (sp) {
+        var id = sp.id;
         var owner = d.selectedIds.filter(function (opId) { return d.specials[opId] === id; })[0];
-        var ownerChar = owner ? findMetaChar(owner) : null;
-        return '<button class="prep-item' + (d.specials[selectedOp] === id ? ' selected' : '') + '" data-prep-item="' + esc(id) + '" aria-pressed="' + (d.specials[selectedOp] === id) + '"><strong>' + esc(sp.code + ' · ' + sp.name) + '</strong><span>' + esc(sp.short) + '</span><small>' + esc(costText(sp)) + (ownerChar ? ' · 当前分配：' + esc(ownerChar.codename) + (owner !== selectedOp ? '（点击转交）' : '') : '') + '</small></button>';
-      }).join('');
-      if (!items.length) html += '<p class="prep-empty">暂无异常装备。无需购买或招募，可以直接进入下一步。</p>';
+        var ownerSlot = owner ? d.selectedIds.indexOf(owner) + 1 : 0;
+        var allocation = ownerSlot ? ' · ' + ownerSlot + ' 号携带' + (owner !== selectedOp ? '（可转交）' : '') : '';
+        return '<button class="prep-item' + (d.specials[selectedOp] === id ? ' selected' : '') + '" data-prep-item="' + esc(id) + '" aria-pressed="' + (d.specials[selectedOp] === id) + '"><strong>' + esc(sp.code + ' · ' + sp.name) + '</strong><span>' + esc(sp.short) + '</span><small>' + esc(costText(sp)) + allocation + '</small></button>';
+      });
+      var gearPage = prepPage(gearCards, 1, 4);
+      html += '<div class="prep-list-head"><button class="prep-item prep-none' + (!d.specials[selectedOp] ? ' selected' : '') +
+        '" data-prep-item="" aria-pressed="' + !d.specials[selectedOp] + '">不携带</button>' + gearPage.nav + '</div>';
+      html += items.length ? '<div class="prep-items">' + gearPage.cards + '</div>' : '<p class="prep-empty">暂无异常装备，可直接进入下一步。</p>';
       html += '</div></div>';
     } else {
       prepPreview();
@@ -1320,8 +1343,9 @@
         return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><small>' + p.tag + '</small><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
       }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p><p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
     }
-    html += '<p id="prep-feedback" class="prep-feedback" role="status" aria-live="polite">' + (!validation.ok ? esc(validation.errors[0]) : d.step === 0 ? '就绪，继续分配异常装备。' : '') + '</p>';
     host.innerHTML = html;
+    host.scrollTop = 0;
+    prepNotice(validation.ok ? '' : validation.errors[0]);
     $('btn-plan-back').setAttribute('aria-label', d.step ? '上一步' : '返回大厅');
     $('btn-plan-cancel').textContent = d.step ? '上一步' : '返回大厅';
     $('btn-plan-go').textContent = d.step === 2 ? '确认方案' : d.step === 0 ? '下一步 · 异常装备' : '下一步 · 作战方针';
@@ -1334,7 +1358,6 @@
     if (state.prepDraft && state.prepDraft.step > 0) {
       state.prepDraft.step--;
       renderPreparation();
-      $('plan-body').scrollTop = 0;
     } else {
       savePreparation();
       goLobby();
@@ -1349,7 +1372,6 @@
       state.prepDraft.step++;
       state.prepDraft.completed = Math.max(state.prepDraft.completed, state.prepDraft.step);
       renderPreparation();
-      $('plan-body').scrollTop = 0;
       return;
     }
     prepPreview();
@@ -4705,6 +4727,7 @@
       else if (target.hasAttribute('data-prep-item')) result = PREP.assign(d, state.run, state.prepOpId, target.getAttribute('data-prep-item') || null);
       else if (target.hasAttribute('data-prep-clear')) d.selectedIds.forEach(function (id) { d.specials[id] = null; });
       else if (target.hasAttribute('data-prep-posture')) d.posture = target.getAttribute('data-prep-posture');
+      else if (target.hasAttribute('data-prep-page')) state.prepPages[d.step] += Number(target.getAttribute('data-prep-page'));
       else if (target.hasAttribute('data-prep-step')) {
         var step = Number(target.getAttribute('data-prep-step'));
         if (step > d.completed) return;
@@ -4712,9 +4735,13 @@
         d.step = step;
       } else return;
       AUDIO.click();
-      var scroll = $('plan-body').scrollTop;
+      var pageDirection = target.getAttribute('data-prep-page');
       renderPreparation();
-      $('plan-body').scrollTop = scroll;
+      if (pageDirection !== null) {
+        var pages = $('plan-body').querySelector('.prep-pages');
+        var next = pages && (pages.querySelector('[data-prep-page="' + pageDirection + '"]:enabled') || pages.querySelector('button:enabled'));
+        if (next) next.focus();
+      }
       if (result && !result.ok) prepNotice(result.error || (result.errors && result.errors[0]) || '无法完成选择');
     });
 

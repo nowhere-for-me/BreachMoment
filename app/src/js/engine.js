@@ -526,9 +526,16 @@
     var focusPair = null;
 
     var fx = opts.specials || {};
+    var gear = loadout.gear || {};
+    var opMoveSpeed = RTC.OP_SPEED * (gear.heavyArmor ? 0.94 : 1);
     var squadState = opts.squad || {};
-    var runAlert = opts.alert || 0;
     var diff = opts.difficulty || {};
+    /* 单场行动的反噬也必须在交火前生效。战后账目仍由结算统一记录。 */
+    var backlash = Object.keys(fx).reduce(function (sum, key) {
+      var effect = fx[key];
+      return sum + (effect && effect.opId ? (effect.backlash || 0) : 0);
+    }, 0);
+    var runAlert = (opts.alert || 0) + Math.round(backlash * (diff.backlash || 1));
     var specialCosts = { pollution: {}, injury: {}, backlash: 0 };
     var specialNotes = [];
 
@@ -604,7 +611,7 @@
       var spot = origin || a;
       /* 冷光片只帮队员：敌人进暗区照样变瞎，否则这件东西等于全图开灯 */
       if (inDarkZone(sp, spot.x, spot.y) || inDarkZone(sp, b.x, b.y)) {
-        if (fx.darkSight && operators.indexOf(a) >= 0) return RTC.VISION;
+        if ((gear.nvg || fx.darkSight) && operators.indexOf(a) >= 0) return RTC.VISION;
         return RTC.VISION_DARK;
       }
       return RTC.VISION;
@@ -807,9 +814,8 @@
         woundSaveUsed: false,
         hitThisRound: false,
         acc: Math.max(0.28, o.acc - accPen),
-        /* 重型插板描述里的「动作稍慢」必须真实存在，否则这件装备只有收益没有代价 */
         exposure: o.exposure + (pol >= 60 ? 0.05 : 0) +
-          (loadout.gear && loadout.gear.heavyArmor ? 0.05 : 0),
+          (!RT_MODE && gear.heavyArmor ? 0.05 : 0),
         pollution: pol,
         injury: inj,
         /* 血量：归零转 downed，三个回合内没人救就是 kia */
@@ -1145,7 +1151,7 @@
 
     /* 实时移动速度（单位/秒）：旧 speed 参数（13~17，回合演出用）映射到真实秒速 */
     function rtSpeedOf(speed, side) {
-      if (side === 'op') return RTC.OP_SPEED;
+      if (side === 'op') return opMoveSpeed;
       if (speed && speed >= 16) return RTC.EN_SPEED + 0.8;
       return RTC.EN_SPEED;
     }
@@ -1344,7 +1350,10 @@
         s.suspect = 10;
         s.seenId = seen.id;
         if (fresh) {
-          s.react = Math.max(s.react, SENSE.REACT_MIN + rng() * (SENSE.REACT_MAX - SENSE.REACT_MIN));
+          var reaction = SENSE.REACT_MIN + rng() * (SENSE.REACT_MAX - SENSE.REACT_MIN);
+          if (fx.slowClock && !s.reactedBefore) reaction += 1.2;
+          s.reactedBefore = true;
+          s.react = Math.max(s.react, reaction);
           /* 示警：喊话要传过去，同伴听到的是「大概在那边」，
              不是「精确在 (x, y)」——延迟、误差、避让执行者三件都在这 */
           enemies.forEach(function (mate) {
@@ -1614,7 +1623,7 @@
         if (RT_MODE) {
           var end = toVictim[toVictim.length - 1];
           if (!end || TAC.dist(end.x, end.y, victim.x, victim.y) > 2.4 ||
-              pathLength(op, toVictim) / RTC.OP_SPEED + RTC.RESCUE_SEC >= victim.bleedOut) return false;
+              pathLength(op, toVictim) / opMoveSpeed + RTC.RESCUE_SEC >= victim.bleedOut) return false;
           if (!emitMove(op, 'op', toVictim, 'rescue', 17)) return false;
           op.approachVictim = victim.id;
           victim.treatBy = op.id;
@@ -2801,7 +2810,7 @@
       } else {
         var target = exposedTargets[0];
         var p = 0.72;
-        if (mission.night && !(loadout.gear && (loadout.gear.nvg || loadout.gear.thermal))) p -= 0.22;
+        if (mission.night && !gear.nvg) p -= gear.thermal ? 0.11 : 0.22;
         if (loadout.gear && loadout.gear.suppressor) p += 0.02;
         if (timing.id === 'wait') p += 0.05;
         p -= target.cover * 0.5;
@@ -2828,9 +2837,7 @@
     }
 
     /* ---------- 3. 破门 ---------- */
-    time += 2;
-    /* 静音开锁的代价是时间：描述里写了「耗时更长」，此前没有任何实现 */
-    if (tool.id === 'pick' && primary.type !== 'window') time += 3;
+    time += primary.type === 'window' ? 2 : tool.seconds;
     var breachNoise = tool.noise;
     var method = tool.id;
     if (primary.type === 'window') {
@@ -3574,14 +3581,14 @@
       p += op.accBuff || 0;
       if (fx.metronome && firstRound) p += 0.08;
       p += suppressionWindow(roundIndex) ? 0.04 : 0;
-      if (smokeRounds > 0 && !(loadout.gear && (loadout.gear.nvg || loadout.gear.thermal))) p -= 0.06;
+      if (smokeRounds > 0 && !gear.thermal) p -= gear.nvg ? 0.03 : 0.06;
       if (gasRounds > 0 && !(loadout.gear && loadout.gear.gasMask)) p -= 0.03;
-      if (mission.night && !(loadout.gear && (loadout.gear.nvg || loadout.gear.thermal))) p -= 0.10;
+      if (mission.night && !gear.nvg) p -= gear.thermal ? 0.05 : 0.10;
       /* 位置修正：距离 / 掩体 / 侧翼 / 压制 / 移动中射击 */
       var amods = TAC.attackMods(opSp, op, target);
       p += amods.total;
       /* 暗区惩罚：射手或目标任一方处于暗区，命中 −15%（仅多层布局有暗区） */
-      if (MULTI && !fx.darkAim &&
+      if (MULTI && !gear.nvg && !fx.darkAim &&
           (inDarkZone(opSp, op.x, op.y) || inDarkZone(opSp, target.x, target.y))) {
         p -= RTC.DARK_ACC;
       }
@@ -3716,7 +3723,8 @@
 
     function recordOpShot(op, target) {
       /* 枪声通知同层听得到的敌人，交叉火力记录本次射击的角度。 */
-      hearNoise(op.x, op.y, op.floor, SENSE.HEAR_R * (fx.quietStep ? 0.6 : 1), true);
+      var reportRadius = fx.quietStep ? 0.6 : (gear.suppressor ? 0.75 : 1);
+      hearNoise(op.x, op.y, op.floor, SENSE.HEAR_R * reportRadius, true);
       noteOpCross(target, op);
       if (RT_MODE) {
         op.lastShotTarget = target.id;
@@ -3843,7 +3851,7 @@
       if (smokeRounds > 0) p -= 0.08;
       if (gasRounds > 0) p -= 0.05;
       if (firstRound) p -= surprise * 0.012;
-      if (fx.slowClock && roundIndex === 1) p *= 0.5;
+      if (!RT_MODE && fx.slowClock && roundIndex === 1) p *= 0.5;
       p *= formation.exposure;
       if (secondary && timing.id === 'sync') p -= 0.04;
       if (secondary && target.entryId === secondary.id) p -= 0.04;

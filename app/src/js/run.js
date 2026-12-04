@@ -64,7 +64,7 @@
       grade: 'stable', rarity: 1, costType: 'none', cost: 0,
       ability: '吸音',
       desc: '钟不走，钟面也没有指针。靠近它的一切声音都会被吃掉一截。',
-      short: '全队射击噪音 −1 级',
+      short: '缩小小队枪声的被听见范围',
       measures: [
         '存放于双层隔音柜，柜内不得放置任何计时器',
         '每次行动结束后静置六小时，期间禁止触碰',
@@ -81,7 +81,7 @@
       grade: 'stable', rarity: 1, costType: 'none', cost: 0,
       ability: '遮光',
       desc: '一只永远倒不空的杯子。光在杯口会被折进去，暗处的东西也就没那么模糊。',
-      short: '暗区不再降低命中',
+      short: '室内暗区不再降低小队命中',
       measures: [
         '倒扣存放，杯口朝下，不得盛装任何液体',
         '仅限单次致盲事件，用后须重新倒扣静置',
@@ -98,7 +98,7 @@
       grade: 'stable', rarity: 1, costType: 'none', cost: 0,
       ability: '恒亮',
       desc: '一片不发热的薄板，亮度恒定。它照亮的东西看起来比实际更近。',
-      short: '暗区视野不缩短',
+      short: '室内暗区不再缩短小队视距',
       measures: [
         '以铅盒收纳，开盒时间每次不超过十分钟',
         '不得直视超过三十秒',
@@ -115,7 +115,7 @@
       grade: 'stable', rarity: 2, costType: 'injury', cost: 1,
       ability: '续息',
       desc: '取自某种不会溺水的东西。装在胸口时，它会替你多喘一口气。',
-      short: '首次重伤不倒 · 战后伤势 +1',
+      short: '携带者首次致命枪伤保留少量生命',
       measures: [
         '植入后须每场行动前做一次气密检查',
         '携带者不得进入水下区域',
@@ -132,7 +132,7 @@
       grade: 'drifting', rarity: 2, costType: 'backlash', cost: 1,
       ability: '折角',
       desc: '一张从某本不存在的书里撕下的纸。沿它折过的方向走，门会少一道。',
-      short: '进入时忽略一次暴露',
+      short: '降低破门惊动敌人的程度，抵消窗口暴露',
       measures: [
         '平铺存放，禁止折叠，折痕数量须每周登记',
         '携带者不得在行动中展开第二张',
@@ -149,7 +149,7 @@
       grade: 'drifting', rarity: 2, costType: 'pollution', cost: 4,
       ability: '续命',
       desc: '它的生长方向永远指向最近的活体。缠上伤口后，血会流得慢一些。',
-      short: '全队流血窗口 +1 回合',
+      short: '全队倒地救援窗口 +30 秒（回合制 +1 回合）',
       measures: [
         '存于无光干燥柜，柜门常闭',
         '每周称重，质量增加超过百分之三须上报',
@@ -166,7 +166,7 @@
       grade: 'drifting', rarity: 2, costType: 'backlash', cost: 1,
       ability: '认门',
       desc: '一块写着「此处有门」的牌子。挂上去的地方，处理事情会快一些。',
-      short: '收容与拖救耗时 −40%',
+      short: '实时封存耗时 −40%，回合制拖救也加快',
       measures: [
         '牌面朝向须与所在建筑的主入口一致',
         '不得挂在同一面墙上超过一次行动',
@@ -183,7 +183,7 @@
       grade: 'drifting', rarity: 2, costType: 'backlash', cost: 1,
       ability: '错潮',
       desc: '表上的潮位与任何一片海都对不上。它记录的是别处的时间。',
-      short: '敌方撤离与增援计时延迟',
+      short: '延长敌方撤离计时',
       measures: [
         '悬挂存放，表盘不得朝下',
         '每日核对一次潮位，与记录不符即上报',
@@ -200,7 +200,7 @@
       grade: 'active', rarity: 2, costType: 'pollution', cost: 8,
       ability: '预听',
       desc: '一只空房间的模型。贴近耳朵，能听见还没发生的脚步。',
-      short: '战前揭示两名敌人位置',
+      short: '提高开局先手优势',
       measures: [
         '存放于吸音棉内衬箱，箱内不得有空洞',
         '每次使用不超过二十秒，超时须轮换携带者',
@@ -217,7 +217,7 @@
       grade: 'active', rarity: 2, costType: 'pollution', cost: 6,
       ability: '掩声',
       desc: '盒子里始终有雨声。雨声盖住的东西，比雨本身多。',
-      short: '破门与搜索噪音降低一级',
+      short: '降低破门噪音一级',
       measures: [
         '盒盖留一条缝，完全闭合会导致内部压力上升',
         '不得在静默条款行动中开启',
@@ -285,7 +285,7 @@
       grade: 'breaching', rarity: 3, costType: 'pollution', cost: 15,
       ability: '复刻',
       desc: '镜子里的人比你慢半秒抬枪。第一轮交火时，它替你开了一枪。',
-      short: '首轮命中 +8%',
+      short: '小队开局命中提高 8 个百分点（队形修正前）',
       measures: [
         '镜面朝墙存放，不得映出任何人形',
         '单场只允许照镜一次',
@@ -319,7 +319,7 @@
       grade: 'breaching', rarity: 3, costType: 'injury', cost: 1,
       ability: '钉住',
       desc: '一根不属于任何已知物种的骨钉。钉进什么，什么就暂时不能动。',
-      short: '钉住一名敌人 · 跳过首次行动',
+      short: '短时定住一名敌人，优先看护与撤离目标',
       measures: [
         '浸泡于生理盐水中存放，每周更换一次',
         '单场只允许钉入一次',
@@ -1600,11 +1600,12 @@
   }
 
   function chooseTool(m, posture) {
-    var preferred = posture === 'stealth' ? 'pick' : hasHardEntry(m) ? 'explosive' : posture === 'assault' ? 'shotgun' : 'pick';
+    var preferred = posture === 'stealth' ? 'pick' : posture === 'assault'
+      ? (hasHardEntry(m) ? 'explosive' : 'shotgun') : 'ram';
     var budget = typeof m.budget === 'number' ? m.budget : 9;
     // Prefer the posture tool only when at least one reachable entrance can use it.
     // A steel-only site requires explosives even under a stealth posture.
-    var candidates = [preferred, 'pick', 'ram', 'shotgun', 'explosive'];
+    var candidates = [preferred, 'ram', 'pick', 'shotgun', 'explosive'];
     for (var i = 0; i < candidates.length; i++) {
       var tool = candidates[i];
       if (toolCost(tool) <= budget && (m.entries || []).some(function (e) { return compatible(e, tool); })) return tool;
@@ -1631,24 +1632,29 @@
       return true;
     }
 
-    if (hasLurker && addGear('thermal')) {
-      notes.push('情报提到潜伏信号：热成像仪可在第一回合标出目标。');
-    } else if (m.night && addGear('nvg')) {
-      notes.push('夜战：小队优先携带四眼夜视仪。');
+    var preferNightVision = m.night && (posture === 'stealth' || !hasLurker);
+    if (preferNightVision && addGear('nvg')) {
+      notes.push('四眼夜视仪恢复夜战与暗区的视距和命中。');
+    } else if (hasLurker && addGear('thermal')) {
+      notes.push('热成像仪提早揭示潜伏目标，并抵消烟幕命中惩罚。');
+    }
+    var entry = chooseEntry(m, posture, tool, null);
+    if (entry && entry.type === 'window' && addGear('ladder')) {
+      notes.push('主入口为窗口，折叠梯抵消该入口的暴露惩罚。');
     }
     if (posture === 'stealth') {
       if (addGear('suppressor')) notes.push('隐蔽方针：消音器压低枪声。');
-      if (addGear('redDot')) notes.push('近距交火：红点镜提升首轮命中。');
+      if (addGear('redDot')) notes.push('红点镜提高本队命中。');
     } else if (posture === 'assault') {
       if (addGear('breachShield')) notes.push('强攻方针：破门盾压低入室阶段受弹概率。');
-      if (addGear('heavyArmor')) notes.push('强攻方针：重型插板降低阵亡概率。');
+      if (addGear('heavyArmor')) notes.push('重型插板减轻中弹伤害，实时移动速度降低 6%。');
       if (addGear('extraMags')) notes.push('强攻方针：额外弹匣支撑持续交火。');
-      if (addGear('redDot')) notes.push('强攻方针：红点镜缩短瞄准时间。');
+      if (addGear('redDot')) notes.push('红点镜提高本队命中。');
     } else {
-      if (addGear('medkit')) notes.push('救援方针：急救包稳定首次致命伤。');
-      if (addGear('breachShield')) notes.push('救援方针：破门盾保护第一入室队员。');
+      if (addGear('medkit')) notes.push('急救包为首名中弹后仍站立的半血队员补血。');
+      if (addGear('breachShield')) notes.push('破门盾在突入短窗保护小队。');
       if (addGear('heavyArmor')) notes.push('救援方针：护甲提高队员存活率。');
-      if (addGear('redDot')) notes.push('救援方针：红点镜保证近距压制。');
+      if (addGear('redDot')) notes.push('红点镜提高命中。');
     }
 
     if (m.escape && posture !== 'stealth' && costOf(loadout) + throwCost('emp') <= budget) {

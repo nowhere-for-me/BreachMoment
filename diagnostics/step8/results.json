@@ -1,0 +1,1971 @@
+{
+  "samples": 12,
+  "results": [
+    {
+      "id": "belfry",
+      "posture": "stealth",
+      "loadout": {
+        "breachTool": "pick",
+        "gear": {
+          "nvg": true,
+          "suppressor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 0,
+          "smoke": 1,
+          "frag": 0
+        }
+      },
+      "cost": 7,
+      "budget": 9,
+      "entry": "side",
+      "win": 10,
+      "timeP50": 34,
+      "hpLostMean": 248.3,
+      "downedMean": 1.3,
+      "kiaMean": 0,
+      "containedMean": 0.8,
+      "noise": 0,
+      "method": "pick",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 33,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 38,
+          "hpLost": 150,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 44,
+          "hpLost": 450,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 54,
+          "hpLost": 450,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 35,
+          "hpLost": 230,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 33,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 31,
+          "hpLost": 160,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 34,
+          "hpLost": 350,
+          "downed": 2,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 380,
+          "downed": 3,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 33,
+          "hpLost": 250,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 34,
+          "hpLost": 150,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 31,
+          "hpLost": 140,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        }
+      ]
+    },
+    {
+      "id": "belfry",
+      "posture": "assault",
+      "loadout": {
+        "breachTool": "explosive",
+        "gear": {
+          "nvg": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0
+        }
+      },
+      "cost": 9,
+      "budget": 9,
+      "entry": "main",
+      "win": 0,
+      "timeP50": 47.5,
+      "hpLostMean": 425,
+      "downedMean": 3.8,
+      "kiaMean": 0,
+      "containedMean": 0,
+      "noise": 8,
+      "method": "explosive",
+      "trials": [
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 43,
+          "hpLost": 420,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 51,
+          "hpLost": 440,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 48,
+          "hpLost": 430,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 47,
+          "hpLost": 440,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 49,
+          "hpLost": 430,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 42,
+          "hpLost": 440,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 67,
+          "hpLost": 420,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 48,
+          "hpLost": 360,
+          "downed": 3,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 41,
+          "hpLost": 440,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 42,
+          "hpLost": 430,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 54,
+          "hpLost": 440,
+          "downed": 3,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 45,
+          "hpLost": 410,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        }
+      ]
+    },
+    {
+      "id": "belfry",
+      "posture": "rescue",
+      "loadout": {
+        "breachTool": "ram",
+        "gear": {
+          "nvg": true,
+          "medkit": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0
+        }
+      },
+      "cost": 9,
+      "budget": 9,
+      "entry": "side",
+      "win": 12,
+      "timeP50": 23,
+      "hpLostMean": 116.7,
+      "downedMean": 0.2,
+      "kiaMean": 0,
+      "containedMean": 1.8,
+      "noise": 4.5,
+      "method": "ram",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 27,
+          "hpLost": 70,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 50,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 25,
+          "hpLost": 80,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 50,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 36,
+          "hpLost": 260,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 240,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 40,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 50,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 36,
+          "hpLost": 230,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 150,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        }
+      ]
+    },
+    {
+      "id": "tinhouse",
+      "posture": "stealth",
+      "loadout": {
+        "breachTool": "pick",
+        "gear": {
+          "suppressor": true,
+          "redDot": true,
+          "medkit": true
+        },
+        "throwables": {
+          "flash": 0,
+          "smoke": 1,
+          "frag": 0
+        }
+      },
+      "cost": 7,
+      "budget": 11,
+      "entry": "side",
+      "win": 12,
+      "timeP50": 48,
+      "hpLostMean": 160.8,
+      "downedMean": 0.3,
+      "kiaMean": 0,
+      "containedMean": 2,
+      "noise": 0,
+      "method": "pick",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 43,
+          "hpLost": 220,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 150,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 57,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 47,
+          "hpLost": 80,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 49,
+          "hpLost": 180,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 51,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 51,
+          "hpLost": 210,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 57,
+          "hpLost": 150,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 65,
+          "hpLost": 320,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        }
+      ]
+    },
+    {
+      "id": "tinhouse",
+      "posture": "assault",
+      "loadout": {
+        "breachTool": "explosive",
+        "gear": {
+          "breachShield": true,
+          "heavyArmor": true,
+          "extraMags": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        }
+      },
+      "cost": 11,
+      "budget": 11,
+      "entry": "main",
+      "win": 9,
+      "timeP50": 60,
+      "hpLostMean": 249.2,
+      "downedMean": 1.5,
+      "kiaMean": 0,
+      "containedMean": 1.2,
+      "noise": 8,
+      "method": "explosive",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 67,
+          "hpLost": 230,
+          "downed": 2,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 70,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 63,
+          "hpLost": 300,
+          "downed": 2,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 49,
+          "hpLost": 190,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 52,
+          "hpLost": 200,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 140,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 50,
+          "hpLost": 90,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 70,
+          "hpLost": 460,
+          "downed": 3,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 57,
+          "hpLost": 190,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 99,
+          "hpLost": 430,
+          "downed": 4,
+          "kia": 0,
+          "contained": 1,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 71,
+          "hpLost": 420,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 63,
+          "hpLost": 270,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        }
+      ]
+    },
+    {
+      "id": "tinhouse",
+      "posture": "rescue",
+      "loadout": {
+        "breachTool": "ram",
+        "gear": {
+          "medkit": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 2,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        }
+      },
+      "cost": 10,
+      "budget": 11,
+      "entry": "side",
+      "win": 12,
+      "timeP50": 47,
+      "hpLostMean": 107.5,
+      "downedMean": 0.2,
+      "kiaMean": 0,
+      "containedMean": 2,
+      "noise": 4.5,
+      "method": "ram",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 49,
+          "hpLost": 80,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 43,
+          "hpLost": 150,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 80,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 130,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 27,
+          "hpLost": 50,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 230,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 90,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 53,
+          "hpLost": 70,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 51,
+          "hpLost": 160,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 59,
+          "hpLost": 90,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "ram"
+        }
+      ]
+    },
+    {
+      "id": "whitenoise",
+      "posture": "stealth",
+      "loadout": {
+        "breachTool": "pick",
+        "gear": {
+          "nvg": true,
+          "suppressor": true,
+          "redDot": true,
+          "medkit": true
+        },
+        "throwables": {
+          "flash": 0,
+          "smoke": 1,
+          "frag": 0
+        }
+      },
+      "cost": 9,
+      "budget": 10,
+      "entry": "side",
+      "win": 9,
+      "timeP50": 49,
+      "hpLostMean": 290.8,
+      "downedMean": 1.4,
+      "kiaMean": 0,
+      "containedMean": 1.3,
+      "noise": 0,
+      "method": "pick",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 51,
+          "hpLost": 220,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 49,
+          "hpLost": 150,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 43,
+          "hpLost": 240,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 44,
+          "hpLost": 440,
+          "downed": 3,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 50,
+          "hpLost": 480,
+          "downed": 2,
+          "kia": 0,
+          "contained": 0,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 49,
+          "hpLost": 210,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 47,
+          "hpLost": 280,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": false,
+          "reason": "小队失去行动能力",
+          "time": 42,
+          "hpLost": 470,
+          "downed": 4,
+          "kia": 0,
+          "contained": 0,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 59,
+          "hpLost": 330,
+          "downed": 2,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 43,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 57,
+          "hpLost": 340,
+          "downed": 2,
+          "kia": 0,
+          "contained": 2,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 51,
+          "hpLost": 210,
+          "downed": 1,
+          "kia": 0,
+          "contained": 1,
+          "noise": 0,
+          "method": "pick"
+        }
+      ]
+    },
+    {
+      "id": "whitenoise",
+      "posture": "assault",
+      "loadout": {
+        "breachTool": "explosive",
+        "gear": {
+          "thermal": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        },
+        "bonusThrow": "flash"
+      },
+      "cost": 10,
+      "budget": 10,
+      "entry": "main",
+      "win": 12,
+      "timeP50": 41,
+      "hpLostMean": 200,
+      "downedMean": 1.1,
+      "kiaMean": 0,
+      "containedMean": 2.4,
+      "noise": 8,
+      "method": "explosive",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 29,
+          "hpLost": 130,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 110,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 230,
+          "downed": 2,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 320,
+          "downed": 2,
+          "kia": 0,
+          "contained": 3,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 35,
+          "hpLost": 140,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 47,
+          "hpLost": 380,
+          "downed": 3,
+          "kia": 0,
+          "contained": 3,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 170,
+          "downed": 1,
+          "kia": 0,
+          "contained": 3,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 260,
+          "downed": 1,
+          "kia": 0,
+          "contained": 3,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 37,
+          "hpLost": 290,
+          "downed": 2,
+          "kia": 0,
+          "contained": 3,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 45,
+          "hpLost": 180,
+          "downed": 1,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 39,
+          "hpLost": 130,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        }
+      ]
+    },
+    {
+      "id": "whitenoise",
+      "posture": "rescue",
+      "loadout": {
+        "breachTool": "ram",
+        "gear": {
+          "thermal": true,
+          "ladder": true,
+          "medkit": true,
+          "breachShield": true,
+          "heavyArmor": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        },
+        "bonusThrow": "flash"
+      },
+      "cost": 10,
+      "budget": 10,
+      "entry": "window",
+      "win": 12,
+      "timeP50": 25,
+      "hpLostMean": 115,
+      "downedMean": 0.2,
+      "kiaMean": 0,
+      "containedMean": 2.4,
+      "noise": 4.5,
+      "method": "window",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 25,
+          "hpLost": 80,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 25,
+          "hpLost": 10,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 47,
+          "hpLost": 270,
+          "downed": 0,
+          "kia": 0,
+          "contained": 3,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 30,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 41,
+          "hpLost": 150,
+          "downed": 0,
+          "kia": 0,
+          "contained": 3,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 39,
+          "hpLost": 150,
+          "downed": 0,
+          "kia": 0,
+          "contained": 3,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 43,
+          "hpLost": 280,
+          "downed": 2,
+          "kia": 0,
+          "contained": 3,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 39,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 3,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 21,
+          "hpLost": 70,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 23,
+          "hpLost": 40,
+          "downed": 0,
+          "kia": 0,
+          "contained": 2,
+          "noise": 4.5,
+          "method": "window"
+        }
+      ]
+    },
+    {
+      "id": "multi-2",
+      "posture": "stealth",
+      "loadout": {
+        "breachTool": "pick",
+        "gear": {
+          "thermal": true,
+          "suppressor": true,
+          "redDot": true,
+          "medkit": true
+        },
+        "throwables": {
+          "flash": 0,
+          "smoke": 1,
+          "frag": 0
+        }
+      },
+      "cost": 9,
+      "budget": 11,
+      "entry": "e0",
+      "win": 12,
+      "timeP50": 157,
+      "hpLostMean": 252.5,
+      "downedMean": 0.3,
+      "kiaMean": 0,
+      "containedMean": 4.9,
+      "noise": 0,
+      "method": "pick",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 210,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 157,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 200,
+          "downed": 1,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 149,
+          "hpLost": 290,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 181,
+          "hpLost": 450,
+          "downed": 2,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 160,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 165,
+          "hpLost": 310,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 157,
+          "hpLost": 300,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 350,
+          "downed": 1,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 161,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 163,
+          "hpLost": 260,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 159,
+          "hpLost": 160,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 0,
+          "method": "pick"
+        }
+      ]
+    },
+    {
+      "id": "multi-2",
+      "posture": "assault",
+      "loadout": {
+        "breachTool": "explosive",
+        "gear": {
+          "thermal": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "extraMags": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        },
+        "bonusThrow": "flash"
+      },
+      "cost": 11,
+      "budget": 11,
+      "entry": "e2",
+      "win": 11,
+      "timeP50": 152,
+      "hpLostMean": 209.2,
+      "downedMean": 0.4,
+      "kiaMean": 0,
+      "containedMean": 4.4,
+      "noise": 8,
+      "method": "explosive",
+      "trials": [
+        {
+          "success": false,
+          "reason": "小队主动撤离，目标未达成",
+          "time": 150,
+          "hpLost": 420,
+          "downed": 3,
+          "kia": 0,
+          "contained": 2,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 240,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 270,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 159,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 157,
+          "hpLost": 180,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 151,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 141,
+          "hpLost": 280,
+          "downed": 1,
+          "kia": 0,
+          "contained": 4,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 147,
+          "hpLost": 130,
+          "downed": 1,
+          "kia": 0,
+          "contained": 4,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 131,
+          "hpLost": 180,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 153,
+          "hpLost": 250,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 145,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 157,
+          "hpLost": 170,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 8,
+          "method": "explosive"
+        }
+      ]
+    },
+    {
+      "id": "multi-2",
+      "posture": "rescue",
+      "loadout": {
+        "breachTool": "ram",
+        "gear": {
+          "thermal": true,
+          "medkit": true,
+          "breachShield": true,
+          "heavyArmor": true,
+          "redDot": true
+        },
+        "throwables": {
+          "flash": 1,
+          "smoke": 0,
+          "frag": 0,
+          "emp": 1
+        }
+      },
+      "cost": 11,
+      "budget": 11,
+      "entry": "e0",
+      "win": 12,
+      "timeP50": 145,
+      "hpLostMean": 87.5,
+      "downedMean": 0,
+      "kiaMean": 0,
+      "containedMean": 4.5,
+      "noise": 4,
+      "method": "ram",
+      "trials": [
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 130,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 133,
+          "hpLost": 30,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 131,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 135,
+          "hpLost": 110,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 155,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 157,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 149,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 141,
+          "hpLost": 100,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 151,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 131,
+          "hpLost": 60,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 127,
+          "hpLost": 120,
+          "downed": 0,
+          "kia": 0,
+          "contained": 5,
+          "noise": 4,
+          "method": "ram"
+        },
+        {
+          "success": true,
+          "reason": "目标完成",
+          "time": 149,
+          "hpLost": 40,
+          "downed": 0,
+          "kia": 0,
+          "contained": 4,
+          "noise": 4,
+          "method": "ram"
+        }
+      ]
+    }
+  ]
+}

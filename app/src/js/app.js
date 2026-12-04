@@ -950,9 +950,9 @@
   function rarityLabel(r) { return r === 3 ? '收容级' : (r === 2 ? '稀有' : '普通'); }
   function costText(sp) {
     if (sp.costType === 'none') return '代价：无';
-    if (sp.costType === 'pollution') return '代价：污染 +' + sp.cost;
-    if (sp.costType === 'injury') return '代价：战后伤势 +' + sp.cost;
-    if (sp.costType === 'backlash') return '代价：反噬 · 警戒 +' + sp.cost;
+    if (sp.costType === 'pollution') return '结算前污染 +' + sp.cost + ' · 战后净化最多 10';
+    if (sp.costType === 'injury') return '结算前旧伤 +' + sp.cost + ' · 战后休养最多 1';
+    if (sp.costType === 'backlash') return '入场警戒 +' + sp.cost + '（基础值，受难度影响）';
     return '代价：未知';
   }
 
@@ -1297,9 +1297,15 @@
       html += '</div></div>';
     } else {
       prepPreview();
+      var preview = ENGINE.validatePlan(state.mission, state.plan, state.loadout);
+      var summary = planSummaryRows().filter(function (row) { return row.k === '随身装备'; })[0];
+      var tool = ENGINE.getTool(state.loadout.breachTool);
+      var entry = ENGINE.findEntry(state.mission, state.plan.primaryEntry);
+      var budget = typeof state.mission.budget === 'number' ? state.mission.budget : 9;
+      var toolText = entry && entry.type === 'window' ? '从窗口进入' : tool.name + ' · ' + tool.short;
       html += '<div class="prep-postures">' + RUN.POSTURES.map(function (p) {
         return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><small>' + p.tag + '</small><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
-      }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>常规装备与路线由小队按方针自动配置。战中全托管，可暂停观察。</p></div>';
+      }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p><p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
     }
     html += '<p id="prep-feedback" class="prep-feedback" role="status" aria-live="polite">' + (!validation.ok ? esc(validation.errors[0]) : d.step === 0 ? '就绪，继续分配异常装备。' : '') + '</p>';
     host.innerHTML = html;
@@ -3221,12 +3227,6 @@
       '</li>';
     }).join('');
 
-    var costText = sp.costType === 'none' || !sp.cost
-      ? '无使用代价 · 每场生效'
-      : (sp.costType === 'pollution' ? '污染 +' + sp.cost + ' / 场'
-        : sp.costType === 'injury' ? '携带者伤势 +' + sp.cost + ' / 场'
-        : '区域警戒 +' + sp.cost + ' / 场');
-
     openModal(
       '<div class="modal-kicker">' + esc(sp.code) + ' / ' + esc(g.tag) + '</div>' +
       '<h3 class="ad-title">' + esc(sp.name) +
@@ -3243,7 +3243,7 @@
         '<div class="ad-col">' +
           '<h4 class="cd-h">效能</h4>' +
           '<p class="ad-effect">' + esc(sp.ability) + ' · ' + esc(sp.short) + '</p>' +
-          '<p class="ad-cost">' + esc(costText) + '</p>' +
+          '<p class="ad-cost">' + esc(costText(sp)) + '</p>' +
           '<p class="ad-grade-note">' + esc(g.desc) + '</p>' +
           '<h4 class="cd-h">附录</h4>' +
           '<ul class="ad-annex">' + annex + '</ul>' +

@@ -3780,16 +3780,15 @@
 
     var xpTarget = CHARS.xpToNext(c.level);
     var growth = CHARS.classById(c.cls).growth || [];
-    var growthLabels = growth.map(function (k) {
-      return STAT_LABELS.filter(function (stat) { return stat.k === k; })[0].label;
-    }).join('、');
+    var growthLabels = STAT_LABELS.filter(function (stat) {
+      return growth.indexOf(stat.k) >= 0 && c.stats[stat.k] < 99;
+    }).map(function (stat) { return stat.label; }).join('、');
     var growthHtml;
     if (RUN.isSupportChar(c)) {
       growthHtml = '<p>场外狙击支援使用表现分。</p>';
-    } else if (!xpTarget) {
-      growthHtml = '<p>' + (c.level > CHARS.MAX_LEVEL ? '已保留旧档等级' : '已达 Lv.' + CHARS.MAX_LEVEL) + '</p>';
     } else {
-      growthHtml = '<p><b>' + c.xp + ' / ' + xpTarget + ' XP</b> · 下一级 ' + esc(growthLabels) + '各 +1（属性最高 99）</p>' +
+      var nextGrowth = growthLabels ? '下一级 ' + esc(growthLabels) + '各 +1（属性最高 99）' : '本职属性已达 99';
+      growthHtml = '<p><b>' + c.xp + ' / ' + xpTarget + ' XP</b> · ' + nextGrowth + '</p>' +
         '<progress aria-label="升级经验" max="' + xpTarget + '" value="' + Math.min(xpTarget, c.xp) + '"></progress>';
     }
 

@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  var MAX_LEVEL = 6;
+  var LAST_SKILL_LEVEL = 6;
   var FAILED_PROGRESS_XP = 0.25;
 
   var QUALITY = {
@@ -292,7 +292,7 @@
     var base = pick(pool);
     var q = rollQuality();
     var qdef = QUALITY[q];
-    var lv = Math.max(0, (level || 1) - 1);
+    var lv = clamp(level || 1, 1, LAST_SKILL_LEVEL) - 1;
     return {
       id: base.id,
       name: base.name,
@@ -389,7 +389,7 @@
         will: rollStat(cls.stats.will)
       },
       traits: makeTraits(),
-      level: clamp(Math.floor(opts.level || 1), 1, MAX_LEVEL),
+      level: isFinite(opts.level) ? Math.max(1, Math.floor(opts.level)) : 1,
       legacyLevel: 1,
       xp: 0,
       missions: 0,
@@ -627,7 +627,7 @@
   }
 
   function xpToNext(level) {
-    return level >= MAX_LEVEL ? 0 : 30 + Math.max(0, (level || 1) - 1) * 18;
+    return 30 + Math.max(0, (level || 1) - 1) * 18;
   }
 
   function xpForMission(tier, success, hasProgress, multiplier) {
@@ -648,30 +648,46 @@
     }
   }
 
+  function levelCost(firstCost, levels) {
+    return levels ? levels * (firstCost + (levels - 1) * 9) : 0;
+  }
+
+  function earnedLevels(xp, firstCost) {
+    if (xp < firstCost) return 0;
+    // 升级需求每级增加 18 XP。二分查找可覆盖大额经验，免于逐级循环。
+    var low = 1;
+    var high = Math.floor(Math.sqrt(xp / 9));
+    while (low < high) {
+      var mid = low + Math.ceil((high - low) / 2);
+      if (levelCost(firstCost, mid) <= xp) low = mid;
+      else high = mid - 1;
+    }
+    return low;
+  }
+
   function grantXp(c, amount) {
     if (!c) return { gained: 0, levels: 0 };
-    if (!isFinite(amount) || amount < 1 || c.level >= MAX_LEVEL) {
+    var gained = Math.floor(amount);
+    var xp = (c.xp || 0) + gained;
+    if (gained < 1 || !isFinite(xp) || xp > 9007199254740991) {
       return { gained: 0, levels: 0, level: c.level };
     }
     normalizeGrowth(c);
-    var gained = Math.floor(amount);
-    c.xp = (c.xp || 0) + gained;
-    var levels = 0;
-    var cls = classById(c.cls);
-    while (c.level < MAX_LEVEL && c.xp >= xpToNext(c.level)) {
-      c.xp -= xpToNext(c.level);
-      c.level += 1;
-      levels += 1;
-      (cls.growth || []).forEach(function (k) {
-        if (typeof c.stats[k] === 'number') c.stats[k] = Math.min(99, c.stats[k] + 1);
+    var firstCost = xpToNext(c.level);
+    var levels = earnedLevels(xp, firstCost);
+    c.xp = xp - levelCost(firstCost, levels);
+    if (levels) {
+      var previousLevel = c.level;
+      c.level += levels;
+      (classById(c.cls).growth || []).forEach(function (k) {
+        if (typeof c.stats[k] === 'number') c.stats[k] = Math.min(99, c.stats[k] + levels);
       });
-      improveSkill(c.skill, c.level);
+      // 高等级继续积累经验和本职属性，技能保持原有强化幅度。
+      for (var level = previousLevel + 1; level <= Math.min(c.level, LAST_SKILL_LEVEL); level++) {
+        improveSkill(c.skill, level);
+      }
+      derive(c);
     }
-    if (c.level >= MAX_LEVEL) {
-      gained = Math.max(0, gained - c.xp);
-      c.xp = 0;
-    }
-    if (levels) derive(c);
     return { gained: gained, levels: levels, level: c.level };
   }
 
@@ -759,7 +775,6 @@
     SNIPER_BATCH_RATE: SNIPER_BATCH_RATE,
     makeEmergencyBatch: makeEmergencyBatch,
     findCharacter: findCharacter,
-    MAX_LEVEL: MAX_LEVEL,
     FAILED_PROGRESS_XP: FAILED_PROGRESS_XP,
     xpToNext: xpToNext,
     xpForMission: xpForMission,

@@ -55,8 +55,20 @@ try {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(window.CQBRun.META_KEY)).characters);
   assert(saved.length > 0);
   assert(saved.every(c => c.level === 1 && c.xp === 0));
+  await page.evaluate(() => {
+    const { META_KEY } = window.CQBRun;
+    const meta = JSON.parse(localStorage.getItem(META_KEY));
+    const c = meta.characters[0];
+    window.CQBChars.grantXp(c, 450);
+    localStorage.setItem(META_KEY, JSON.stringify(meta));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await click('#btn-roster');
+  await click('[data-char-detail]');
+  assert.match(await page.$eval('.cd-id', el => el.innerText), /Lv\.7/);
+  assert.match(await page.$eval('.cd-growth', el => el.innerText), /0 \/ 138 XP/);
   assert.equal(errors.length, 0, errors.join('\n'));
-  console.log('PASS landscape roster, live retreat AAR, unchanged saved XP, no page errors');
+  console.log('PASS landscape roster, live retreat AAR, unchanged retreat XP, Lv.7 XP after reload, no page errors');
 } catch (error) {
   if (browser) {
     const [page] = await browser.pages().then(pages => pages.slice(-1));

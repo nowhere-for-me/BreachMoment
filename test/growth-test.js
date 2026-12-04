@@ -26,9 +26,9 @@ for (const [cls, effect, power, trained] of [
 ]) {
   const c = character(RUN.defaultMeta(), cls, effect, power);
   const baseline = structuredClone(c);
-  assert.deepEqual(CHARS.grantXp(c, 1e9), { gained: 330, levels: 5, level: 6 });
+  assert.deepEqual(CHARS.grantXp(c, 330), { gained: 330, levels: 5, level: 6 });
   assert.equal(c.xp, 0);
-  assert.equal(CHARS.xpToNext(c.level), 0);
+  assert.equal(CHARS.xpToNext(c.level), 120);
   assert.equal(c.hpMax, baseline.hpMax);
   for (const key of Object.keys(c.stats)) assert.equal(c.stats[key], trained.includes(key) ? 55 : 50, `${cls}.${key}`);
   if (!trained.includes('aim')) assert.equal(c.acc, baseline.acc);
@@ -37,12 +37,17 @@ for (const [cls, effect, power, trained] of [
   if (effect === 'breachStun') assert.equal(c.skill.power, 2);
   else if (effect === 'woundSave') assert.equal(c.skill.power, power);
   else assert(c.skill.power > power * 1.3, cls);
-  const capped = structuredClone(c);
-  assert.equal(CHARS.grantXp(c, 100).gained, 0);
-  assert.deepEqual(c, capped);
+  const skillAtSix = structuredClone(c.skill);
+  assert.equal(CHARS.grantXp(c, 119).gained, 119);
+  assert.equal(c.level, 6);
+  assert.deepEqual(CHARS.grantXp(c, 2), { gained: 2, levels: 1, level: 7 });
+  assert.equal(c.xp, 1);
+  assert.equal(CHARS.xpToNext(c.level), 138);
+  assert.deepEqual(c.skill, skillAtSix);
+  for (const key of trained) assert.equal(c.stats[key], 56);
 }
 
-// Import legacy saves at and above the cap, preserving learned stats, charge and passive bonuses.
+// Import saves from before Step 9, preserving learned stats, charge and passive bonuses.
 for (const inheritedLevel of [4, 6, 12]) {
   const meta = RUN.defaultMeta();
   const c = character(meta, 'gunner', 'suppression', 0.12);
@@ -62,16 +67,38 @@ for (const inheritedLevel of [4, 6, 12]) {
   assert.deepEqual(initial.skill, c.skill);
   assert.equal(initial.xp, 8);
   const saved = structuredClone(initial);
-  CHARS.grantXp(initial, 1000);
+  assert.deepEqual(CHARS.grantXp(initial, CHARS.xpToNext(inheritedLevel)),
+    { gained: CHARS.xpToNext(inheritedLevel), levels: 1, level: inheritedLevel + 1 });
+  assert.equal(initial.xp, 8);
   assert.equal(initial.legacyLevel, inheritedLevel);
   assert.equal(initial.acc, saved.acc);
   assert.equal(initial.exposure, saved.exposure);
-  if (inheritedLevel < 6) assert.equal(initial.level, 6);
-  else assert.deepEqual(initial, saved);
+  if (inheritedLevel >= 6) assert.deepEqual(initial.skill, saved.skill);
   meta.characters[0] = initial;
   const loaded = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta))).characters[0];
   assert.equal(loaded.legacyLevel, inheritedLevel);
   assert.equal(loaded.acc, saved.acc);
+  assert.equal(loaded.level, inheritedLevel + 1);
+  assert.equal(loaded.xp, 8);
+}
+
+// Large grants and single-level grants produce the same advancement and leftover XP.
+{
+  const c = character(RUN.defaultMeta(), 'scout', 'teamAcc', 0.05);
+  const reference = structuredClone(c);
+  const targetLevel = 10001;
+  let spent = 0;
+  for (let level = 1; level < targetLevel; level++) spent += CHARS.xpToNext(level);
+  assert.deepEqual(CHARS.grantXp(c, spent + 5), { gained: spent + 5, levels: 10000, level: targetLevel });
+  assert.equal(c.xp, 5);
+  assert.equal(c.stats.aim, 99);
+  assert.equal(c.stats.mobility, 99);
+  for (let level = 1; level < targetLevel; level++) CHARS.grantXp(reference, CHARS.xpToNext(level));
+  CHARS.grantXp(reference, 5);
+  assert.deepEqual(c, reference);
+  assert.equal(CHARS.grantXp(c, Infinity).gained, 0);
+  assert.equal(CHARS.grantXp(c, NaN).gained, 0);
+  assert.deepEqual(c, reference);
 }
 
 function setup(difficulty) {
@@ -130,6 +157,21 @@ settle({ expected: 0, state: { hostage, operators: [{ ...nearby, floor: 0 }], en
 settle({ expected: 0, state: { hostage, operators: [nearby], enemies: [{ ...nearby, status: 'active' }] } });
 settle({ expected: 0, state: { hostage, operators: [nearby], enemies: [{ behavior: 'guard', status: 'active' }] } });
 
+// Normal victory settlement resumes training for a Step 9 save at Lv.6.
+{
+  const { meta, survivors: [c], run, node } = setup('standard');
+  CHARS.grantXp(c, 330);
+  const result = { stats: { success: true, operatorStates: [{ id: c.id, status: 'ok' }] } };
+  for (let i = 0; i < 4; i++) {
+    const next = { ...node, id: 'career-' + i };
+    const record = RUN.applyMissionResult(run, next, result, meta);
+    if (i === 3) assert.match(record.notes.join('\n'), /\+32 XP.*升至 Lv\.7/);
+  }
+  const loaded = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta))).characters.find(o => o.id === c.id);
+  assert.equal(loaded.level, 7);
+  assert.equal(loaded.xp, 8);
+}
+
 // An actual real-time result exercises the same save and settlement entry point.
 {
   const { meta, run, node, roster } = setup('standard');
@@ -148,4 +190,4 @@ settle({ expected: 0, state: { hostage, operators: [nearby], enemies: [{ behavio
   assert(meta.characters.every(c => c.xp === 0 && c.level === 1));
 }
 
-console.log('growth-test: XP cap, legacy saves, class growth, mission credit, idempotence and realtime retreat passed');
+console.log('growth-test: uncapped XP, legacy saves, class growth, mission credit, idempotence and realtime retreat passed');

@@ -14,17 +14,18 @@ cert = subprocess.check_output([str(tools/'apksigner'), 'verify', '--verbose', '
 assert expected_cert in cert.lower(), cert
 manifest = subprocess.check_output([str(tools/'aapt2'), 'dump', 'badging', str(apk)], universal_newlines=True)
 assert "name='com.breachmoment.game'" in manifest
-assert "versionCode='52'" in manifest and "versionName='3.15.0'" in manifest
+assert "versionCode='53'" in manifest and "versionName='3.15.1'" in manifest
 assert "application-label:'战术事态'" in manifest, manifest
 permissions = subprocess.check_output([str(tools/'aapt2'), 'dump', 'permissions', str(apk)], universal_newlines=True)
-assert 'uses-permission' not in permissions, permissions
+requested = [line.strip() for line in permissions.splitlines() if line.strip().startswith('uses-permission')]
+assert requested == ["uses-permission: name='android.permission.INTERNET'"], permissions
 manifest_tree = subprocess.check_output([str(tools/'aapt2'), 'dump', 'xmltree', str(apk), '--file', 'AndroidManifest.xml'], universal_newlines=True)
 assert re.search(r'screenOrientation[^\n]*=(?:6|0x0*6|"sensorLandscape")(?:\s|$)', manifest_tree), manifest_tree
 with ZipFile(apk) as z:
     assert z.testzip() is None
     for name in ['index.html', 'js/app.min.js', 'style.css', 'pixel.css', 'title.css', 'theme-light.css']:
         assert z.read('assets/'+name) == (root/'app/src/main/assets'/name).read_bytes(), name
-print('PASS: APK integrity, version 3.15.0/52, zero requested permissions')
+print('PASS: APK integrity, version 3.15.1/53, INTERNET permission only')
 print('PASS: APK certificate matches handoff; embedded HTML/JS/CSS match source build; native landscape orientation verified')
 print('APK_SHA256='+hashlib.sha256(apk.read_bytes()).hexdigest())
 print('APK_BYTES='+str(apk.stat().st_size))

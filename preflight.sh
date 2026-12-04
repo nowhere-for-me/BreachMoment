@@ -5,10 +5,10 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source "$ROOT/server-env.sh"
 printf 'Project directory: %s\n' "$ROOT"
 if [[ ! -f "$ROOT/package.json" || ! -d "$ROOT/app/src/js" ]]; then
-  printf '%s\n' 'NOT READY: v3.15.0 source has not been transferred.' >&2
+  printf '%s\n' 'NOT READY: Game source directory is incomplete.' >&2
   exit 2
 fi
-node -e 'const p=require(process.argv[1]); if(p.version!=="3.15.0") {console.error("Unexpected version:",p.version);process.exit(1)}' "$ROOT/package.json"
+node -e 'const p=require(process.argv[1]); if(p.version!=="3.15.1") {console.error("Unexpected version:",p.version);process.exit(1)}' "$ROOT/package.json"
 KEY="$ROOT/.signing/debug.keystore"
 if [[ ! -f "$KEY" ]]; then
   printf '%s\n' 'NOT READY: project-local handoff signing key is missing; do not use global debug key.' >&2

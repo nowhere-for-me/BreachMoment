@@ -505,6 +505,7 @@
     /* 手动撤销收容后，自动收容不再插手：玩家说了不抓，AI 不该偷偷再指派。
        contain-test 会断言「撤销后 20 秒内没有收容事件」，自动收容若无视这个标记会直接把它推翻。 */
     var containAutoOff = false;
+    var autoContainId = null;
     /* 已清空的楼层。必须在这里声明——rtPrepare 会在 rtSession 内部先跑一次 tick，
        那时函数体中段的赋值语句还没执行到，写在中段就是 undefined，
        if (clearedFloors[f]) 直接抛 "reading '0'"。（v3.8.4 的 scaleGate 同一类坑。） */
@@ -1810,9 +1811,10 @@
       if (op.status !== 'ok' || !op.entered || op.outside) return;
       /* 宏观指令：撤离优先于一切推进 */
       if (rtCmd.retreat) { rtRetreatMove(op); return; }
-      var foe = nearestEnemyOf(op);
-      if (!foe) op.coverAdvance = null;
       var sp = spOf(op);
+      var foe = RT_MODE ? currentFireTarget(op, sp) : nearestEnemyOf(op);
+      if (RT_MODE && !foe) foe = searchContact(op);
+      if (!foe) op.coverAdvance = null;
 
       /* 多层跨层：本层无索敌目标且任务指向其他层 → 走楼梯逐层推进。
          stairTarget 必须是相邻层（下一跳）：楼梯竖井只连通相邻层，
@@ -1880,8 +1882,7 @@
       var idx = group.indexOf(op);
       /* 「能接敌」口径与开火口径一致：几何视线 + 视野带内。
          否则会出现 op 站在 24+ 距离「看得见但打不着」的对峙僵局。 */
-      var hasLos = sp.sight(op.x, op.y, foe.x, foe.y) &&
-        TAC.dist(op.x, op.y, foe.x, foe.y) <= visionBetween(sp, op, foe);
+      var hasLos = !foe.search && canSeeTarget(op, foe, sp);
       if (op.coverAdvance && (!hasLos || op.coverAdvance.foe !== foe.id ||
           op.coverAdvance.floor !== op.floor ||
           TAC.dist(op.x, op.y, op.coverAdvance.to.x, op.coverAdvance.to.y) > 1.2)) op.coverAdvance = null;
@@ -3101,11 +3102,67 @@
       }
     }
 
-    /* 目标威胁度：越没遮拦、越近、越背对，优先级越高 */
-    /* 看护紧迫：回合制 = 剩 3 回合内；实时制 = 秒制计时进入紧迫窗口 */
+    /* 看护紧迫：回合制剩 3 回合，实时制按当前能否危及人质判断。 */
     function guardUrgent() {
-      if (RT_MODE) return rtGuardSec !== null && rtGuardSec <= RTC.GUARD_URGENT_SEC;
+      if (RT_MODE) return taskDeadline(guard) && rtGuardSec <= RTC.GUARD_URGENT_SEC;
       return guardTimer !== null && guardTimer <= 3;
+    }
+
+    function taskDeadline(e) {
+      if (!e || e.status !== 'active' || e.hp <= 0 || e.stun > 0) return false;
+      if (e === guard) return !!(hostage && hostage.status === 'safe' && rtGuardSec !== null);
+      return e === escapeCarrier && !hvt && !escapeBlocked && rtEscapeSec !== null;
+    }
+
+    /* 只用于已通过本队员视线检查的候选。手动焦点优先，其次是仍有期限的任务。 */
+    function targetPriority(e) {
+      if (rtCmd.focusId === e.id) return 3;
+      if ((e === guard && guardUrgent()) || (e === escapeCarrier && taskDeadline(e) && rtEscapeSec <= 10)) return 2;
+      return PLAN.priority === 'task' && (e === guard || e === escapeCarrier) ? 1 : 0;
+    }
+
+    function canSeeTarget(op, e, sp) {
+      return (!MULTI || e.floor === op.floor) &&
+        TAC.dist(op.x, op.y, e.x, e.y) <= visionBetween(sp, op, e) &&
+        sp.sight(op.x, op.y, e.x, e.y);
+    }
+
+    function visibleFireTarget(op, e, sp) {
+      return e && e.status === 'active' && e.hp > 0 && !e.hidden &&
+        e.id !== rtCmd.containId && canSeeTarget(op, e, sp);
+    }
+
+    function recentShotTarget(op, e) {
+      return e.id === op.lastShotTarget && op.floor === op.lastShotFloor && rtElapsed - op.lastShotAt <= 2;
+    }
+
+    /* 未接敌时只沿开局布防参考点搜索，不追踪视野外的实时位置。 */
+    function searchContact(op) {
+      var best = null, distance = Infinity;
+      targetableEnemies().forEach(function (e) {
+        if (e.id === rtCmd.containId || (MULTI && e.floor !== op.floor)) return;
+        var d = TAC.dist(op.x, op.y, e.homeX, e.homeY);
+        if (d < distance) {
+          best = e;
+          distance = d;
+        }
+      });
+      return best && { id: best.id, floor: op.floor, x: best.homeX, y: best.homeY, search: true };
+    }
+
+    function currentFireTarget(op, sp) {
+      var best = null, priority = -1, distance = Infinity;
+      enemies.forEach(function (e) {
+        if (!visibleFireTarget(op, e, sp)) return;
+        var p = targetPriority(e);
+        var d = recentShotTarget(op, e) ? -1 : TAC.dist(op.x, op.y, e.x, e.y);
+        if (p > priority || (p === priority && d < distance)) {
+          best = e;
+          priority = p;
+          distance = d;
+        }
+      });
+      return best;
     }
 
     /* 倒地失血窗口：回合制 4 回合；实时制 90 秒 */
@@ -3224,13 +3281,12 @@
         /* 正在收容的目标全队停火：不排除的话，残血目标会被队友顺手打死 */
         if (rtCmd.containId && e.id === rtCmd.containId) return false;
         if (MULTI && e.floor !== op.floor) return false;
-        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;
-        return opSp.sight(op.x, op.y, e.x, e.y);
+        return canSeeTarget(op, e, opSp);
       });
       if (!pool.length) return;
       var targets = pool.filter(function (e) {
         var z = opSp.zoneOf(e.x, e.y);
-        return op.advanced || (op.entryId === primary.id && primary.zones.indexOf(z) >= 0) ||
+        return (RT_MODE && targetPriority(e) > 0) || op.advanced || (op.entryId === primary.id && primary.zones.indexOf(z) >= 0) ||
           (secondary && op.entryId === secondary.id && secondary.zones.indexOf(z) >= 0);
       });
       var advancedNow = false;
@@ -3280,7 +3336,15 @@
           if (TAC.dist(b.x, b.y, rescueWatch.x, rescueWatch.y) < 11) sb += 1.3;
         }
         /* 宏观指令：焦点目标优先集火（最高优先，可强制全员） */
-        if (rtCmd.focusId) {
+        if (RT_MODE) {
+          var priorityGap = targetPriority(b) - targetPriority(a);
+          if (priorityGap) return priorityGap;
+          /* 自己刚命中的目标转头时，暂时抵消因失去侧后角度而掉的 0.4 分。 */
+          if (!contactE && !inPairA && !inPairB) {
+            if (recentShotTarget(op, a) && a.lastOpHit === op.id && faceLocked(a)) sa += 0.4;
+            if (recentShotTarget(op, b) && b.lastOpHit === op.id && faceLocked(b)) sb += 0.4;
+          }
+        } else if (rtCmd.focusId) {
           if (a.id === rtCmd.focusId) sa += 6;
           if (b.id === rtCmd.focusId) sb += 6;
         }
@@ -3431,6 +3495,7 @@
         /* v3.15.0：命中数在护甲判定之前记。
            旧版「打中甲壳但没打穿」直接 return，不计数——
            战报命中率因此系统性偏低，甲壳敌越多偏得越厉害。 */
+        if (RT_MODE) target.lastOpHit = op.id;
         op.hits += 1;
         totalHits += 1;
         /* 护甲改为吸收伤害，而不是「打中一次就碎」 */
@@ -3512,6 +3577,11 @@
       /* 枪声通知同层听得到的敌人，交叉火力记录本次射击的角度。 */
       hearNoise(op.x, op.y, op.floor, SENSE.HEAR_R * (fx.quietStep ? 0.6 : 1), true);
       noteOpCross(target, op);
+      if (RT_MODE) {
+        op.lastShotTarget = target.id;
+        op.lastShotAt = rtElapsed;
+        op.lastShotFloor = op.floor;
+      }
     }
 
     /* v3.8.3 队员交叉火力：记下「谁在什么角度打的」，供下一发算夹角。
@@ -4007,6 +4077,7 @@
         /* 收容：传 enemyId 指派，传 null 撤销。只接受满足条件的活动目标。 */
         setContain: function (enemyId) {
           if (!enemyId) {
+            autoContainId = null;
             rtCmd.containId = null;
             containAutoOff = true;
             return true;
@@ -4015,6 +4086,7 @@
           enemies.forEach(function (e) { if (e.id === enemyId) found = e; });
           if (!enemyContainable(found)) return false;
           containAutoOff = false;
+          autoContainId = null;
           rtCmd.containId = enemyId;
           rtCmd.containLabel = found.short || found.label || '';
           ev('cmd', { what: 'contain', value: enemyId });
@@ -4138,7 +4210,7 @@
     function rtSniperCandidates() {
       var out = [];
       activeEnemies().forEach(function (e) {
-        if (!e.hidden) out.push(e);
+        if (!e.hidden && e.id !== rtCmd.containId) out.push(e);
       });
       if (hvt && hvt.status === 'active' && !hvt.escaped && !hvt.captured) out.push(hvt);
       return out;
@@ -4374,7 +4446,9 @@
       if (ent.aimT < RTC.AIM_TICK_SEC) return;
       ent.aimT = 0;
       if (isOp) {
-        var foe = nearestEnemyOf(ent);
+        if (ent.outside || !ent.entered || ent.busy || ent.reloadT > 0 || rtCmd.retreat ||
+            (ent.roundsInMag <= 0 && ent.spareMags <= 0)) return;
+        var foe = currentFireTarget(ent, spOf(ent));
         if (foe) ent.facing = Math.atan2(foe.y - ent.y, foe.x - ent.x);
       } else {
         var s = senseInit(ent);
@@ -5063,15 +5137,19 @@
        不解锁蓝图。这里让 AI 自己挑：可收容（hp≤2 或眩晕）、离队员最近的那个。
        已有指派就先校验它还有效，失效才换人，避免每拍来回改主意。 */
     function planContainCheck() {
-      if (!RT_MODE || containAutoOff) return;
+      if (!RT_MODE || containAutoOff || rtCmd.retreat) return;
       var cur = null;
       if (rtCmd.containId) {
         for (var ci = 0; ci < enemies.length; ci++) {
           if (enemies[ci].id === rtCmd.containId) { cur = enemies[ci]; break; }
         }
-        if (!enemyContainable(cur)) {
+        if (cur && operators.some(function (o) {
+          return o.status === 'ok' && o.busy === 'contain' && o.containTarget === cur.id;
+        })) return;
+        if (!enemyContainable(cur) || (autoContainId === rtCmd.containId && taskDeadline(cur))) {
           rtCmd.containId = null;
           rtCmd.containLabel = '';
+          autoContainId = null;
         } else {
           return;
         }
@@ -5093,14 +5171,14 @@
       for (var i = 0; i < enemies.length; i++) {
         var e = enemies[i];
         if (e.id === rtCmd.containId) continue;
-        if (!enemyContainable(e)) continue;
+        if (!enemyContainable(e) || taskDeadline(e)) continue;
         cand++;
         /* 只认同一层的队员：跨层「指派」会让全队往楼梯跑，实际谁也够不着 */
         var d = 1e9;
         for (var j = 0; j < operators.length; j++) {
           var o = operators[j];
-          if (o.status !== 'ok' || o.outside || !o.entered) continue;
-          if (MULTI && (o.floor || 0) !== (e.floor || 0)) continue;
+          if (o.status !== 'ok' || o.outside || !o.entered || o.busy) continue;
+          if (!canSeeTarget(o, e, spOf(o))) continue;
           var dd = TAC.dist(o.x, o.y, e.x, e.y);
           if (dd < d) d = dd;
         }
@@ -5110,6 +5188,7 @@
       if (cand && !best) aiDbg.containNoOp = (aiDbg.containNoOp || 0) + 1;
       /* 12 单位以内才指派：太远的可收容目标会拖走整支小队去追一个残兵 */
       if (best && bestD <= 12) {
+        autoContainId = best.id;
         rtCmd.containId = best.id;
         rtCmd.containLabel = best.short || best.label || '';
         ev('cmd', { what: 'contain', value: best.id });
@@ -5389,15 +5468,12 @@
       focusPair = null;
       if (rtCmd.focusId) return;
       function canSee(o, e) {
-        if (o.status !== 'ok' || !o.entered || o.outside) return false;
-        if (MULTI && (o.floor || 0) !== (e.floor || 0)) return false;
-        var sp = spOf(o);
-        if (TAC.dist(o.x, o.y, e.x, e.y) > visionBetween(sp, o, e)) return false;
-        return sp.sight(o.x, o.y, e.x, e.y);
+        return o.status === 'ok' && o.entered && !o.outside && !o.busy && o.reloadT <= 0 &&
+          (o.roundsInMag > 0 || o.spareMags > 0) && canSeeTarget(o, e, spOf(o));
       }
       var best = null, bestScore = -1e9;
       enemies.forEach(function (e) {
-        if (e.status !== 'active' || e.hp <= 0 || e.hidden) return;
+        if (e.status !== 'active' || e.hp <= 0 || e.hidden || e.id === rtCmd.containId) return;
         var viewers = operators.filter(function (o) { return canSee(o, e); });
         if (viewers.length < 2) return;
         var sum = 0;
@@ -6074,7 +6150,7 @@
       if (escapeCarrier && escapeCarrier.status === 'escaped') {
         failed = true;
         failReason = '情报被带离';
-      } else if (escapeCarrier && escapeCarrier.status === 'down') {
+      } else if (escapeCarrier && (escapeCarrier.status === 'down' || (RT_MODE && escapeCarrier.status === 'contained'))) {
         ev('caseSecure', {});
       }
     }

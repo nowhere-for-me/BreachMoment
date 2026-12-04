@@ -49,7 +49,7 @@ function main(){
  const replayAt=arg.indexOf('--replay');
  const replay=replayAt>=0?JSON.parse(fs.readFileSync(arg[replayAt+1],'utf8')):null;
  const ids=replay?[replay.id]:caseAt>=0?[arg[caseAt+1]]:['belfry','tinhouse','whitenoise','drydock','ward','multi-1','multi-2'];
- const out=path.resolve(outAt>=0?arg[outAt+1]:path.join(ROOT,'diagnostics/step3/trace'));fs.mkdirSync(out,{recursive:true});
+ const out=path.resolve(outAt>=0?arg[outAt+1]:path.join(ROOT,'diagnostics/step4/trace'));fs.mkdirSync(out,{recursive:true});
  const results=[];
  for(const id of ids){
   const f=replay||input(id),d=load(),off=load({enabled:false});

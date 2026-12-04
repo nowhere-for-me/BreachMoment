@@ -1,0 +1,454 @@
+{
+  "baselineCommit": "f0b556e",
+  "engineHash": "64c403a948e939905bd79952fdf5e2ad93e85c2de08f91bff483afe66cee90ec",
+  "cases": [
+    {
+      "id": "belfry",
+      "inputHash": "b8f0d423dd9870fa11380296afd46b78a9f06944b10787a92b7617045710aab8",
+      "before": {
+        "success": false,
+        "reason": "小队主动撤离，目标未达成",
+        "time": 64,
+        "contained": 0,
+        "hpLost": 420,
+        "overlap": 0,
+        "switches": 3,
+        "reversals": [],
+        "aimChecks": 84,
+        "ineffectiveAim": 5,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 44.88
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "6a60e693ad63c8845467c3836501aca7af5d35fa27d21734c3f9222d82112e75"
+      },
+      "after": {
+        "success": false,
+        "reason": "小队主动撤离，目标未达成",
+        "time": 56,
+        "contained": 0,
+        "hpLost": 440,
+        "overlap": 0,
+        "switches": 1,
+        "reversals": [],
+        "aimChecks": 19,
+        "ineffectiveAim": 0,
+        "objectives": [],
+        "containOrders": [],
+        "armorCooldownErrors": 0,
+        "digest": "e80b0df273c09d525bdec4287bc3e119d7f5e3961d4bd7dbfa2af9c13f340c99"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "tinhouse",
+      "inputHash": "1a9571dcd7a41d5cc051855109c8c6a716abef2ac45d755c6eca3ceb6faa656e",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 43.4,
+        "contained": 2,
+        "hpLost": 50,
+        "overlap": 0,
+        "switches": 9,
+        "reversals": [],
+        "aimChecks": 101,
+        "ineffectiveAim": 5,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E3",
+            "time": 28.28
+          },
+          {
+            "id": "E1",
+            "time": 39.2
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "03d94c2b6f39a88616d23f7215067b5c45e538be5c9445a138d27e1c7ef75547"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 45.4,
+        "contained": 2,
+        "hpLost": 110,
+        "overlap": 0,
+        "switches": 6,
+        "reversals": [],
+        "aimChecks": 42,
+        "ineffectiveAim": 0,
+        "objectives": [
+          {
+            "event": "caseSecure",
+            "time": 45.4
+          }
+        ],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 18.3
+          },
+          {
+            "id": "E4",
+            "time": 30.58
+          },
+          {
+            "id": "E1",
+            "time": 41.68
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "2c81191f5c6813691e55d37611b33a3223b7f5f53bbd5d7b8160cff81699d042"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "whitenoise",
+      "inputHash": "0811f66030bd9ce38bcb6796d4f5cfae65dd8f9757444673cf5b02d65d95e675",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 59.4,
+        "contained": 2,
+        "hpLost": 430,
+        "overlap": 0,
+        "switches": 12,
+        "reversals": [],
+        "aimChecks": 20,
+        "ineffectiveAim": 10,
+        "objectives": [
+          {
+            "event": "hvtFlee",
+            "time": 40,
+            "stage": "move"
+          },
+          {
+            "event": "hvtFlee",
+            "time": 50,
+            "stage": "last"
+          },
+          {
+            "event": "capture",
+            "time": 59.4
+          }
+        ],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 32.3
+          },
+          {
+            "id": "E2",
+            "time": 54.28
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "751a8b21c3ddaca943c0f4a252ad45eb083fad91ad7418db98af9dbd300b1a9e"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 59.4,
+        "contained": 2,
+        "hpLost": 430,
+        "overlap": 0,
+        "switches": 12,
+        "reversals": [],
+        "aimChecks": 20,
+        "ineffectiveAim": 0,
+        "objectives": [
+          {
+            "event": "hvtFlee",
+            "time": 40,
+            "stage": "move"
+          },
+          {
+            "event": "hvtFlee",
+            "time": 50,
+            "stage": "last"
+          },
+          {
+            "event": "capture",
+            "time": 59.4
+          }
+        ],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 32.3
+          },
+          {
+            "id": "E2",
+            "time": 54.28
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "3c20cd8c2ccdd38c4022ce69eb80167ce77e7382473ff5a76cb8eadae5dec629"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "drydock",
+      "inputHash": "a4d63b688d5336a7b60333857915c172e81ccfea0721a3c1ea8036dcbe458409",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 59.4,
+        "contained": 2,
+        "hpLost": 150,
+        "overlap": 0,
+        "switches": 10,
+        "reversals": [
+          {
+            "op": "A3",
+            "from": "E4",
+            "via": "E2",
+            "times": [
+              1.68,
+              2.68,
+              3.6
+            ]
+          }
+        ],
+        "aimChecks": 183,
+        "ineffectiveAim": 6,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E2",
+            "time": 41.64
+          },
+          {
+            "id": "E4",
+            "time": 54.72
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "2ec2dc8be6b6e34701de827595bfa3a8b6a644a3c015402c05f855f3f9f4d5b1"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 55.4,
+        "contained": 2,
+        "hpLost": 230,
+        "overlap": 0,
+        "switches": 14,
+        "reversals": [],
+        "aimChecks": 128,
+        "ineffectiveAim": 0,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E2",
+            "time": 42.76
+          },
+          {
+            "id": "E4",
+            "time": 51.42
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "7c071c0d28c5be48c9be2ed7e6c1f2139af5a4a0e6814922daaa3059de6dc334"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "ward",
+      "inputHash": "92b9059fc4435be3e2f6adb84f3f18c0aef04d6b6119b6c42aea92aef2d8abb4",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 65.4,
+        "contained": 2,
+        "hpLost": 350,
+        "overlap": 0,
+        "switches": 9,
+        "reversals": [],
+        "aimChecks": 144,
+        "ineffectiveAim": 8,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E2",
+            "time": 30.32
+          },
+          {
+            "id": "E3",
+            "time": 60.3
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "f896e66cf2fcb338e9d76c252c018c4996131eb0b04ca38f38b0a1438b556cbb"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 53.4,
+        "contained": 1,
+        "hpLost": 290,
+        "overlap": 0,
+        "switches": 17,
+        "reversals": [],
+        "aimChecks": 41,
+        "ineffectiveAim": 0,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E3",
+            "time": 48.1
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "e01e6caa9ecfce3923e62c19e72416c26478664f1917a236ae845bfba7ce3243"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-1",
+      "inputHash": "27c2ce9d57e07a56bf503793f7a903e7a63c77cd523354d72f3dff9d24b52295",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 177.4,
+        "contained": 2,
+        "hpLost": 80,
+        "overlap": 0,
+        "switches": 30,
+        "reversals": [],
+        "aimChecks": 339,
+        "ineffectiveAim": 160,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "E4",
+            "time": 135.34
+          },
+          {
+            "id": "E6",
+            "time": 173.86
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "427653f7fa29680263c9105ab2008177f6c87b77cdd1f171484d8b6a16b6b8b2"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 223.4,
+        "contained": 2,
+        "hpLost": 190,
+        "overlap": 0,
+        "switches": 29,
+        "reversals": [],
+        "aimChecks": 352,
+        "ineffectiveAim": 0,
+        "objectives": [],
+        "containOrders": [
+          {
+            "id": "BOSS",
+            "time": 184.94
+          },
+          {
+            "id": "E6",
+            "time": 219.14
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "8e21d0b78ba25c92c16f1656b7c36caf674e730705b3defdda5b080d0ef6ab98"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-2",
+      "inputHash": "d5a4877db6f00997bc7f0e6080199f242ce542f177b8836bdc9719827285053c",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 157.4,
+        "contained": 5,
+        "hpLost": 210,
+        "overlap": 0,
+        "switches": 13,
+        "reversals": [],
+        "aimChecks": 373,
+        "ineffectiveAim": 219,
+        "objectives": [
+          {
+            "event": "capture",
+            "time": 157.4
+          }
+        ],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 33.88
+          },
+          {
+            "id": "E2",
+            "time": 90
+          },
+          {
+            "id": "E4",
+            "time": 96.94
+          },
+          {
+            "id": "BOSS",
+            "time": 125.6
+          },
+          {
+            "id": "E3",
+            "time": 151.7
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "4eaabc4cedd73f7c6a6cdaa3ca52575db8844189d77ac1bd3feb76206648d1d0"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "time": 125.4,
+        "contained": 4,
+        "hpLost": 130,
+        "overlap": 0,
+        "switches": 18,
+        "reversals": [],
+        "aimChecks": 305,
+        "ineffectiveAim": 0,
+        "objectives": [
+          {
+            "event": "capture",
+            "time": 125.4
+          }
+        ],
+        "containOrders": [
+          {
+            "id": "E1",
+            "time": 33.88
+          },
+          {
+            "id": "E4",
+            "time": 86.78
+          },
+          {
+            "id": "BOSS",
+            "time": 96.06
+          },
+          {
+            "id": "E3",
+            "time": 119.7
+          }
+        ],
+        "armorCooldownErrors": 0,
+        "digest": "71f9080e5233dd06355825c488e680a3d59c1652838dbb5d5be1c632c64571af"
+      },
+      "roundUnchanged": true
+    }
+  ]
+}

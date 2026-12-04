@@ -13,7 +13,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const original = engineSource ?? fs.readFileSync(enginePath, 'utf8');
   const digest = hash(original);
   const step2 = engineSource !== undefined && digest === 'bb21c4c388ad7f708871b0bf061ad265e7303227ceb90109f9d50e90cda7aaaa';
-  if (!step2 && digest !== 'f62328cd0fd2e310cd7c12e990a21a6636dda84c76ba6048f6f911156bafa333') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step3 = engineSource !== undefined && digest === 'f62328cd0fd2e310cd7c12e990a21a6636dda84c76ba6048f6f911156bafa333';
+  const legacy = step2 || step3;
+  if (!legacy && digest !== '64c403a948e939905bd79952fdf5e2ad93e85c2de08f91bff483afe66cee90ec') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -42,7 +44,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
     source = source.slice(0,start)+part+source.slice(end);
   }
   tagReturns('opMove','routSpot', ['contain_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate','stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
-  function tagShoot() { tagReturns('opShoot','noteOpCross', ['inactive','retreat','busy_rescue_or_contain','not_entered','reload_wait','tactical_reload','no_targetable','contain_target_excluded','other_floor_excluded','out_of_range_excluded','no_visible_pool','no_zone_targets','empty_reload','dry','jam','armor_absorbed','shot_resolved']); }
+  function tagShoot() { tagReturns('opShoot','noteOpCross', ['inactive','retreat','busy_rescue_or_contain','not_entered','reload_wait','tactical_reload','no_targetable','contain_target_excluded','other_floor_excluded',...(legacy ? ['out_of_range_excluded'] : []),'no_visible_pool','no_zone_targets','empty_reload','dry','jam','armor_absorbed','shot_resolved']); }
   replace('      return s;\n    }\n\n    /* 压制战术窗口', `      dd('score',{op:op.id,target:e.id,score:s,cover:cover,distance:d,priority:PLAN.priority,hp:e.hp,armor:e.armorHp,behavior:e.behavior});
       return s;
     }
@@ -55,8 +57,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   replace('      var target = targets[0];\n      /* v3.10.0 诊断', `      var target = targets[0];
       dd('target',{op:op.id,target:target.id,rawBest:rawBest,pool:pool.map(function(e){return e.id;}),ordered:targets.map(function(e){return e.id;})});
       /* v3.10.0 诊断`);
-  replace('      var foe = nearestEnemyOf(op);\n      if (!foe) op.coverAdvance = null;', `      var foe = nearestEnemyOf(op);
-      dd('move-target',{op:op.id,target:foe&&foe.id,why:'nearest_targetable_same_floor'});
+  replace('      if (!foe) op.coverAdvance = null;', `      dd('move-target',{op:op.id,target:foe&&foe.id,why:${JSON.stringify(legacy ? 'nearest_targetable_same_floor' : 'visible_priority_or_search')}});
       if (!foe) op.coverAdvance = null;`);
   replace('      if (!path || !path.length) return false;\n      /* v3.5.0', `      dd('route-request',{id:entity.id,side:side,reason:reason,path:path});
       if (!path || !path.length) { dd('route-reject',{id:entity.id,reason:'empty'}); return false; }
@@ -68,9 +69,22 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
           coverMove.held = true;`);
   replace('        var rtSpd = rtSpeedOf(speed, side);', `        dd('route-accepted',{id:entity.id,side:side,reason:reason,length:len,path:path});
         var rtSpd = rtSpeedOf(speed, side);`);
-  replace('        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;\n        return opSp.sight(op.x, op.y, e.x, e.y);', `        var dv=TAC.dist(op.x,op.y,e.x,e.y), vv=visionBetween(opSp,op,e);
+  if (legacy) {
+    replace('        if (TAC.dist(op.x, op.y, e.x, e.y) > visionBetween(opSp, op, e)) return false;\n        return opSp.sight(op.x, op.y, e.x, e.y);', `        var dv=TAC.dist(op.x,op.y,e.x,e.y), vv=visionBetween(opSp,op,e);
         if(dv>vv) { dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:'out_of_range'}); return false; }
         var sv=opSp.sight(op.x,op.y,e.x,e.y); dd('sight',{op:op.id,target:e.id,distance:dv,range:vv,reason:sv?'eligible':'blocked'}); return sv;`);
+  } else {
+    replace('        return canSeeTarget(op, e, opSp);', `        var visible=canSeeTarget(op, e, opSp);
+        dd('sight',{op:op.id,target:e.id,reason:visible?'eligible':'blocked_or_out_of_range'});
+        return visible;`);
+    replace('        if (foe) ent.facing = Math.atan2(foe.y - ent.y, foe.x - ent.x);', `        dd('op-aim',{op:ent.id,target:foe&&foe.id,ineffective:!!foe&&(foe.id===rtCmd.containId||(MULTI&&foe.floor!==ent.floor)||foe.hidden||TAC.dist(ent.x,ent.y,foe.x,foe.y)>visionBetween(spOf(ent),ent,foe)||!spOf(ent).sight(ent.x,ent.y,foe.x,foe.y))});
+        if (foe) ent.facing = Math.atan2(foe.y - ent.y, foe.x - ent.x);`);
+    replace('      if (RT_MODE) {\n        op.lastShotTarget = target.id;', `      dd('shot-notified',{op:op.id,target:target.id,reports:reportQ.length-reportsBefore,crossfire:!!(target._ocf&&target._ocf[target._ocf.length-1].id===op.id)});
+      if (RT_MODE) {
+        op.lastShotTarget = target.id;`);
+  }
+  if (legacy) replace('        var foe = nearestEnemyOf(ent);', `        var foe = nearestEnemyOf(ent);
+        dd('op-aim',{op:ent.id,target:foe&&foe.id,ineffective:!!foe&&(foe.id===rtCmd.containId||TAC.dist(ent.x,ent.y,foe.x,foe.y)>visionBetween(spOf(ent),ent,foe)||!spOf(ent).sight(ent.x,ent.y,foe.x,foe.y))});`);
   const cooldownLine = step2
     ? '          operators[oi].fireCd = fired ? rtOpCd(operators[oi]) : 0.5;'
     : '          else shooter.fireCd = shooter.reloadT > 0 ? 0 : 0.5;';
@@ -82,7 +96,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   if (!step2) {
     replace('    function recordOpShot(op, target) {', `    function recordOpShot(op, target) {
       var reportsBefore = reportQ.length;`);
-    replace('      noteOpCross(target, op);\n    }', `      noteOpCross(target, op);
+    if (legacy) replace('      noteOpCross(target, op);\n    }', `      noteOpCross(target, op);
       dd('shot-notified',{op:op.id,target:target.id,reports:reportQ.length-reportsBefore,crossfire:!!(target._ocf&&target._ocf[target._ocf.length-1].id===op.id)});
     }`);
   }
@@ -91,7 +105,8 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
         opMove=dw(opMove,'move'); opShoot=dw(opShoot,'shoot'); dd.wrapped=true;
         spaces.forEach(function(space,floor) { var originalPath=space.findPath; space.findPath=function() { var args=Array.prototype.slice.call(arguments), result=originalPath.apply(space,args); dd('path-result',{floor:floor,from:{x:args[0],y:args[1]},to:{x:args[2],y:args[3]},bodyAware:!!args[4],found:!!result,path:result}); return result; }; });
       }
-      root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd,emitCover:function(o,e,p){return emitMove(o,'op',p,'advance',15,{foe:e});},advanceRoute:function(o,dt){return rtAdvanceRoute(o,dt,[]);}};
+      root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd,emitCover:function(o,e,p){return emitMove(o,'op',p,'advance',15,{foe:e});},advanceRoute:function(o,dt){return rtAdvanceRoute(o,dt,[]);},
+         aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}};
 `);
   tagShoot();
   replace('    function ev(kind, data) {', `    function ev(kind, data) {

@@ -16,7 +16,7 @@ const sources = new URL('../app/src/js/', import.meta.url);
 // Keep the classic script order aligned with tools/build.mjs.
 const scriptFiles = [
   'audio.js', 'missions.js', 'tactics.js', 'generator.js', 'characters.js',
-  'quips.js', 'engine.js', 'run.js', 'preparation.js', 'archive.js',
+  'quips.js', 'engine.js', 'run.js', 'preparation.js', 'content-update.js', 'archive.js',
   'tacview.js', 'aar.js', 'tour.js', 'app.js',
 ];
 const assetFiles = [

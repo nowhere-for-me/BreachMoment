@@ -11,13 +11,17 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
 
+    private static final String ENTRY_URL = "file:///android_asset/index.html";
+    private static final String CONTENT_BRIDGE_NAME = "CQBContentNative";
     private WebView webView;
+    private ContentUpdateBridge contentBridge;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -53,13 +57,40 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(true);
+        // Packaged android_asset URLs keep working with general file access disabled.
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setTextZoom(100);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
-        webView.setWebViewClient(new WebViewClient());
-        webView.loadUrl("file:///android_asset/index.html");
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // The sole document is loaded explicitly below. The packaged index CSP
+                // disallows frames too, since the JS interface would be visible in each frame.
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (!ENTRY_URL.equals(url)) {
+                    revokeContentBridge();
+                    view.stopLoading();
+                }
+            }
+        });
+        contentBridge = new ContentUpdateBridge(BuildConfig.CONTENT_REPO, BuildConfig.CONTENT_PUBLIC_KEY);
+        webView.addJavascriptInterface(contentBridge, CONTENT_BRIDGE_NAME);
+        webView.loadUrl(ENTRY_URL);
 
         setContentView(webView);
         applyImmersiveMode();
@@ -122,8 +153,17 @@ public class MainActivity extends Activity {
         applyImmersiveMode();
     }
 
+    private void revokeContentBridge() {
+        if (contentBridge != null) {
+            contentBridge.close();
+            contentBridge = null;
+            webView.removeJavascriptInterface(CONTENT_BRIDGE_NAME);
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        revokeContentBridge();
         if (webView != null) {
             webView.destroy();
             webView = null;

@@ -622,6 +622,21 @@
 
   /* ---------- 主入口：generate(seed, opts) ---------- */
 
+  function pickObjective(rng, weights) {
+    if (!weights || !OBJECTIVE_POOL.every(function (kind) {
+      var weight = weights[kind];
+      return typeof weight === 'number' && Math.floor(weight) === weight && weight >= 1 && weight <= 20;
+    })) return pick(rng, OBJECTIVE_POOL);
+    var total = 0;
+    OBJECTIVE_POOL.forEach(function (kind) { total += weights[kind]; });
+    var draw = rng() * total;
+    for (var idx = 0; idx < OBJECTIVE_POOL.length; idx++) {
+      draw -= weights[OBJECTIVE_POOL[idx]];
+      if (draw < 0) return OBJECTIVE_POOL[idx];
+    }
+    return OBJECTIVE_POOL[OBJECTIVE_POOL.length - 1];
+  }
+
   function generate(seed, opts) {
     opts = opts || {};
     var rng = mulberry32(hashString('gen|' + String(seed)));
@@ -648,7 +663,7 @@
     }
 
     /* 目标 */
-    var objKind = forceObjective || pick(rng, OBJECTIVE_POOL);
+    var objKind = forceObjective || pickObjective(rng, opts.objectiveWeights);
     var objective = buildObjective(rng, objKind, floorCount);
 
     /* 1) 每层生成壳（墙 + 入口） */
@@ -931,6 +946,13 @@
       escape: escape,
       boss: boss ? { floor: boss.floor, label: boss.label } : null
     };
+
+    if (opts.content && opts.content.revision > 0) {
+      mission.contentRevision = opts.content.revision;
+      if (opts.content.brief && opts.content.brief[objKind]) {
+        mission.contentBrief = opts.content.brief[objKind];
+      }
+    }
 
     /* 首层 layout/entries/overwatch 兼容别名 */
     mission.layout = buildLayout(shells[0], 'F1 · ' + themes[0].name);

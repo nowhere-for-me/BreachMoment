@@ -1137,7 +1137,7 @@
      一次「开始行动」= 一场随机生成的多层实时战斗（决策 #1）。
      旧 6 层路线结构仍保留给 buildMap 与回归测试，主流程走 single 模式。 */
 
-  function makeRunMission(seedStr, diff) {
+  function makeRunMission(seedStr, diff, content) {
     if (!GEN || !GEN.generate) return null;
     /* 生成器偶尔会因「敌方连通」校验连续 5 次失败而抛错（实测 <1/300）。
        主流程不能因为一次坏布局崩掉：换盐重试 3 次，仍失败则退回带时间戳的种子。 */
@@ -1148,13 +1148,14 @@
       darkChance: d0.darkChance == null ? 0.35 : d0.darkChance,
       alertBonus: d0.alertBonus || 0
     };
+    var options = { tune: tune, objectiveWeights: content && content.weights, content: content };
     var m = null;
     var salts = ['', '-b', '-c'];
     for (var i = 0; i < salts.length && !m; i++) {
-      try { m = GEN.generate(String(seedStr) + salts[i], { tune: tune }); } catch (e) { m = null; }
+      try { m = GEN.generate(String(seedStr) + salts[i], options); } catch (e) { m = null; }
     }
     if (!m) {
-      try { m = GEN.generate('fb-' + Date.now(), { tune: tune }); } catch (e2) { m = null; }
+      try { m = GEN.generate('fb-' + Date.now(), options); } catch (e2) { m = null; }
     }
     if (!m) return null;
     /* 威胁等级 = 楼层深度 + 难度增兵，大厅/简报共用同一口径 */
@@ -1218,7 +1219,7 @@
     });
 
     /* v3.0 主流程：单场随机行动 */
-    var singleMission = (opts && opts.single) ? makeRunMission(seed, diff) : null;
+    var singleMission = (opts && opts.single) ? makeRunMission(seed, diff, opts.content) : null;
     if (singleMission) {
       placeEchoShell(singleMission, seed);
       var opNode = makeRunNode(singleMission, diff, id);

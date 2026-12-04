@@ -9,6 +9,8 @@
   var PREP = window.CQBPreparation;
   var AUDIO = window.CQBAudio;
   var TAC = window.CQBTac;
+  var contentUpdates;
+  var contentMessage = '';
   var ARSENAL = DATA.ARSENAL;
   var SQUAD = DATA.SQUAD;
   var MISSIONS = DATA.MISSIONS;
@@ -268,7 +270,7 @@
     if (!roster.length) roster = state.meta.characters.filter(function (c) { return deployableChar(c) && !RUN.isSupportChar(c); }).slice(0, 4).map(characterToOperative);
     if (!roster.length) return null;
     RUN.saveMeta(state.meta);
-    var run = RUN.createRun(state.meta, nextId, roster, difficultyId, { single: true });
+    var run = RUN.createRun(state.meta, nextId, roster, difficultyId, { single: true, content: contentUpdates.content() });
     if (!run || !run.single || !run.mission) return null;
     syncRunSquad(run, roster);
     saveRun(run);
@@ -1282,6 +1284,7 @@
     }).join('') + '</div>';
     html += '<div class="prep-head"><div><h2>' + titles[d.step] + '</h2><p>' + instructions[d.step] + '</p></div><span>' + esc(RUN.difficultyById(state.run.difficulty).name) + ' · ' + ((state.mission.floors || []).length || 1) + ' 层</span></div>';
     if (d.step === 0) {
+      if (state.mission.contentBrief) html += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
       if (state.mission.echoFloor != null) html += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       html += '<div class="prep-section-label">已选 ' + d.selectedIds.length + ' / 4 <span>选择顺序决定队内编号</span></div><div class="prep-member-grid">' + state.meta.characters.map(prepMemberCard).join('') + d.selectedIds.filter(function (id) { return !findMetaChar(id); }).map(function (id) { return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>队员已离队</strong><span>' + esc(id) + '</span><span class="prep-selection">点击移除失效选择</span></span></button>'; }).join('') + '</div>';
       var sniper = RUN.sniperOf(state.meta);
@@ -3262,7 +3265,7 @@
           '<h4 class="cd-h">收容措施</h4>' +
           '<ol class="ad-measures">' + measures + '</ol>' +
           '<h4 class="cd-h">异常表现</h4>' +
-          '<blockquote class="ad-desc">' + esc(sp.desc) + '</blockquote>' + captureDetails +
+          '<blockquote class="ad-desc">' + esc(contentUpdates.content().archive[id] || sp.desc) + '</blockquote>' + captureDetails +
         '</div>' +
         '<div class="ad-col">' +
           '<h4 class="cd-h">效能</h4>' +
@@ -4220,8 +4223,60 @@
           '<h4>胜负条件</h4>' +
           '<p>所有目标类型都要求清光现场的活跃收容体；人质要活着、抓捕目标不能被击毙或逃脱、样本箱不能被带离。目标达成即在原地结算，不需要走回入口。时限耗尽、全队失去行动能力或主动撤离都判定失败；成功后可在基地领取战利品（3 件异常装备选 1）。</p>' +
         '</div>',
-    }
+    },
+    { id: 'content', label: '内容更新', html: contentSettingsHTML() }
     ];
+  }
+
+  function contentVersion(rev) {
+    return rev === 0 ? '内置版' : 'v' + rev;
+  }
+
+  function contentSettingsHTML() {
+    var update = contentUpdates.status();
+    var disabled = update.busy ? ' disabled' : '';
+    var html = '<div class="help-section"><h4>当前内容 ' + contentVersion(update.active) + '</h4>' +
+      '<p>更新异常装备档案、行动简报和任务类型权重。简报与任务权重在生成新行动时生效。</p>' +
+      '<p role="status" data-content-status>' + esc(contentMessage || (update.configured ?
+        '可手动检查 GitHub Releases 上的更新。' : '尚未配置更新来源。')) + '</p>';
+    if (update.configured) html += '<button class="btn ghost" data-content-action="check"' + disabled + '>检查更新</button> ';
+    if (update.offered) {
+      var size = Math.max(0.1, Math.ceil(update.offered.bytes / 102.4) / 10);
+      html += '<p>可用版本 ' + contentVersion(update.offered.revision) + ' · 约 ' + size + ' KiB</p>' +
+        '<p>' + esc(update.offered.notes) + '</p>' +
+        '<button class="btn primary" data-content-action="download"' + disabled + '>确认下载</button> ';
+    }
+    if (update.latest && update.active !== update.latest) {
+      html += '<button class="btn ghost" data-content-action="' + update.latest + '"' + disabled + '>启用 ' + contentVersion(update.latest) + '</button> ';
+    }
+    if (update.previous && update.active !== update.previous) {
+      html += '<button class="btn ghost" data-content-action="' + update.previous + '"' + disabled + '>切换到 ' + contentVersion(update.previous) + '</button> ';
+    }
+    if (update.active) html += '<button class="btn ghost" data-content-action="0"' + disabled + '>恢复内置版</button>';
+    return html + '</div>';
+  }
+
+  function handleContentAction(action) {
+    var notices = {
+      busy: '正在处理更新。', network: '无法获取更新，请稍后重试。',
+      invalid: '更新校验失败，已保留当前版本。', storage: '保存失败，已保留当前版本。',
+      current: '没有比本机缓存更新的版本。', available: '签名清单已验证。',
+      installed: '更新已启用。', selected: '已切换内容版本。'
+    };
+    function refresh() {
+      if (currentScreen() === 'help' && state.helpTab === 'content') renderHelp('content');
+    }
+    function report(result) {
+      contentMessage = notices[result];
+      refresh();
+    }
+    if (action === 'check' || action === 'download') {
+      contentMessage = action === 'check' ? '正在检查更新…' : '正在下载并校验…';
+      contentUpdates[action](report);
+      refresh();
+    } else if (/^(0|[1-9]\d{0,9})$/.test(action)) {
+      report(contentUpdates.select(Number(action)) ? 'selected' : 'storage');
+    }
   }
 
   function renderHelp(tab) {
@@ -4567,6 +4622,12 @@
 
     /* ---------- 独立页：手册 ---------- */
     $('help-body').addEventListener('click', function (e) {
+      var updateButton = e.target.closest('[data-content-action]');
+      if (updateButton) {
+        AUDIO.click();
+        handleContentAction(updateButton.getAttribute('data-content-action'));
+        return;
+      }
       if (e.target.closest('[data-start-tour]')) {
         AUDIO.click();
         state.overlayReturn = 'landing';
@@ -4671,6 +4732,10 @@
   }
 
   function init() {
+    var contentStorage = null;
+    try { contentStorage = window.localStorage; } catch (err) { /* store unavailable */ }
+    contentUpdates = window.CQBContentUpdate.updater(window.CQBContentNative, contentStorage,
+      RUN.SPECIALS.map(function (sp) { return sp.id; }));
     state.meta = RUN.loadMeta();
     state.settings = loadSettings();
     migrateLegacyProfile();

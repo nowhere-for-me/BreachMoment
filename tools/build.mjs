@@ -26,6 +26,7 @@ const ORDER = [
   'engine.js',
   'run.js',
   'preparation.js',
+  'content-update.js',
   'archive.js',    /* v3.15.0 档案馆内容层：纯数据，app.js 只读 */
   /* v3.5.3：log.js 不再进包——战斗日志 UI 已移除，app.js 不再引用 CQBLog。
      文件保留给 test/sim-test.js 核对事件文案完整性。 */

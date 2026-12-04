@@ -2,6 +2,14 @@ plugins {
     id("com.android.application")
 }
 
+// Optional public verification inputs. Restrict the strings before embedding them in Java.
+val contentRepo = providers.gradleProperty("contentRepo").orNull.orEmpty()
+    .takeIf { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}")) }
+    .orEmpty()
+val contentPublicKey = providers.gradleProperty("contentPublicKey").orNull.orEmpty()
+    .takeIf { it.length <= 8192 && it.matches(Regex("[A-Za-z0-9+/]*={0,2}")) }
+    .orEmpty()
+
 android {
     namespace = "com.breachmoment.game"
     compileSdk = 35
@@ -12,6 +20,12 @@ android {
         targetSdk = 35
         versionCode = 52
         versionName = "3.15.0"
+        buildConfigField("String", "CONTENT_REPO", "\"$contentRepo\"")
+        buildConfigField("String", "CONTENT_PUBLIC_KEY", "\"$contentPublicKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
@@ -45,7 +59,7 @@ android {
 // 必须与 tools/build.mjs 的 ORDER 一致（log.js 只给测试用，不进包）
 val webSourceNames = listOf(
     "audio", "missions", "tactics", "generator", "characters", "quips",
-    "engine", "run", "archive", "tacview", "aar", "tour", "app"
+    "engine", "run", "preparation", "content-update", "archive", "tacview", "aar", "tour", "app"
 )
 val webSources = webSourceNames.map { layout.projectDirectory.file("src/js/$it.js") }
 val webBundle = layout.projectDirectory.file("src/main/assets/js/app.min.js")

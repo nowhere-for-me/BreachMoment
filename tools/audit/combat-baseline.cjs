@@ -3,7 +3,6 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),crypto=requ
 const {load,ROOT,hash}=require('./combat-diagnostic.cjs');
 const DATA=require(path.join(ROOT,'app/src/js/missions'));global.CQB_DATA=DATA;
 const RUN=require(path.join(ROOT,'app/src/js/run')),GEN=require(path.join(ROOT,'app/src/js/generator'));
-const ENGINE=require(path.join(ROOT,'app/src/js/engine'));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function input(id){
  const roster=DATA.SQUAD.map((o,i)=>({...o,hpMax:100,callsign:'DIAG-'+(i+1)}));
@@ -14,7 +13,7 @@ function input(id){
  const plan=Object.assign(RUN.autoPlan(m,posture,loadout,roster).plan,{priority:'threat',sweepOrder:'none',retreatHp:0,retreatLoss:0,reloadAt:0.35,gearWhen:'auto'});
  return {id,mission:m,plan,loadout,roster,seed:'combat-baseline-'+id,opts:{realtime:true,hold:true,difficulty:RUN.difficultyById('standard'),specials:{}},dt:0.1,maxSteps:3600};
 }
-function execute(engine,fixture,diag){
+function execute(engine,fixture,diag,observe){
  const s=engine.simulate(clone(fixture.mission),clone(fixture.plan),clone(fixture.loadout),fixture.seed,clone(fixture.roster),clone(fixture.opts));
  assert(s.valid,JSON.stringify(s.errors));
  const digest=crypto.createHash('sha256');let steps=0,events=0; const last=new Map(),windows=[],samples=[];
@@ -22,6 +21,7 @@ function execute(engine,fixture,diag){
  while(!s.done()&&steps<fixture.maxSteps){
   s.step(fixture.dt);steps++;
   const snap=s.snapshot(), ev=s.drain();consume(snap);consume(ev);events+=ev.length;
+  if(observe)observe(s.elapsed(),snap);
   if(steps%10===0&&diag){
    const intern=diag.fixture();
    for(const o of intern.ops){
@@ -45,6 +45,7 @@ function summarize(d,run){
  return {counts,branches,rejects,targetChanges:changed.length,targetChangeExamples:changed.slice(0,10),armorUndefinedCooldown:armorUndefined,stationaryRouteSamples:run.windows.length,stationaryExamples:run.windows.slice(0,12),dropped:d.dropped()};
 }
 function main(){
+ const ENGINE=require(path.join(ROOT,'app/src/js/engine'));
  const arg=process.argv.slice(2),caseAt=arg.indexOf('--case'),outAt=arg.indexOf('--out');
  const replayAt=arg.indexOf('--replay');
  const replay=replayAt>=0?JSON.parse(fs.readFileSync(arg[replayAt+1],'utf8')):null;

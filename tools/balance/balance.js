@@ -11,29 +11,25 @@
 global.CQB_DATA = require(require('path').join(__dirname, '../../app/src/js/missions.js'));
 const path = require('path');
 const RUN = require(path.join(__dirname, '../../app/src/js/run.js'));
-const ENGINE = require(path.join(__dirname, '../../app/src/js/engine.js'));
 const DATA = global.CQB_DATA;
-
-const argv = process.argv.slice(2);
-function arg(name, def) {
-  const hit = argv.find((a) => a.startsWith('--' + name + '='));
-  return hit ? hit.slice(name.length + 3) : def;
-}
-const flag = (name) => argv.includes('--' + name);
-
-const N = Number(arg('n', 3000));
-const posture = arg('posture', 'stealth');
-const difficulties = arg('diffs', 'standard,high,containment').split(',');
-const sniperMode = arg('sniper', 'none'); /* none | always | mix40 */
+const defaults = { posture: 'stealth', difficulties: 'standard,high,containment', sniper: 'none' };
 
 const roster = DATA.SQUAD.map((o, i) => Object.assign({}, o, { callsign: 'BR-04-' + (i + 1) }));
 const squad = {};
 roster.forEach((o) => { squad[o.id] = { special: null, pollution: 0, injury: 0, status: 'ok' }; });
 const sniperUnit = { id: 'SN1', callsign: 'OW-1', name: '基准狙击手', cls: 'sniper', skill: { id: 'weakPoint' } };
 
-function runOne(diffId, i, withSniper) {
+function usesSniper(mode, i) {
+  return mode === 'always' || (mode === 'mix40' && (i * 7919) % 100 < 40);
+}
+
+function balanceSeed(diffId, i, posture, withSniper) {
+  return 'bal-' + diffId + '-' + posture + (withSniper ? '-sn' : '') + '-' + i;
+}
+
+function runOne(engine, diffId, i, posture, withSniper) {
   const diff = RUN.difficultyById(diffId);
-  const seed = 'bal-' + diffId + '-' + posture + (withSniper ? '-sn' : '') + '-' + i;
+  const seed = balanceSeed(diffId, i, posture, withSniper);
   const m0 = RUN.makeRunMission(seed, diff);
   if (!m0) return null;
   const node = RUN.makeRunNode(m0, diff, seed);
@@ -41,7 +37,7 @@ function runOne(diffId, i, withSniper) {
   const m = RUN.missionForNode(run, node);
   const auto = RUN.autoLoadout(m, posture, roster);
   const p = RUN.autoPlan(m, posture, auto.loadout, roster);
-  const r = ENGINE.simulate(m, p.plan, auto.loadout, seed, roster, {
+  const r = engine.simulate(m, p.plan, auto.loadout, seed, roster, {
     specials: RUN.effectsFor(run, roster),
     squad: squad,
     alert: 0,
@@ -53,6 +49,20 @@ function runOne(diffId, i, withSniper) {
   return r;
 }
 
+module.exports = { defaults, usesSniper, balanceSeed, runOne };
+if (require.main !== module) return;
+
+const ENGINE = require(path.join(__dirname, '../../app/src/js/engine.js'));
+const argv = process.argv.slice(2);
+function arg(name, def) {
+  const hit = argv.find((a) => a.startsWith('--' + name + '='));
+  return hit ? hit.slice(name.length + 3) : def;
+}
+const flag = (name) => argv.includes('--' + name);
+const N = Number(arg('n', 3000));
+const posture = arg('posture', defaults.posture);
+const difficulties = arg('diffs', defaults.difficulties).split(',');
+const sniperMode = arg('sniper', defaults.sniper); /* none | always | mix40 */
 const rows = [];
 const t0 = Date.now();
 for (const d of difficulties) {
@@ -62,8 +72,8 @@ for (const d of difficulties) {
   const reasons = {};
   const byType = {};
   for (let i = 0; i < N; i++) {
-    const withSn = sniperMode === 'always' ? true : sniperMode === 'mix40' ? ((i * 7919) % 100 < 40) : false;
-    const r = runOne(d, i, withSn);
+    const withSn = usesSniper(sniperMode, i);
+    const r = runOne(ENGINE, d, i, posture, withSn);
     if (!r || !r.stats) continue;
     n++;
     if (withSn) { snN++; if (r.stats.success) snWin++; }

@@ -610,7 +610,7 @@
       return RTC.VISION;
     }
 
-    function inStairCell(sp, ent) {
+    function inStairCell(sp, ent, targetFloor) {
       var stairs = sp.stairs || [];
       /* 判定留出 1.6 的单位半径：单位站在楼梯边缘（坐标已被 nearestFree
          推到格子外侧）时旧判定为 false，同时又「已经在楼梯旁不用再走」，
@@ -618,6 +618,7 @@
       var pad = 1.6;
       for (var i = 0; i < stairs.length; i++) {
         var s = stairs[i];
+        if (targetFloor != null && s.toFloors.indexOf(targetFloor) < 0) continue;
         if (ent.x > s.x - pad && ent.x < s.x + s.w + pad &&
             ent.y > s.y - pad && ent.y < s.y + s.h + pad) return s;
       }
@@ -1088,7 +1089,7 @@
       dodge: '闪避'
     };
 
-    function emitMove(entity, side, path, reason, speed, coverMove) {
+    function emitMove(entity, side, path, reason, speed, coverMove, acceptEnd) {
       if (!path || !path.length) return false;
       /* v3.5.0：这条线要擦过敌对单位时，带身体重算一次，改走绕行路线 */
       if (RT_MODE) {
@@ -1099,6 +1100,8 @@
       if (len < 0.6) return false;
       var last = path[path.length - 1];
       if (RT_MODE) {
+        /* 寻路吸附或绕开身体后，按实际落点复核移动收益。 */
+        if (acceptEnd && !acceptEnd(last)) return false;
         if (coverMove && holdInsteadOfReturn(entity, coverMove.foe, last, len, spOf(entity))) {
           coverMove.held = true;
           return false;
@@ -1271,12 +1274,16 @@
        参考项目里这条叫「不打断执行者」：一句话就能把绕到一半的人拽回去，
        那包抄永远走不完。 */
     function isFlanking(en) {
-      return en.routeReason === 'flank' || en.routeReason === 'pincer';
+      return (!RT_MODE || !!en.route) && (en.routeReason === 'flank' || en.routeReason === 'pincer');
     }
 
     function senseInit(en) {
       if (!en.sense) en.sense = { known: null, at: -99, suspect: 0, seenId: null, react: 0 };
       return en.sense;
+    }
+
+    function knownContact(s) {
+      return rtElapsed - s.at <= (s.fromReport ? REPORT.TTL : SENSE.LOSE_SEC) ? s.known : null;
     }
 
     /* 敌人此刻能否「知道」这名队员的存在 */
@@ -1313,7 +1320,7 @@
         if (TAC.dist(en.x, en.y, x, y) > radius) return;
         if (isFlanking(en)) return;
         reportQ.push({
-          en: en, at: rtElapsed + REPORT.NOISE,
+          en: en, at: rtElapsed + REPORT.NOISE, observedAt: rtElapsed,
           x: x, y: y, err: exact ? REPORT.ERR : REPORT.NOISE_ERR,
           exact: !!exact
         });
@@ -1333,6 +1340,7 @@
         var fresh = s.seenId !== seen.id || (rtElapsed - s.at) > 4;
         s.known = { x: seen.x, y: seen.y };
         s.at = rtElapsed;
+        s.fromReport = false;
         s.suspect = 10;
         s.seenId = seen.id;
         if (fresh) {
@@ -1345,7 +1353,7 @@
             if (TAC.dist(en.x, en.y, mate.x, mate.y) > SENSE.SHOUT_R) return;
             if (isFlanking(mate)) return;
             reportQ.push({
-              en: mate, from: en.id,
+              en: mate, from: en.id, observedAt: rtElapsed,
               /* 三个人的小队喊话不用等：人就在隔壁房间，频道也不挤。
                  小局（belfry 这类 3 敌任务）如果不给这条，感知削弱会把
                  「带狙击」顶到 93%（超出非无脑必胜的 92% 线）。 */
@@ -1355,11 +1363,10 @@
             });
           });
         }
-        s.lastSeeAt = rtElapsed;
         return seen;
       }
       s.suspect = Math.max(0, s.suspect - RTC.BEAT);
-      if (s.known && (rtElapsed - s.at) > SENSE.LOSE_SEC) s.known = null;
+      if (s.known && !knownContact(s)) s.known = null;
       s.seenId = null;
       return null;
     }
@@ -1370,14 +1377,12 @@
       if (!en || en.status !== 'active' || en.hp <= 0 || en.hidden) return;
       if (isFlanking(en)) return;             /* 迟到期间已经开跑包抄了 */
       var s = senseInit(en);
-      if (s.lastSeeAt != null && s.lastSeeAt > r.at - 0.02) return;  /* 自己看得更准 */
+      if (s.at > r.observedAt || (s.at === r.observedAt && !s.fromReport)) return;
       var a = repRng() * Math.PI * 2;
       var rad = r.err * (0.35 + repRng() * 0.65);
       s.known = { x: r.x + Math.cos(a) * rad, y: r.y + Math.sin(a) * rad };
-      s.at = rtElapsed;
-      s.heardAt = rtElapsed;
-      s.heardX = s.known.x;
-      s.heardY = s.known.y;
+      s.at = r.observedAt;
+      s.fromReport = true;
       s.suspect = Math.max(s.suspect, r.exact ? 6 : 3.5);
     }
 
@@ -1738,8 +1743,12 @@
       if (!MULTI) return null;
       if (op.stairTarget != null) return op.stairTarget;
       var kind = missionKind(mission);
-      if (kind === 'rescue' && hostage && hostage.status === 'safe') return hostage.floor;
-      if (kind === 'capture' && hvt && hvt.status === 'active') return hvt.floor;
+      /* 任务层仍有战斗时优先前往。该层已清空后按原有清剿规则继续推进，
+         否则剩余守军留在本层就会让小队长期停在任务层。 */
+      if (kind === 'rescue' && hostage && hostage.status === 'safe' &&
+          (!RT_MODE || !clearedFloors[hostage.floor])) return hostage.floor;
+      if (kind === 'capture' && hvt && hvt.status === 'active' &&
+          (!RT_MODE || !clearedFloors[hvt.floor])) return hvt.floor;
       /* 其余目标：还有敌信号的最近层 */
       for (var i = 0; i < spaces.length; i++) {
         var any = enemies.some(function (e) {
@@ -1773,8 +1782,21 @@
       var list = (MULTI && mission.floors && mission.floors[op.floor])
         ? mission.floors[op.floor].entries
         : mission.entries;
-      if (!list || !list.length) return;
       var sp = spOf(op);
+      if (!list || !list.length) {
+        if (!MULTI || op.floor <= 0 || op.route) return;
+        /* 上层没有出口时，沿现有楼梯逐层退回首层。 */
+        var nextHop = op.floor - 1;
+        var stair = stairToward(op, nextHop);
+        if (!stair) return;
+        if (inStairCell(sp, op, nextHop)) {
+          op.stairTarget = nextHop;
+          return;
+        }
+        var stairPath = sp.findPath(op.x, op.y, stair.x + stair.w / 2, stair.y + stair.h / 2);
+        if (stairPath && emitMove(op, 'op', stairPath, 'retreat', 17)) op.stairTarget = nextHop;
+        return;
+      }
       var cands = list.map(function (e) {
         var spot = sp.nearestFree(e.x, e.y);
         return { entry: e, spot: spot, d: TAC.dist(op.x, op.y, spot.x, spot.y) };
@@ -1869,12 +1891,11 @@
          写隔层目标会被 rtTickStairs 校验作废，导致永远卡在楼梯格。 */
       if (!foe && MULTI) {
         var tf = crossFloorOf(op);
-        var onStair = inStairCell(sp, op);
         if (tf !== null && tf !== op.floor) {
           var stair = stairToward(op, tf);
           if (stair) {
             var nextHop = tf > op.floor ? op.floor + 1 : op.floor - 1;
-            if (onStair && onStair.toFloors.indexOf(nextHop) >= 0) {
+            if (inStairCell(sp, op, nextHop)) {
               op.stairTarget = nextHop; /* 已在正确楼梯格内：等待穿越计时 */
               return;
             }
@@ -2045,10 +2066,19 @@
       }
     }
 
-    /* 敌人移动：应敌→溃退→增援→脱离→转移→找射界→压上
-       顺序即优先级。之前把「压上」放在最前面，导致残敌判定一触发，
-       后面所有战术分支都被跳过——审计里 57.7% 的移动都是直线冲锋。 */
-    function routSpot(en, foe) {
+    /* 实时撤步以决策时看见的威胁为基准，允许短暂断开射界的只有溃退。 */
+    function retreatGain(en, foe, minGain) {
+      var sp = spOf(en);
+      var distance = TAC.dist(en.x, en.y, foe.x, foe.y);
+      var cover = sp.coverAt(en.x, en.y, foe.x, foe.y);
+      return function (end) {
+        return TAC.dist(end.x, end.y, foe.x, foe.y) >= distance + minGain &&
+          sp.coverAt(end.x, end.y, foe.x, foe.y) >= cover - 0.1;
+      };
+    }
+
+    /* 敌人移动按紧迫程度处理，残敌压上留在常规决策之后。 */
+    function routSpot(en, foe, useful) {
       var best = null, bestScore = -1e9;
       var spots = coverSpots(en);
       var sp = spOf(en);
@@ -2057,6 +2087,7 @@
         var dFoe = TAC.dist(s.x, s.y, foe.x, foe.y);
         if (dFoe < 14 || dFoe > 40) continue;
         if (TAC.dist(en.x, en.y, s.x, s.y) > 14) continue;
+        if (useful && !useful(s)) continue;
         if (!sp.walkable(en.x, en.y, s.x, s.y)) continue;
         var cover = sp.coverAt(s.x, s.y, foe.x, foe.y);
         var score = cover * 2.6 + dFoe * 0.09 + rng() * 0.6;
@@ -2065,26 +2096,31 @@
       return best;
     }
 
-    function rallySpot(en) {
+    function rallySpot(en, foe) {
       var best = null, bestScore = -1e9;
       var spots = coverSpots(en);
       var sp = spOf(en);
-      var foes = operators.filter(function (o) {
-        return o.status === 'ok' && o.entered && !o.outside &&
-          (!MULTI || o.floor === en.floor); /* 撤离方向只参考同层队友 */
-      });
-      if (!foes.length) return null;
-      var cx = 0, cy = 0;
-      foes.forEach(function (o) { cx += o.x; cy += o.y; });
-      cx /= foes.length; cy /= foes.length;
+      var cx = foe.x, cy = foe.y;
+      var startDist = RT_MODE ? TAC.dist(en.x, en.y, cx, cy) : 0;
+      if (!RT_MODE) {
+        var foes = operators.filter(function (o) {
+          return o.status === 'ok' && o.entered && !o.outside && (!MULTI || o.floor === en.floor);
+        });
+        if (!foes.length) return null;
+        cx = 0; cy = 0;
+        foes.forEach(function (o) { cx += o.x; cy += o.y; });
+        cx /= foes.length; cy /= foes.length;
+      }
       for (var i = 0; i < spots.length; i++) {
         var s = spots[i];
         var dCenter = TAC.dist(s.x, s.y, cx, cy);
         if (dCenter < 7 || dCenter > 20) continue;
         if (TAC.dist(en.x, en.y, s.x, s.y) > 20) continue;
         if (!sp.walkable(en.x, en.y, s.x, s.y)) continue;
+        if (RT_MODE && (dCenter > startDist - 2 || !sp.sight(s.x, s.y, cx, cy))) continue;
         var cover = sp.coverAt(s.x, s.y, cx, cy);
         var score = cover * 2.2 - Math.abs(dCenter - 12) * 0.16 + rng() * 0.5;
+        if (RT_MODE) score += enemyCrowd(en, s);
         if (score > bestScore) { bestScore = score; best = s; }
       }
       return best;
@@ -2123,6 +2159,8 @@
            立刻去换掩体，routeReason 马上被覆盖成 reposition，用它会永远配不上。 */
         if (m.flankAt == null || rtElapsed - m.flankAt > 10) continue;
         if (m.floor !== en.floor) continue;
+        if (RT_MODE && (m.flankTarget !== foe.id || m.stun > 0 || m.hesitated ||
+            (!isFlanking(m) && !canSense(m, foe)))) continue;
         /* 同伴得真的在绕或已经绕到：已经贴到目标脸上的人没有「对面」可言 */
         if (TAC.dist(m.x, m.y, foe.x, foe.y) > 15) continue;
         if (TAC.dist(m.x, m.y, foe.x, foe.y) < 2.4) continue;
@@ -2174,7 +2212,7 @@
 
     /* v3.7.0 后撤点：远程兵种被贴脸时往后退，而不是站着挨打。
        先找「更远、有视线、有掩体」的现成点；找不到就沿远离方向退一步。 */
-    function backingSpot(en, foe, want) {
+    function backingSpot(en, foe, want, useful) {
       var sp = spOf(en);
       var cur = TAC.dist(en.x, en.y, foe.x, foe.y);
       var spots = coverSpots(en);
@@ -2186,6 +2224,7 @@
         if (dFoe <= cur + 1 || dFoe > want + 6) continue;
         if (!sp.walkable(en.x, en.y, s.x, s.y)) continue;
         if (!sp.sight(s.x, s.y, foe.x, foe.y)) continue;
+        if (useful && !useful(s)) continue;
         var score = sp.coverAt(s.x, s.y, foe.x, foe.y) * 2.2 + dFoe * 0.12 + rng() * 0.4;
         if (score > bestScore) { bestScore = score; best = s; }
       }
@@ -2195,11 +2234,25 @@
       var tx = en.x + (dx / d) * 3.2;
       var ty = en.y + (dy / d) * 3.2;
       var free = sp.nearestFree ? sp.nearestFree(tx, ty) : null;
-      if (free && TAC.dist(free.x, free.y, foe.x, foe.y) > cur + 0.8) return free;
+      if (free && TAC.dist(free.x, free.y, foe.x, foe.y) > cur + 0.8 && (!useful || useful(free))) return free;
       return null;
     }
 
-    function enemySpot(en, foe) {
+    function enemyPositionGain(en, foe, coverOnly) {
+      var sp = spOf(en);
+      var pref = roleProfile(en).pref;
+      var fit = Math.abs(TAC.dist(en.x, en.y, foe.x, foe.y) - pref);
+      var cover = sp.coverAt(en.x, en.y, foe.x, foe.y);
+      return function (end) {
+        if (!sp.sight(end.x, end.y, foe.x, foe.y)) return false;
+        var deltaCover = sp.coverAt(end.x, end.y, foe.x, foe.y) - cover;
+        if (coverOnly) return deltaCover >= 0.08;
+        var fitGain = fit - Math.abs(TAC.dist(end.x, end.y, foe.x, foe.y) - pref);
+        return deltaCover >= -0.05 && deltaCover * 2.8 + fitGain * 0.05 >= 0.12;
+      };
+    }
+
+    function enemySpot(en, foe, useful) {
       var best = null, bestScore = -1e9;
       var spots = coverSpots(en);
       var sp = spOf(en);
@@ -2215,6 +2268,7 @@
         if (!sp.walkable(en.x, en.y, s.x, s.y)) continue;
         if (!sp.sight(s.x, s.y, foe.x, foe.y)) continue;
         var cover = sp.coverAt(s.x, s.y, foe.x, foe.y);
+        if (useful && !useful(s)) continue;
         var score = cover * 2.8 - Math.abs(dFoe - prof.pref) * 0.05 + enemyCrowd(en, s) + rng() * 0.7;
         if (score > bestScore) { bestScore = score; best = s; }
       }
@@ -2250,13 +2304,15 @@
 
     function enemyStep(en, round) {
       if (RT_MODE && en.route) return; /* 实时制：移动中不重决策 */
-      if (en.status !== 'active' || en.hp <= 0 || en.stun > 0 || en.hesitated) return;
+      if (en.status !== 'active' || en.hp <= 0 || en.stun > 0 || en.hesitated || (RT_MODE && en.hidden)) return;
       var foe = RT_MODE ? senseBeat(en) : nearestFoeOf(en);
       var sp = spOf(en);
+      /* 无接触时按本层情报和布防行动。伏击单位等待直接接触。 */
+      if (RT_MODE && !foe && en.ambush) return;
 
       /* 丢失视线：去最后已知位置搜。旧口径会瞬间锁定下一个「同层最近」，
          看起来像隔墙读心；现在只追自己确实看见/听见过的坐标。 */
-      if (RT_MODE && !foe && en.behavior !== 'guard' && !en.ambush && !en.hidden) {
+      if (RT_MODE && !foe && en.behavior !== 'guard') {
         var ks = en.sense && en.sense.known;
         if (ks) {
           if (TAC.dist(en.x, en.y, ks.x, ks.y) > 2.4) {
@@ -2280,40 +2336,6 @@
         }
         return; /* 无敌情时巡逻优先于其他决策 */
       }
-      /* 收尾合围（步骤 6）：对局后段、本层已无队员时，残敌主动走楼梯
-         去找小队。否则「小队在楼上、残敌在楼下」会互相找不到，
-         双方各自待机到超时（占超时局六成）。 */
-      if (RT_MODE && MULTI && !foe && rtElapsed > rtTimeLimit * 0.45) {
-        var opFloorSet = {};
-        operators.forEach(function (o) {
-          if (o.status === 'ok' && o.entered && !o.outside) opFloorSet[o.floor] = true;
-        });
-        var wantFloor = null, wd = 1e9;
-        Object.keys(opFloorSet).forEach(function (k) {
-          var fi = Number(k);
-          if (fi !== en.floor && Math.abs(fi - en.floor) < wd) { wd = Math.abs(fi - en.floor); wantFloor = fi; }
-        });
-        if (wantFloor !== null) {
-          var nextHopE = wantFloor > en.floor ? en.floor + 1 : en.floor - 1;
-          var onStairE = inStairCell(sp, en);
-          if (onStairE && onStairE.toFloors.indexOf(nextHopE) >= 0) {
-            en.stairTarget = nextHopE;
-            return;
-          }
-          var stairE = stairToward(en, wantFloor);
-          if (stairE) {
-            var scx2 = stairE.x + stairE.w / 2, scy2 = stairE.y + stairE.h / 2;
-            var ep = sp.findPath(en.x, en.y, scx2, scy2);
-            if (ep && emitMove(en, 'enemy', ep, 'reinforce', 14)) {
-              en.stairTarget = nextHopE;
-              return;
-            }
-          }
-        }
-      }
-
-      /* 埋伏型：无敌情保持静默（不追声、不转移） */
-      if (RT_MODE && MULTI && !foe && en.ambush) return;
 
       if (round === 1) {
         /* 破门瞬间：先转向，人被声音钉在原地——但会本能地往最近掩体缩。
@@ -2321,10 +2343,15 @@
         if (!foe) return;
         en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
         if (en.behavior !== 'guard' && rng() < 0.55) {
-          var a0 = (RT_MODE ? flankSpot(en, foe) : null) || enemySpot(en, foe) || advanceSpot(en, foe);
+          var openingGain = RT_MODE ? enemyPositionGain(en, foe, false) : null;
+          var a0 = enemySpot(en, foe, openingGain);
+          if (!a0) {
+            a0 = advanceSpot(en, foe);
+            openingGain = null;
+          }
           if (a0) {
             var p0 = sp.findPath(en.x, en.y, a0.x, a0.y);
-            if (p0 && emitMove(en, 'enemy', p0, 'alert', 14)) return;
+            if (p0 && emitMove(en, 'enemy', p0, 'alert', 14, null, openingGain)) return;
           }
         }
         return;
@@ -2337,6 +2364,7 @@
       var hpRatio = en.hp / (en.hpMax || en.hp || 1);
       var distFoe = TAC.dist(en.x, en.y, foe.x, foe.y);
       var coverNow = sp.coverAt(en.x, en.y, foe.x, foe.y);
+      var bomber = RT_MODE && roleOf(en) === 'bomber';
 
       /* 1. 溃退：按血量比例，不是绝对血量。血量模式下敌人有 9–14 点，
          旧条件 hp <= 1 永远不会成立，溃退等于没写。
@@ -2345,14 +2373,29 @@
          试过「绝不溃退」，收容档胜率直接掉到 32%，太硬——那是数值蛮力，
          不是「更成建制」。真正拉开档位的是双人包抄的几何，不是不让跑。 */
       var routP = 0.55 * (aiCfg.pincer ? 0.88 : 1);
-      if (!fanatic && hpRatio <= 0.38 && (en.routs || 0) < 2 && rng() < routP) {
-        var back = routSpot(en, foe);
+      if (!fanatic && !bomber && hpRatio <= 0.38 && (en.routs || 0) < 2 && rng() < routP) {
+        var routGain = RT_MODE ? retreatGain(en, foe, 2) : null;
+        var back = routSpot(en, foe, routGain);
         if (back) {
           var rp = sp.findPath(en.x, en.y, back.x, back.y);
-          if (rp && emitMove(en, 'enemy', rp, 'rout', 17)) {
+          if (rp && emitMove(en, 'enemy', rp, 'rout', 17, null, routGain)) {
             en.routed = true;
             en.routs = (en.routs || 0) + 1;
             en.facing = Math.atan2(en.y - foe.y, en.x - foe.x);
+            return;
+          }
+        }
+      }
+
+      /* 暴露且受到压制时，先尝试能继续交火的掩体。回合制保留原顺序。 */
+      var underFire = (en.suppressed || 0) > 0.6 && coverNow < 0.08;
+      if (RT_MODE && underFire && !bomber) {
+        var breakGain = enemyPositionGain(en, foe, true);
+        var safer = enemySpot(en, foe, breakGain);
+        if (safer) {
+          var saferPath = sp.findPath(en.x, en.y, safer.x, safer.y);
+          if (saferPath && emitMove(en, 'enemy', saferPath, 'break', 15, null, breakGain)) {
+            en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
             return;
           }
         }
@@ -2363,11 +2406,16 @@
          概率与放宽回合数按难度取（步骤 6）：高压/收容失效的敌人更早合围。 */
       var reinChance = diff.reinforce == null ? 0.7 : diff.reinforce;
       var reinRound = diff.reinforceRound || 5;
-      if (distFoe > 15 && (en.reinforced || 0) < 2 && round <= reinRound && rng() < reinChance) {
-        var rally = rallySpot(en);
+      if ((!RT_MODE || (!underFire && roleProfile(en).pref > 6)) &&
+          distFoe > 15 && (en.reinforced || 0) < 2 && round <= reinRound && rng() < reinChance) {
+        var rally = rallySpot(en, foe);
         if (rally) {
           var rp2 = sp.findPath(en.x, en.y, rally.x, rally.y);
-          if (rp2 && emitMove(en, 'enemy', rp2, 'reinforce', 14)) {
+          var rallyGain = RT_MODE ? function (end) {
+            var d = TAC.dist(end.x, end.y, foe.x, foe.y);
+            return d >= 7 && d <= Math.min(20, distFoe - 2) && sp.sight(end.x, end.y, foe.x, foe.y);
+          } : null;
+          if (rp2 && emitMove(en, 'enemy', rp2, 'reinforce', 14, null, rallyGain)) {
             en.reinforced = (en.reinforced || 0) + 1;
             en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
             return;
@@ -2376,7 +2424,7 @@
       }
 
       /* 3. 脱离压制：趴在坏掩体后面会被打死，先换个能抬头的地方 */
-      if ((en.suppressed || 0) > 0.6 && coverNow < 0.08 && rng() < 0.6) {
+      if (!RT_MODE && underFire && rng() < 0.6) {
         var brk = enemySpot(en, foe);
         if (brk) {
           var bp = sp.findPath(en.x, en.y, brk.x, brk.y);
@@ -2391,11 +2439,17 @@
          没有这两条，四种兵最终都会被队员压到 4~8 距离挤成一团，
          偏好距离写在表里也看不出来。 */
       var profStep = roleProfile(en);
-      if (profStep.pref >= 10 && distFoe < profStep.pref - profStep.band && rng() < 0.62) {
-        var bk = backingSpot(en, foe, profStep.pref);
+      if (profStep.pref >= 10 && distFoe < profStep.pref - profStep.band &&
+          (!RT_MODE || (!fanatic && (en.backsteps || 0) < 2)) && rng() < 0.62) {
+        var moreRoom = RT_MODE ? retreatGain(en, foe, 1) : null;
+        var backGain = moreRoom ? function (end) {
+          return moreRoom(end) && sp.sight(end.x, end.y, foe.x, foe.y);
+        } : null;
+        var bk = backingSpot(en, foe, profStep.pref, backGain);
         if (bk) {
           var bkp = sp.findPath(en.x, en.y, bk.x, bk.y);
-          if (bkp && emitMove(en, 'enemy', bkp, 'reposition', 15)) {
+          if (bkp && emitMove(en, 'enemy', bkp, 'reposition', 15, null, backGain)) {
+            if (RT_MODE) en.backsteps = (en.backsteps || 0) + 1;
             en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
             return;
           }
@@ -2438,6 +2492,8 @@
         var m8 = enemies[fm];
         if (m8 === en || m8.status !== 'active' || m8.hp <= 0 || m8.hidden) continue;
         if (m8.floor !== en.floor) continue;
+        if (RT_MODE && (m8.stun > 0 || m8.hesitated || isFlanking(m8) ||
+            (m8.routeReason === 'rout' && m8.route) || !canSense(m8, foe))) continue;
         var dm8 = TAC.dist(m8.x, m8.y, foe.x, foe.y);
         if (dm8 < frontD) { frontD = dm8; frontMan = m8; }
       }
@@ -2459,7 +2515,7 @@
          gateP 就成了 NaN，`rng() < NaN` 恒为 false——包抄会静默失效。 */
       var scaleGate = rtEnemyTotal <= 3 ? 0.5 : 1;
       var gateP = (wantsPair ? 0.85 : aiCfg.flankGate) * scaleGate;
-      if (rtEnemyTotal > 1 && (en.suppressed || 0) < 0.5 && frontMan && frontD < 13 &&
+      if (rtEnemyTotal > 1 && !bomber && (en.suppressed || 0) < 0.5 && frontMan && frontD < 13 &&
           rng() < gateP) {
         var fk = flankSpot(en, foe);
         if (fk) {
@@ -2469,6 +2525,7 @@
           if (fp && emitMove(en, 'enemy', fp, wantsPair ? 'pincer' : 'flank', 14)) {
             aiDbg.flankSend++;
             en.flankAt = rtElapsed;
+            if (RT_MODE) en.flankTarget = foe.id;
             en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
             /* 队友视角的提示：正在被绕的那个人旁边的人喊一句「左翼有人绕」。
                用 foe 的坐标选说话人——喊的是「有人朝你这儿绕」，不是自己怕。 */
@@ -2484,10 +2541,11 @@
       /* 4. 常规转移：完全暴露时更急，有掩体时只是微调 */
       var moveP = coverNow < 0.05 ? 0.72 : 0.26;
       if (rng() < moveP) {
-        var spot = enemySpot(en, foe);
+        var positionGain = RT_MODE ? enemyPositionGain(en, foe, false) : null;
+        var spot = enemySpot(en, foe, positionGain);
         if (spot) {
           var mv = sp.findPath(en.x, en.y, spot.x, spot.y);
-          if (mv && emitMove(en, 'enemy', mv, 'reposition', 13)) {
+          if (mv && emitMove(en, 'enemy', mv, 'reposition', 13, null, positionGain)) {
             en.facing = Math.atan2(foe.y - en.y, foe.x - en.x);
             return;
           }
@@ -3192,15 +3250,39 @@
     /* 未接敌时只沿开局布防参考点搜索，不追踪视野外的实时位置。 */
     function searchContact(op) {
       var best = null, distance = Infinity;
-      targetableEnemies().forEach(function (e) {
-        if (e.id === rtCmd.containId || (MULTI && e.floor !== op.floor)) return;
-        var d = TAC.dist(op.x, op.y, e.homeX, e.homeY);
+      var fallback = null, fallbackDistance = Infinity;
+      /* 多层残敌移开后，先轮查布防点，再巡查关卡预设的巡逻点。 */
+      var rotate = MULTI && (activeEnemies().length <= 3 || rtElapsed > rtTimeLimit * 0.55);
+      var checked = rotate ? (op.checkedAnchors || (op.checkedAnchors = {})) : null;
+      var patrolCandidates = [];
+      function consider(point, key) {
+        var d = TAC.dist(op.x, op.y, point.x, point.y);
+        if (checked) {
+          if (d < 4.5) checked[key] = rtElapsed + 18;
+          if (checked[key] > rtElapsed) return;
+        }
         if (d < distance) {
-          best = e;
+          best = point;
           distance = d;
         }
+      }
+      targetableEnemies().forEach(function (e) {
+        if (e.id === rtCmd.containId || (MULTI && e.floor !== op.floor)) return;
+        var home = { id: e.id, floor: op.floor, x: e.homeX, y: e.homeY, search: true };
+        var d = TAC.dist(op.x, op.y, home.x, home.y);
+        if (d < fallbackDistance) {
+          fallback = home;
+          fallbackDistance = d;
+        }
+        consider(home, e.id);
+        if (checked && e.patrol) patrolCandidates.push(e);
       });
-      return best && { id: best.id, floor: op.floor, x: best.homeX, y: best.homeY, search: true };
+      if (!best) patrolCandidates.forEach(function (e) {
+        e.patrol.forEach(function (p, i) {
+          consider({ id: e.id, floor: op.floor, x: p.x, y: p.y, search: true }, e.id + ':' + i);
+        });
+      });
+      return best || fallback;
     }
 
     function currentFireTarget(op, sp) {
@@ -3547,6 +3629,7 @@
           var tsense = senseInit(target);
           tsense.known = { x: op.x, y: op.y };
           tsense.at = rtElapsed;
+          tsense.fromReport = false;
           tsense.suspect = Math.max(tsense.suspect, 8);
           tsense.react = 0;
         }
@@ -3719,16 +3802,11 @@
       }
       var enSp = spOf(enemy);
       var candidates = operators.filter(function (o) {
+        if (RT_MODE) return canSense(enemy, o);
         if (!(o.status === 'ok' && o.entered && !o.outside &&
           (!MULTI || o.floor === enemy.floor) &&
           TAC.dist(enemy.x, enemy.y, o.x, o.y) <= visionBetween(enSp, enemy, o) &&
           enSp.sight(enemy.x, enemy.y, o.x, o.y))) return false;
-        /* 未进入警戒：只能打自己视野里的人，背后/视锥外打不到；
-           一旦被枪声惊动，就按 360° 交战处理（已经知道有人在打他）。 */
-        if (RT_MODE) {
-          var es1 = senseInit(enemy);
-          if (es1.suspect <= 0 && !canSense(enemy, o)) return false;
-        }
         return true;
       });
       if (!candidates.length) return false;
@@ -4510,7 +4588,8 @@
         if (foe) ent.facing = Math.atan2(foe.y - ent.y, foe.x - ent.x);
       } else {
         var s = senseInit(ent);
-        if (s.known) ent.facing = Math.atan2(s.known.y - ent.y, s.known.x - ent.x);
+        var known = knownContact(s);
+        if (known) ent.facing = Math.atan2(known.y - ent.y, known.x - ent.x);
       }
     }
 
@@ -4845,8 +4924,8 @@
       if (ent.stairTarget == null || ent.floor === ent.stairTarget) return;
       if (ent.route) return; /* 还在走 */
       var sp = spOf(ent);
-      var stair = inStairCell(sp, ent);
-      if (!stair || stair.toFloors.indexOf(ent.stairTarget) < 0) {
+      var stair = inStairCell(sp, ent, ent.stairTarget);
+      if (!stair) {
         /* 不在正确楼梯格内：意图作废，等下一拍重新决策 */
         ent.stairTarget = null;
         ent.stairT = 0;
@@ -6031,14 +6110,9 @@
         if (enemyThrowTotal >= 4 + enemies.length) { e.throwsLeft = 0; e.throwCd = 999; return; }
         if (enemyThrows.length >= RTC.EN_THROW.MAX) { e.throwCd = 1.0; return; }
         var best = null, bestD = 1e9;
-        var sp = spOf(e);
         operators.forEach(function (o) {
-          if (o.status !== 'ok' || !o.entered || o.outside) return;
-          if (MULTI && (o.floor || 0) !== (e.floor || 0)) return;
           var d = TAC.dist(e.x, e.y, o.x, o.y);
-          if (d < 5 || d > 16) return;
-          /* 只在真的看得见时才扔：隔墙扔雷会变成「无处可躲的随机伤害」 */
-          if (!sp.sight(e.x, e.y, o.x, o.y)) return;
+          if (d < 5 || d > 16 || !canSense(e, o)) return;
           if (d < bestD) { bestD = d; best = o; }
         });
         if (!best) { e.throwCd = 1.2 + rng() * 0.8; return; }

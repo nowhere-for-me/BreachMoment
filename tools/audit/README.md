@@ -7,6 +7,9 @@
 | `probe-invariants.cjs` | 不变量探针：跑真实对局，每 5 步核对血量上限、坐标、投掷半径、id 唯一性 | 无浏览器，Node 直接跑 |
 | `probe-variety.cjs` | 内容重复度探针：布局唯一率、楼层/敌人数分布、每局台词条数与单句频次 | 无浏览器，Node 直接跑 |
 | `probe-roles.cjs` | 兵种距离分布：统计各档实际交战距离，用于校准 `ROLE_PROFILE` | 无浏览器 |
+| `coordination-regression.cjs` | 步骤五历史对照，固定 `b2d98c3` 和 `b30707d` | Node、本地 Git 历史 |
+| `enemy-regression.cjs` | 步骤六对照，以 `b30707d` 为基线，复跑七个冻结输入及一个均衡姿态对照 | Node、本地 Git 历史 |
+| `balance-paired.cjs` | 用平衡脚本的相同配置逐种子比较 `b30707d` 与当前引擎，记录各难度胜率、超时率及终局楼层 | Node、本地 Git 历史 |
 | `v380-shots.mjs` | v3.8 台词气泡截图（横屏 / 小屏） | 本地静态服务 + Chromium |
 | `layout-verify.mjs` | 横屏三档布局验收，输出超标项 | 同上 |
 | `exec-controls.mjs` | 战术屏控件全流程点击审计，捕获 JS 错误 | 同上 |
@@ -20,6 +23,16 @@
 npm run serve          # 起服务
 node tools/audit/layout-verify.mjs
 ```
+
+## 固定战例回放
+
+```bash
+npm run audit:coordination
+node tools/audit/enemy-regression.cjs
+node tools/audit/balance-paired.cjs --n=30 --out=dist/step6/balance-paired.json
+```
+
+固定战例脚本都接受可选的 JSON 输出路径。步骤六对照记录实时战果、敌人移动与开火、跨层和等待窗口，并比较完整回合制结果。报告附有输入、引擎和回放指纹。逐种子平衡对照默认每档 30 局，支持与平衡脚本相同的 `--posture`、`--diffs` 和 `--sniper` 参数。
 
 ## 口径提醒
 

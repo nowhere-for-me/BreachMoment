@@ -17,7 +17,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const legacy = step2 || step3;
   const step4 = engineSource !== undefined && digest === '64c403a948e939905bd79952fdf5e2ad93e85c2de08f91bff483afe66cee90ec';
   const historical = legacy || step4;
-  if (!historical && digest !== '7e63218a9646152dcfb629a896ab285feed2c4083b6db4b0ac62e215bd008885') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step5 = engineSource !== undefined && digest === '7e63218a9646152dcfb629a896ab285feed2c4083b6db4b0ac62e215bd008885';
+  const current = !historical && !step5;
+  if (current && digest !== '7f5f1d2c84abdfece60be7608be6ebf7b63919d5c62613325384eac71cdedae5') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -108,9 +110,14 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
         spaces.forEach(function(space,floor) { var originalPath=space.findPath; space.findPath=function() { var args=Array.prototype.slice.call(arguments), result=originalPath.apply(space,args); dd('path-result',{floor:floor,from:{x:args[0],y:args[1]},to:{x:args[2],y:args[3]},bodyAware:!!args[4],found:!!result,path:result}); return result; }; });
       }
       root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd,emitCover:function(o,e,p){return emitMove(o,'op',p,'advance',15,{foe:e});},advanceRoute:function(o,dt){return rtAdvanceRoute(o,dt,[]);},
-         aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}${historical ? '' : ',rescueTick:rtRescue,beat:function(n){rtBeat=n;},rescueThreat:rtRescueThreat'}};
+         aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}${historical ? '' : ',rescueTick:rtRescue,beat:function(n){rtBeat=n;},rescueThreat:rtRescueThreat'}${current ? `,
+         enemyStep:enemyStep,enemyShoot:enemyShoot,hearNoise:hearNoise,tickReports:tickReports,
+         setElapsed:function(t){rtElapsed=t;},setAiCfg:function(a){aiCfg=buildAiCfg({ai:a});},setRng:function(fn){rng=fn;},
+         rtEnemyThrows:rtEnemyThrows,rtTickStairs:rtTickStairs,planFloorCheck:planFloorCheck` : ''}};
 `);
   tagShoot();
+  if (step5 || current) replace('      noteCrossfire(target, enemy);', `      noteCrossfire(target, enemy);
+      dd('enemy-fire',{id:enemy.id,target:target.id,floor:enemy.floor});`);
   replace('    function ev(kind, data) {', `    function ev(kind, data) {
       dd('engine-event',{event:kind,data:data});`);
   replace('        score += rng() * 0.45;\n        if (score > bestScore)', `        score += rng() * 0.45;

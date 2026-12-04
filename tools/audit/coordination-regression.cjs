@@ -1,15 +1,13 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { load, ROOT, hash } = require('./combat-diagnostic.cjs');
+const { load, hash } = require('./combat-diagnostic.cjs');
 const { execute, summarize } = require('./combat-baseline.cjs');
-const engine = require('../../app/src/js/engine');
+const { readEngine, compileEngine, frozenIds, frozenInput, roundResult } = require('./frozen-replay.cjs');
 
-const baselineCommit = 'b2d98c3';
-const source = execFileSync('git', ['show', `${baselineCommit}:app/src/js/engine.js`], { cwd: ROOT, encoding: 'utf8' });
-const ids = ['belfry', 'tinhouse', 'whitenoise', 'drydock', 'ward', 'multi-1', 'multi-2', 'multi-1-balanced'];
+const baselineCommit = 'b2d98c3', fixedCommit = 'b30707d';
+const source = readEngine(baselineCommit), fixedSource = readEngine(fixedCommit);
+const engine = compileEngine(fixedSource);
 const seconds = t => +t.toFixed(2);
 
 function metrics(run, diag) {
@@ -29,17 +27,11 @@ function metrics(run, diag) {
   };
 }
 
-function roundResult(e, f) {
-  const { mission, plan, loadout, seed, roster, opts } = structuredClone(f);
-  return JSON.stringify(e.simulate(mission, plan, loadout, seed, roster, { ...opts, realtime: false, hold: false }));
-}
-
-const cases = ids.map(id => {
+const cases = frozenIds.map(id => {
   const balanced = id === 'multi-1-balanced';
-  const f = structuredClone(require(path.join(ROOT, 'diagnostics/step1', `${balanced ? 'multi-1' : id}.input.json`)));
-  if (balanced) f.plan.posture = 'balanced';
+  const f = frozenInput(id);
   const before = load({ engineSource: source });
-  const after = load();
+  const after = load({ engineSource: fixedSource });
   const a = execute(before.engine, f, before);
   const b = execute(after.engine, f, after);
   const plain = execute(engine, f);
@@ -56,5 +48,5 @@ const cases = ids.map(id => {
   return { id, inputHash: hash(JSON.stringify(f)), before: old, after: current, roundUnchanged: true };
 });
 
-if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: load().engineHash, cases }, null, 2) + '\n');
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: hash(fixedSource), cases }, null, 2) + '\n');
 console.log('PASS frozen squad coordination replays');

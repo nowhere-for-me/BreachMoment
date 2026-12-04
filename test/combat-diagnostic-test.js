@@ -12,7 +12,7 @@ const original=execute(ENGINE,f),disabled=execute(off.engine,f),enabled=execute(
 assert(original.completed);assert.strictEqual(original.digest,disabled.digest);assert.strictEqual(original.digest,enabled.digest);
 assert.strictEqual(off.records.length,0);assert.strictEqual(d.dropped(),0);
 const raw=load({rngOnly:true,enabled:false});assert.strictEqual(execute(raw.engine,f).digest,original.digest);assert.deepStrictEqual(raw.rng(),d.rng());assert.deepStrictEqual(off.rng(),d.rng());
-for(const kind of ['move-enter','move-exit','opMove-branch','shoot-enter','shoot-exit','opShoot-branch','sight','score','target','route-request','fire-cooldown'])assert(d.records.some(r=>r.kind===kind),'missing '+kind);
+for(const kind of ['move-enter','move-exit','opMove-branch','shoot-enter','shoot-exit','opShoot-branch','sight','score','target','route-request','fire-cooldown','enemy-fire'])assert(d.records.some(r=>r.kind===kind),'missing '+kind);
 const limited=load({limit:8});execute(limited.engine,{...f,dt:0.1});assert.strictEqual(limited.records.length,8);assert(limited.dropped()>0);
 assert.strictEqual(hash(fs.readFileSync(src)),before,'production source changed');
 console.log('PASS diagnostic off/on equal original at every 20ms tick, including events/final result; required fields, bounded buffer and unchanged source');

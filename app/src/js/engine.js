@@ -464,6 +464,7 @@
     var rtSnT = 0, rtSniperShots = 0, rtSniperKills = 0, rtSniperPins = 0, rtSniperBossDown = false;
     /* v3.6.0 收容战果：活捉数与本局首次收容的种类（结算时换蓝图） */
     var containedCount = 0, containedSamples = 0, containedKinds = [];
+    var phaseClampUsed = false;
     var rtSnMag = 0; /* 剩余弹量（rtPrepare 按层数初始化） */
 
     /* v3.7.0 敌方投掷物：以前敌人只有枪。压制手与自爆兵会在中距离甩一颗
@@ -925,6 +926,7 @@
         hidden: traits.indexOf('lurker') >= 0,
         revealRound: 3,
         volatileDone: false,
+        anomalyId: e.anomalyId || null,
         isBoss: !!e.isBoss,
         /* 空间状态 */
         facing: 0,
@@ -5114,6 +5116,22 @@
       }
     }
 
+    function detectEchoInstability(enemy) {
+      if (enemy.anomalyId !== 'echoShell' || enemy.echoTriggered || enemy.hidden ||
+          enemy.status !== 'active' || enemy.stairT > 0) return;
+      var space = spOf(enemy);
+      var nearby = operators.some(function (op) {
+        return op.status === 'ok' && op.entered && !op.outside && !(op.stairT > 0) &&
+          TAC.dist(enemy.x, enemy.y, op.x, op.y) <= 10 && canSeeTarget(op, enemy, space);
+      });
+      if (!nearby) return;
+      enemy.echoTriggered = true;
+      enemy.route = null;
+      enemy.contactId = null;
+      enemy.stun = Math.max(enemy.stun, 8);
+      ev('echoInstability', { enemyId: enemy.id, floor: enemy.floor, x: enemy.x, y: enemy.y });
+    }
+
     function rtTick(dt) {
       /* 首帧兜底：rtPrepare 跑在敌人建出来之前的话，这里补上真实规模。
          没有这一行，rtEnemyTotal 会一直是 0，包抄条件永远不成立——
@@ -5158,6 +5176,7 @@
         e.fireCd -= dt;
         rtPeekTick(e, dt);
       });
+      if (mission.echoFloor != null) enemies.forEach(detectEchoInstability);
       tickReports();
       planRetreatCheck();
       planContainCheck();
@@ -5756,18 +5775,20 @@
       var kindLabel = target.short || target.label || '收容体';
       var seen = false;
       containedKinds.forEach(function (k) { if (k.label === kindLabel) seen = true; });
-      if (!seen) containedKinds.push({ label: kindLabel, blueprintId: blueprintForEnemy(target) });
+      if (!seen && !target.anomalyId) containedKinds.push({ label: kindLabel, blueprintId: blueprintForEnemy(target) });
       op.busy = null;
       op.containT = 0;
       op.containTarget = null;
       op.containHp0 = null;
       rtCmd.containId = null;
-      ev('contain', {
+      var capture = {
         opId: op.id, callsign: op.callsign,
         enemyId: target.id, label: target.label, short: kindLabel,
         x: target.x, y: target.y, floor: target.floor || 0,
         count: containedCount
-      });
+      };
+      if (target.anomalyId) capture.anomalyId = target.anomalyId;
+      ev('contain', capture);
       addFlag(op.callsign + ' 封存了 ' + kindLabel + '（本局已收容 ' + containedCount + '）', 'good');
       say('contain', { opId: op.id });
     }
@@ -5850,7 +5871,18 @@
            真正的风险已经由「封存者中弹即中断」承担。 */
         var stillThere = target &&
           (target.status === 'active' || (target.status === 'down' && target.recoverable));
-        if (hurt || rtCmd.retreat || !stillThere) {
+        if (rtCmd.retreat || !stillThere || op.status !== 'ok') {
+          abortContain(op, hurt ? 'hurt' : 'lost');
+          return;
+        }
+        if (hurt && fx.phaseClamp && fx.phaseClamp.opId === op.id && !phaseClampUsed) {
+          phaseClampUsed = true;
+          op.containHp0 = op.hp;
+          specialUsed('phaseClamp', fx.phaseClamp.name, op.callsign + ' 继续封存 ' + target.short + '。');
+          ev('phaseClamp', { opId: op.id, enemyId: target.id, callsign: op.callsign });
+          hurt = false;
+        }
+        if (hurt) {
           abortContain(op, hurt ? 'hurt' : 'lost');
           return;
         }

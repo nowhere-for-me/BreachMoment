@@ -12,7 +12,7 @@ global.CQB_DATA = require('../app/src/js/missions.js');
 const RUN = require('../app/src/js/run.js');
 
 const DATA = global.CQB_DATA;
-const ALL = RUN.SPECIALS.map(s => s.id);
+const ALL = RUN.SPECIALS.filter(s => !s.permanent).map(s => s.id);
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -48,7 +48,7 @@ console.log('== 1. 早期：未拥有充足 ==');
     const c = RUN.makeLootChoices(run, meta, 2);
     if (c.length !== 3) { dupOwned++; continue; }
     if (new Set(c).size !== c.length) dupSelf++;
-    c.forEach(id => { if (owned.has(id)) dupOwned++; });
+    c.forEach(id => { if (owned.has(id) || id === RUN.ECHO.itemId) dupOwned++; });
   }
   check('40 次三选一都不含已拥有', dupOwned === 0, 'hits ' + dupOwned);
   check('候选内部不重复', dupSelf === 0, 'hits ' + dupSelf);

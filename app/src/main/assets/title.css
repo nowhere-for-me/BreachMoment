@@ -114,6 +114,16 @@
   padding: calc(10px + var(--safe-t)) 12px 0 calc(12px + var(--safe-l));
 }
 
+.ts-echo {
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid rgba(242, 212, 146, 0.34);
+  background: var(--ts-void);
+  color: var(--ts-gold-hi);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
 .ts-top-right {
   display: flex;
   align-items: center;

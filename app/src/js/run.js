@@ -58,7 +58,19 @@
        active   活性：持续对外施加影响，污染累积快
        breaching 溃散：收容不住只能延缓，效果最强且阵亡必失
      measures / annex 是档案正文，annex 按携带场次解锁（meta.specialUse）。 */
+  var ECHO = {
+    id: 'echoShell', name: '回声壳', itemId: 'phaseClamp',
+    hint: '近距离首次接触会失稳约 8 秒。可趁失稳封存，完成主目标后登记档案。'
+  };
   var SPECIALS = [
+    {
+      id: ECHO.itemId, code: 'AM-112', name: '稳相夹', source: ECHO.name + '封存成果', theme: '封存',
+      grade: 'stable', rarity: 2, costType: 'none', cost: 0, permanent: true,
+      ability: '稳住封存', effect: 'phaseClamp',
+      desc: '回声壳在接触观察者时骤然静止。稳相夹复现了这段相位，让封存装置在冲击中保持闭合。',
+      short: '每场一次，携带者受伤时稳住即将中断的封存。照常承伤，倒地时失效。',
+      measures: [ECHO.hint, '首次封存且任务胜利后永久开放配发。每场限配一件，占一个异常装备槽。']
+    },
     {
       id: 'quietBell', code: 'AM-004', name: '静默钟', source: '收容物改造', theme: '时间',
       grade: 'stable', rarity: 1, costType: 'none', cost: 0,
@@ -708,6 +720,7 @@
       armory: ['quietBell', 'coldPlate'],
       /* 累计携带场次（附录解锁依据）与累计样本 */
       specialUse: {},
+      echoCapture: null,
       samples: 0,
       honorRoll: []
     };
@@ -845,6 +858,14 @@
     if (!Array.isArray(m.armory)) m.armory = m.blueprints.slice();
     m.armory = m.armory.filter(function (id) { return !!SPECIAL_BY_ID[id]; });
     m.armory = m.armory.filter(function (id, i, a) { return a.indexOf(id) === i; });
+    m.echoCapture = normalizeEchoCapture(m.echoCapture);
+    if (m.echoCapture) {
+      unlockBlueprint(m, ECHO.itemId);
+      if (m.armory.indexOf(ECHO.itemId) < 0) m.armory.push(ECHO.itemId);
+    } else {
+      m.armory = m.armory.filter(function (id) { return id !== ECHO.itemId; });
+      m.blueprints = m.blueprints.filter(function (id) { return id !== ECHO.itemId; });
+    }
     m.armory.forEach(function (id) {
       if (m.blueprints.indexOf(id) < 0) m.blueprints.push(id);
     });
@@ -955,6 +976,17 @@
   function saveMeta(meta) {
     /* 写入路径已由调用方维护结构；每次保存都全量归一化会在招募批次很多时变慢 */
     try { root.localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { /* ignore */ }
+  }
+
+  function normalizeEchoCapture(entry) {
+    if (!entry || typeof entry.action !== 'string' || !entry.action) return null;
+    return {
+      action: entry.action.slice(0, 96),
+      title: typeof entry.title === 'string' ? entry.title.slice(0, 60) : '',
+      operator: typeof entry.operator === 'string' ? entry.operator.slice(0, 48) : '',
+      floor: clamp(Math.floor(Number(entry.floor) || 0), 0, 20),
+      time: clamp(Math.floor(Number(entry.time) || 0), 0, 86400)
+    };
   }
 
   function unlockBlueprint(meta, id) {
@@ -1157,6 +1189,20 @@
     };
   }
 
+  function placeEchoShell(mission, seed) {
+    if (hashString(String(seed) + '|echo-shell') % 3 !== 0) return;
+    var target = null;
+    mission.enemies.forEach(function (e) {
+      if (e.behavior !== 'standard' || e.isBoss || (e.traits && e.traits.length)) return;
+      if (!target || e.floor >= target.floor) target = e;
+    });
+    if (!target) return;
+    target.label = ECHO.name;
+    target.short = ECHO.name;
+    target.anomalyId = ECHO.id;
+    mission.echoFloor = target.floor || 0;
+  }
+
   function createRun(meta, id, roster, difficulty, opts) {
     meta = meta || defaultMeta();
     var diff = difficultyById(difficulty);
@@ -1174,6 +1220,7 @@
     /* v3.0 主流程：单场随机行动 */
     var singleMission = (opts && opts.single) ? makeRunMission(seed, diff) : null;
     if (singleMission) {
+      placeEchoShell(singleMission, seed);
       var opNode = makeRunNode(singleMission, diff, id);
       return {
         id: id,
@@ -1970,8 +2017,8 @@
        现在：未拥有 ≥3 时只从未拥有里抽；不足 3 件时把已拥有作为补充，
        并在权重上压到 0.3，保证「没见过的东西」永远优先露出。
        重复件在 pickLoot 里折算情报点，不再产生第二个副本。 */
-    var unowned = SPECIALS.filter(function (s) { return !owned[s.id]; });
-    var ownedList = SPECIALS.filter(function (s) { return owned[s.id]; });
+    var unowned = SPECIALS.filter(function (s) { return !s.permanent && !owned[s.id]; });
+    var ownedList = SPECIALS.filter(function (s) { return !s.permanent && owned[s.id]; });
     var poolAll = unowned.length >= 3 ? unowned : unowned.concat(ownedList);
     var unlocked = poolAll.filter(function (s) { return meta.blueprints.indexOf(s.id) >= 0; });
     var locked = poolAll.filter(function (s) { return meta.blueprints.indexOf(s.id) < 0; });
@@ -2036,7 +2083,7 @@
   function pickLoot(run, meta, itemId) {
     if (!run.pendingLoot) return null;
     var sp = specialById(itemId);
-    if (!sp) return null;
+    if (!sp || sp.permanent) return null;
     var idx = run.pendingLoot.choices.indexOf(itemId);
     if (idx < 0) return null;
     run.pendingLoot = null;
@@ -2270,7 +2317,7 @@
         var hadSpecial = !!st.special;
         var recovered = false;
         if (st.special) {
-          recovered = Math.random() < diff.recovery;
+          recovered = st.special === ECHO.itemId || Math.random() < diff.recovery;
           if (recovered) {
             run.inventory.push(st.special);
             if (Array.isArray(meta.armory) && meta.armory.indexOf(st.special) < 0) {
@@ -2410,9 +2457,28 @@
       reward += samples * 3;
       notes.push('现场收容 ' + containedN + ' 具 · 样本 ' + samples + ' 份（情报点 +' + (samples * 3) + '）。');
     }
+    var echoEvent = (sim.events || []).filter(function (event) {
+      return event.kind === 'contain' && event.anomalyId === ECHO.id && deployed[event.opId];
+    })[0];
+    if (echoEvent && !meta.echoCapture) {
+      if (success) {
+        var captureOp = findMetaCharacter(meta, echoEvent.opId);
+        meta.echoCapture = normalizeEchoCapture({
+          action: String(node.id), title: node.title || (sim.mission && sim.mission.op),
+          floor: echoEvent.floor, time: echoEvent.t,
+          operator: captureOp ? captureOp.codename : echoEvent.callsign
+        });
+        unlockBlueprint(meta, ECHO.itemId);
+        if (meta.armory.indexOf(ECHO.itemId) < 0) meta.armory.push(ECHO.itemId);
+        if (run.inventory.indexOf(ECHO.itemId) < 0) run.inventory.push(ECHO.itemId);
+        notes.push('回声壳封存并完成主目标：档案已登记，稳相夹永久开放配发。');
+      } else {
+        notes.push('回声壳已封存。主目标未达成，需在同一场行动中封存并获胜，才能登记档案和配发稳相夹。');
+      }
+    }
     /* 首次收容某类收容体 → 直接解锁对应收容物的蓝图 */
     (stats.containedKinds || []).forEach(function (ck) {
-      if (!ck || !ck.blueprintId || !SPECIAL_BY_ID[ck.blueprintId]) return;
+      if (!ck || !ck.blueprintId || !SPECIAL_BY_ID[ck.blueprintId] || SPECIAL_BY_ID[ck.blueprintId].permanent) return;
       if (Array.isArray(meta.blueprints) && meta.blueprints.indexOf(ck.blueprintId) >= 0) return;
       unlockBlueprint(meta, ck.blueprintId);
       notes.push('首次收容' + (ck.label || '该类收容体') + '：解析出《' +
@@ -2721,6 +2787,7 @@
   }
 
   function canSalvage(meta, id) {
+    if (id === ECHO.itemId) return false;
     return !!(meta && Array.isArray(meta.armory) && meta.armory.indexOf(id) >= 0);
   }
 
@@ -2856,6 +2923,7 @@
     rerollCost: rerollCost,
     firstAvailableForItem: firstAvailableForItem,
     applyMissionResult: applyMissionResult,
+    ECHO: ECHO,
     CAREER_TRAITS: CAREER_TRAITS,
     CAREER_REST: CAREER_REST,
     careerActive: careerActive,

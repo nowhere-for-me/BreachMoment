@@ -704,6 +704,13 @@
         : '';
     }
 
+    var signal = $('lobby-echo');
+    if (signal) {
+      var hasEcho = run.status === 'active' && m.echoFloor != null;
+      signal.hidden = !hasEcho;
+      signal.textContent = hasEcho ? 'F' + (m.echoFloor + 1) + ' · 回声壳信号' : '';
+    }
+
     var card = $('lobby-op-card');
     if (card) card.innerHTML = lobbyOpHTML(run, m);
     var diffEl = $('lobby-diff');
@@ -950,6 +957,7 @@
 
   function rarityLabel(r) { return r === 3 ? '收容级' : (r === 2 ? '稀有' : '普通'); }
   function costText(sp) {
+    if (sp.permanent) return '占一个异常装备槽 · 永久配发 · 无维持成本';
     if (sp.costType === 'none') return '代价：无';
     if (sp.costType === 'pollution') return '结算前污染 +' + sp.cost + ' · 战后净化最多 10';
     if (sp.costType === 'injury') return '结算前旧伤 +' + sp.cost + ' · 战后休养最多 1';
@@ -1274,6 +1282,7 @@
     }).join('') + '</div>';
     html += '<div class="prep-head"><div><h2>' + titles[d.step] + '</h2><p>' + instructions[d.step] + '</p></div><span>' + esc(RUN.difficultyById(state.run.difficulty).name) + ' · ' + ((state.mission.floors || []).length || 1) + ' 层</span></div>';
     if (d.step === 0) {
+      if (state.mission.echoFloor != null) html += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       html += '<div class="prep-section-label">已选 ' + d.selectedIds.length + ' / 4 <span>选择顺序决定队内编号</span></div><div class="prep-member-grid">' + state.meta.characters.map(prepMemberCard).join('') + d.selectedIds.filter(function (id) { return !findMetaChar(id); }).map(function (id) { return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>队员已离队</strong><span>' + esc(id) + '</span><span class="prep-selection">点击移除失效选择</span></span></button>'; }).join('') + '</div>';
       var sniper = RUN.sniperOf(state.meta);
       if (sniper) html += '<p class="prep-note">场外支援：' + esc(sniper.codename || sniper.name) + ' · 自动支援，不占 4 个参战名额。</p>';
@@ -1536,6 +1545,12 @@
         : event.type === 'frag' ? 'FRAG OUT // 破片投出'
         : 'TEAR GAS // 催泪扩散';
       tone = event.type === 'teargas' ? 'alert' : '';
+    } else if (event.kind === 'echoInstability') {
+      text = 'F' + (event.floor + 1) + ' · 回声壳失稳，可封存';
+      tone = 'good';
+    } else if (event.kind === 'phaseClamp') {
+      text = '稳相夹生效 · ' + (event.callsign || '队员') + '继续封存';
+      tone = 'good';
     } else if (event.kind === 'enemyVolley') {
       text = 'INCOMING // 敌方齐射';
       tone = 'alert';
@@ -3011,12 +3026,14 @@
     var rows = RUN.SPECIALS.map(function (sp) {
       var st = archiveStateOf(sp, meta);
       var g = RUN.gradeById(sp.grade);
+      var label = sp.permanent ? (st === 'owned' ? '永久配发' : '待封存') :
+        (st === 'owned' ? '已持有' : st === 'known' ? '可掉落' : '未解锁');
       return '<button class="archive-row ' + st + ' g-' + esc(sp.grade) + '" data-archive="' + esc(sp.id) + '">' +
         '<span class="ar-code">' + esc(sp.code) + '</span>' +
         '<span class="ar-name">' + esc(sp.name) +
           '<small>' + esc(sp.theme) + ' · ' + esc(sp.source) + '</small></span>' +
         '<span class="ar-grade">' + esc(g.name) + '</span>' +
-        '<span class="ar-state">' + (st === 'owned' ? '已持有' : st === 'known' ? '可掉落' : '未解锁') + '</span>' +
+        '<span class="ar-state">' + label + '</span>' +
         '<span class="ar-arrow">›</span>' +
       '</button>';
     }).join('');
@@ -3213,6 +3230,12 @@
     var owned = meta.armory.indexOf(id) >= 0;
     var unlocked = meta.blueprints.indexOf(id) >= 0;
     var uses = RUN.specialUseCount(meta, id);
+    var capture = sp.permanent && meta.echoCapture;
+    var captureDetails = capture ? '<h4 class="cd-h">首次封存记录</h4><p class="ad-effect">' +
+      esc(capture.title || capture.action) + ' · F' + (capture.floor + 1) + ' · ' + fmtClock(capture.time) +
+      (capture.operator ? ' · ' + esc(capture.operator) : '') + '</p>' : '';
+    var detailState = sp.permanent ? (owned ? '永久配发' : '待封存并完成主目标') :
+      (owned ? '已持有' : unlocked ? '蓝图已解锁' : '未解锁');
     var stars = '';
     for (var i = 0; i < (sp.rarity || 1); i++) stars += '★';
 
@@ -3233,25 +3256,24 @@
       '<h3 class="ad-title">' + esc(sp.name) +
         '<span class="ad-grade g-' + esc(sp.grade) + '">' + esc(g.name) + '</span></h3>' +
       '<p class="ad-meta">' + esc(sp.theme) + ' · ' + esc(sp.source) + ' · ' + stars +
-        ' · ' + (owned ? '已持有' : unlocked ? '蓝图已解锁' : '未解锁') + '</p>' +
+        ' · ' + detailState + '</p>' +
       '<div class="ad-body">' +
         '<div class="ad-col">' +
           '<h4 class="cd-h">收容措施</h4>' +
           '<ol class="ad-measures">' + measures + '</ol>' +
           '<h4 class="cd-h">异常表现</h4>' +
-          '<blockquote class="ad-desc">' + esc(sp.desc) + '</blockquote>' +
+          '<blockquote class="ad-desc">' + esc(sp.desc) + '</blockquote>' + captureDetails +
         '</div>' +
         '<div class="ad-col">' +
           '<h4 class="cd-h">效能</h4>' +
           '<p class="ad-effect">' + esc(sp.ability) + ' · ' + esc(sp.short) + '</p>' +
           '<p class="ad-cost">' + esc(costText(sp)) + '</p>' +
           '<p class="ad-grade-note">' + esc(g.desc) + '</p>' +
-          '<h4 class="cd-h">附录</h4>' +
-          '<ul class="ad-annex">' + annex + '</ul>' +
+          (annex ? '<h4 class="cd-h">附录</h4><ul class="ad-annex">' + annex + '</ul>' : '') +
         '</div>' +
       '</div>' +
       '<div class="modal-actions">' +
-        (owned ? '<button class="btn ghost danger" data-salvage="' + esc(sp.id) + '">拆解 · +' + RUN.salvageValue(sp) + ' 情报点</button>' : '') +
+        (RUN.canSalvage(meta, id) ? '<button class="btn ghost danger" data-salvage="' + esc(sp.id) + '">拆解 · +' + RUN.salvageValue(sp) + ' 情报点</button>' : '') +
         '<button class="btn ghost" data-back-archive>返回档案</button>' +
         '<button class="btn primary" data-close>关闭</button>' +
       '</div>',

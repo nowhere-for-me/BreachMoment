@@ -19,10 +19,10 @@ const SPECIALS = RUN.SPECIALS;
 
 console.log('== 1. 数量与等级分布 ==');
 {
-  check('共 16 件', SPECIALS.length === 16, 'got ' + SPECIALS.length);
+  check('共 17 件', SPECIALS.length === 17, 'got ' + SPECIALS.length);
   const byGrade = {};
-  SPECIALS.forEach(sp => { byGrade[sp.grade] = (byGrade[sp.grade] || 0) + 1; });
-  check('四档各 4 件', byGrade.stable === 4 && byGrade.drifting === 4 &&
+  SPECIALS.filter(sp => !sp.permanent).forEach(sp => { byGrade[sp.grade] = (byGrade[sp.grade] || 0) + 1; });
+  check('普通掉落四档各 4 件', byGrade.stable === 4 && byGrade.drifting === 4 &&
     byGrade.active === 4 && byGrade.breaching === 4, JSON.stringify(byGrade));
   check('等级表四档', RUN.CONTAIN_GRADES.length === 4);
 }
@@ -39,14 +39,14 @@ console.log('\n== 2. 每件字段完整 ==');
     if (!sp.desc || sp.desc.length < 10) miss.push('desc');
     if (!sp.short) miss.push('short');
     if (!RUN.CONTAIN_GRADES.some(g => g.id === sp.grade)) miss.push('grade');
-    if (!Array.isArray(sp.measures) || sp.measures.length !== 3) miss.push('measures');
-    if (!Array.isArray(sp.annex) || sp.annex.length !== 2) miss.push('annex');
+    if (!Array.isArray(sp.measures) || sp.measures.length < (sp.permanent ? 2 : 3)) miss.push('measures');
+    if (!sp.permanent && (!Array.isArray(sp.annex) || sp.annex.length !== 2)) miss.push('annex');
     if (!sp.effect) miss.push('effect');
     if (typeof sp.rarity !== 'number') miss.push('rarity');
     if (['none', 'pollution', 'injury', 'backlash'].indexOf(sp.costType) < 0) miss.push('costType');
     if (miss.length) bad.push(sp.code + ':' + miss.join(','));
   });
-  check('16 件字段齐全', bad.length === 0, bad.join(' | '));
+  check('17 件字段齐全', bad.length === 0, bad.join(' | '));
 }
 
 console.log('\n== 3. id / 编号 / effect 唯一 ==');
@@ -68,7 +68,7 @@ console.log('\n== 4. 收容措施与附录 ==');
     const ms = sp.measures || [];
     if (ms.some(m => typeof m !== 'string' || m.length < 6)) bad.push(sp.code + ' 措施过短');
     const ax = sp.annex || [];
-    if (!(ax[0].at < ax[1].at)) bad.push(sp.code + ' 附录阈值非递增');
+    if (!sp.permanent && !(ax[0].at < ax[1].at)) bad.push(sp.code + ' 附录阈值非递增');
     if (ax.some(a => !a.text || a.text.length < 8)) bad.push(sp.code + ' 附录过短');
   });
   check('措施与附录都成立', bad.length === 0, bad.join(' | '));

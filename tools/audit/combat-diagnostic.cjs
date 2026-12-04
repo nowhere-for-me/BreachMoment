@@ -22,8 +22,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step6 = engineSource !== undefined && digest === '7f5f1d2c84abdfece60be7608be6ebf7b63919d5c62613325384eac71cdedae5';
   const step7 = engineSource !== undefined && digest === 'ecc9e7b58dad788b15bf1d6b186d4dde6d08d4fa7ebead499396e32f202052b5';
   const step8 = engineSource !== undefined && digest === '2402e54b732d2f90920f680745a7c58733389f66d4895cab0e8f279347f91a95';
-  // Step 10 career effects preserve the instrumented combat return branches and anchors.
-  if (current && !step6 && !step7 && !step8 && digest !== '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step10 = engineSource !== undefined && digest === '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4';
+  // Step 11 anomaly and containment hooks preserve the instrumented branches.
+  if (current && !step6 && !step7 && !step8 && !step10 && digest !== '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -117,7 +118,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
          aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}${historical ? '' : ',rescueTick:rtRescue,beat:function(n){rtBeat=n;},rescueThreat:rtRescueThreat'}${current ? `,
          enemyStep:enemyStep,enemyShoot:enemyShoot,hearNoise:hearNoise,tickReports:tickReports,
          setElapsed:function(t){rtElapsed=t;},setAiCfg:function(a){aiCfg=buildAiCfg({ai:a});},setRng:function(fn){rng=fn;},
-         rtEnemyThrows:rtEnemyThrows,rtTickStairs:rtTickStairs,planFloorCheck:planFloorCheck` : ''}};
+         rtEnemyThrows:rtEnemyThrows,rtTickStairs:rtTickStairs,planFloorCheck:planFloorCheck${step6 || step7 || step8 || step10 ? '' : ',containTick:rtContain'}` : ''}};
 `);
   tagShoot();
   if (step5 || current) replace('      noteCrossfire(target, enemy);', `      noteCrossfire(target, enemy);

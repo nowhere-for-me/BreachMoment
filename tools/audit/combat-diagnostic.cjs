@@ -15,7 +15,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step2 = engineSource !== undefined && digest === 'bb21c4c388ad7f708871b0bf061ad265e7303227ceb90109f9d50e90cda7aaaa';
   const step3 = engineSource !== undefined && digest === 'f62328cd0fd2e310cd7c12e990a21a6636dda84c76ba6048f6f911156bafa333';
   const legacy = step2 || step3;
-  if (!legacy && digest !== '64c403a948e939905bd79952fdf5e2ad93e85c2de08f91bff483afe66cee90ec') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step4 = engineSource !== undefined && digest === '64c403a948e939905bd79952fdf5e2ad93e85c2de08f91bff483afe66cee90ec';
+  const historical = legacy || step4;
+  if (!historical && digest !== '7e63218a9646152dcfb629a896ab285feed2c4083b6db4b0ac62e215bd008885') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {
@@ -43,7 +45,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
     if (n !== labels.length) throw Error(name+' returns '+n+' expected '+labels.length);
     source = source.slice(0,start)+part+source.slice(end);
   }
-  tagReturns('opMove','routSpot', ['contain_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate','stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
+  tagReturns('opMove','routSpot', [historical ? 'contain_busy' : 'contain_or_rescue_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate',...(historical ? [] : ['rescue_handled']),'stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
   function tagShoot() { tagReturns('opShoot','noteOpCross', ['inactive','retreat','busy_rescue_or_contain','not_entered','reload_wait','tactical_reload','no_targetable','contain_target_excluded','other_floor_excluded',...(legacy ? ['out_of_range_excluded'] : []),'no_visible_pool','no_zone_targets','empty_reload','dry','jam','armor_absorbed','shot_resolved']); }
   replace('      return s;\n    }\n\n    /* 压制战术窗口', `      dd('score',{op:op.id,target:e.id,score:s,cover:cover,distance:d,priority:PLAN.priority,hp:e.hp,armor:e.armorHp,behavior:e.behavior});
       return s;
@@ -106,7 +108,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
         spaces.forEach(function(space,floor) { var originalPath=space.findPath; space.findPath=function() { var args=Array.prototype.slice.call(arguments), result=originalPath.apply(space,args); dd('path-result',{floor:floor,from:{x:args[0],y:args[1]},to:{x:args[2],y:args[3]},bodyAware:!!args[4],found:!!result,path:result}); return result; }; });
       }
       root.__fixture={ops:operators,enemies:enemies,spOf:spOf,shoot:function(o){return opShoot(o,round);},move:function(o){return opMove(o,round);},commands:rtCmd,emitCover:function(o,e,p){return emitMove(o,'op',p,'advance',15,{foe:e});},advanceRoute:function(o,dt){return rtAdvanceRoute(o,dt,[]);},
-         aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}};
+         aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}${historical ? '' : ',rescueTick:rtRescue,beat:function(n){rtBeat=n;},rescueThreat:rtRescueThreat'}};
 `);
   tagShoot();
   replace('    function ev(kind, data) {', `    function ev(kind, data) {

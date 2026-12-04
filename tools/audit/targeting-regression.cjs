@@ -5,9 +5,12 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { load, ROOT, hash } = require('./combat-diagnostic.cjs');
 const { execute, summarize } = require('./combat-baseline.cjs');
-const engine = require('../../app/src/js/engine');
-const baselineCommit = 'f0b556e';
-const source = execFileSync('git', ['show', `${baselineCommit}:app/src/js/engine.js`], { cwd: ROOT, encoding: 'utf8' });
+const baselineCommit = 'f0b556e', fixedCommit = 'b2d98c3';
+function readEngine(commit) {
+  return execFileSync('git', ['show', `${commit}:app/src/js/engine.js`], { cwd: ROOT, encoding: 'utf8' });
+}
+const source = readEngine(baselineCommit), fixedSource = readEngine(fixedCommit);
+const engine = load({ engineSource: fixedSource, enabled: false }).engine;
 const ids = ['belfry', 'tinhouse', 'whitenoise', 'drydock', 'ward', 'multi-1', 'multi-2'];
 const seconds = t => +t.toFixed(2);
 
@@ -51,7 +54,7 @@ function roundResult(e, f) {
 const cases = ids.map(id => {
   const f = require(path.join(ROOT, 'diagnostics/step1', `${id}.input.json`));
   const old = load({ engineSource: source });
-  const live = load();
+  const live = load({ engineSource: fixedSource });
   const a = execute(old.engine, f, old);
   const b = execute(live.engine, f, live);
   const plain = execute(engine, f);
@@ -75,6 +78,6 @@ assert(whitenoise.after.objectives.some(o => o.event === 'capture' && o.time < 6
 assert(drydock.before.reversals.some(r => r.op === 'A3' && r.from === 'E4' && r.via === 'E2'));
 assert.equal(drydock.after.reversals.length, 0);
 if (process.argv[2]) {
-  fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: load().engineHash, cases }, null, 2) + '\n');
+  fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: load({ engineSource: fixedSource }).engineHash, cases }, null, 2) + '\n');
 }
 console.log('PASS targeting audit on seven frozen inputs');

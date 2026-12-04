@@ -1582,7 +1582,10 @@
         if (o.treatBy && o.treatBy !== op.id) {
           /* 去救的人自己倒了，别把伤员锁死，换个人接手 */
           var by = opById(o.treatBy);
-          if (by && by.status === 'ok') return;
+          if (by && by.status === 'ok' && (!RT_MODE ||
+              (by.entered && !by.outside && by.floor === o.floor &&
+               (by.rescueTarget === o.id || (by.route && by.routeReason === 'rescue' &&
+                by.approachVictim === o.id))))) return;
           o.treatBy = null;
         }
         var d = TAC.dist(op.x, op.y, o.x, o.y);
@@ -1598,20 +1601,69 @@
       var victim = found.unit;
       var vd = found.dist;
       var sp = spOf(op);
-      /* 队友看得见有人在拖人，会自觉压制威胁救援路线的敌人 */
-      rescueWatch = { victimId: victim.id, x: victim.x, y: victim.y, byId: op.id };
+      if (!RT_MODE) rescueWatch = { victimId: victim.id, x: victim.x, y: victim.y, byId: op.id };
 
-      if (vd > 2.4) {
+      if (vd > 2.4 || (RT_MODE && !sp.walkable(op.x, op.y, victim.x, victim.y))) {
         var toVictim = sp.findPath(op.x, op.y, victim.x, victim.y);
         if (!toVictim) return false;
+        if (RT_MODE) {
+          var end = toVictim[toVictim.length - 1];
+          if (!end || TAC.dist(end.x, end.y, victim.x, victim.y) > 2.4 ||
+              pathLength(op, toVictim) / RTC.OP_SPEED + RTC.RESCUE_SEC >= victim.bleedOut) return false;
+          if (!emitMove(op, 'op', toVictim, 'rescue', 17)) return false;
+          op.approachVictim = victim.id;
+          victim.treatBy = op.id;
+          return true;
+        }
         victim.treatBy = op.id;
         return emitMove(op, 'op', toVictim, 'rescue', 17);
       }
 
-      var foe = nearestEnemyOf(op);
+      if (RT_MODE && victim.bleedOut <= RTC.RESCUE_SEC) return false;
+      var foe = RT_MODE ? currentFireTarget(op, sp) : nearestEnemyOf(op);
 
       /* 第二步：先把人拖到掩体后，就地急救会再中一枪 */
-      if (!victim.dragDone) {
+      if (RT_MODE && !victim.dragDone) {
+        var exposed = foe && foe.stun <= 0 && (foe.suppressed || 0) < 0.65 &&
+          sp.coverAt(op.x, op.y, foe.x, foe.y) < 0.35;
+        var dragSpot = exposed ? pickSpot(op, foe, { radius: 12, ideal: 10, coverMove: {} }) : null;
+        var dragPath = dragSpot && sp.findPath(op.x, op.y, dragSpot.x, dragSpot.y);
+        var casualtyPath = dragSpot && sp.findPath(victim.x, victim.y, dragSpot.x + 1, dragSpot.y + 0.8);
+        var casualtyEnd = casualtyPath && casualtyPath[casualtyPath.length - 1];
+        if (dragPath && dragPath.length && casualtyEnd &&
+            TAC.dist(dragSpot.x, dragSpot.y, casualtyEnd.x, casualtyEnd.y) <= 2.4 &&
+            sp.walkable(dragSpot.x, dragSpot.y, casualtyEnd.x, casualtyEnd.y) &&
+            sp.coverAt(dragSpot.x, dragSpot.y, foe.x, foe.y) >= 0.35 &&
+            pathLength(op, dragPath) / RTC.DRAG_SPEED + RTC.RESCUE_SEC < victim.bleedOut) {
+          op.route = dragPath.slice();
+          op.routeReason = 'rescue';
+          op.routeIdx = 0;
+          op.moveT = 0;
+          op.routeSpeed = RTC.DRAG_SPEED;
+          op.coverAdvance = null;
+          op.dragging = victim.id;
+          op.rescueDrag = {
+            route: op.route, end: dragPath[dragPath.length - 1], length: pathLength(op, dragPath),
+            victimStart: { x: victim.x, y: victim.y }, path: casualtyPath,
+            victimLength: pathLength(victim, casualtyPath)
+          };
+          op.moved = true;
+          op.busy = 'rescue';
+          op.rescueTarget = victim.id;
+          victim.treatBy = op.id;
+          var last = casualtyPath[casualtyPath.length - 1];
+          ev('drag', {
+            id: op.id, victimId: victim.id, phase: 'drag', path: dragPath, victimPath: casualtyPath,
+            dur: Math.round(op.rescueDrag.length / RTC.DRAG_SPEED * 1000),
+            fromX: op.x, fromY: op.y, toX: dragSpot.x, toY: dragSpot.y,
+            victimFromX: victim.x, victimFromY: victim.y, victimToX: last.x, victimToY: last.y
+          });
+          return true;
+        }
+        /* 没有可达掩护点时，仅在可见敌人无力立即反击或当前有掩体时原地包扎。 */
+        if (exposed) return false;
+      }
+      if (!RT_MODE && !victim.dragDone) {
         var spot = foe ? pickSpot(op, foe, { radius: 12, ideal: 10 }) : null;
         var path = spot ? sp.findPath(op.x, op.y, spot.x, spot.y) : null;
         var vPath = spot
@@ -1619,9 +1671,7 @@
           : null;
         if (path && vPath) {
           var len = pathLength(op, path);
-          var dur = RT_MODE
-            ? Math.max(800, Math.round(len / RTC.DRAG_SPEED * 1000))
-            : Math.max(560, Math.round(len / 9 * 1000));
+          var dur = Math.max(560, Math.round(len / 9 * 1000));
           /* 门牌：挂着「此处有门」，处理事情会快一些 */
           if (fx.containGear) dur = Math.round(dur * 0.6);
           var vEnd = vPath[vPath.length - 1];
@@ -1632,18 +1682,8 @@
             victimFromX: victim.x, victimFromY: victim.y,
             victimToX: vEnd.x, victimToY: vEnd.y
           });
-          if (RT_MODE) {
-            /* 实时制：拖拽者沿路径连续走（慢速），伤员结算层面先行就位（演出层用 victimPath 动画） */
-            op.route = path.slice();
-            op.coverAdvance = null;
-            op.routeIdx = 0;
-            op.routeSpeed = RTC.DRAG_SPEED;
-            op.moveT = 0;
-            op.moved = true;
-          } else {
-            op.x = spot.x; op.y = spot.y;
-            op.moved = true;
-          }
+          op.x = spot.x; op.y = spot.y;
+          op.moved = true;
           victim.x = vEnd.x; victim.y = vEnd.y;
         } else {
           ev('drag', { id: op.id, victimId: victim.id, phase: 'drag', dur: 520, path: [], victimPath: [] });
@@ -1787,8 +1827,8 @@
     }
 
     function opMove(op, round) {
-      /* 正在封存：站定不动，否则会被推进逻辑拉走 */
-      if (op.busy === 'contain') return;
+      /* 封存、拖救与包扎期间保持当前行动。 */
+      if (op.busy === 'contain' || (RT_MODE && op.busy === 'rescue')) return;
       /* 换弹中不发起新位移：1.1 秒里站着补弹，已经发出的路线仍然走完
          （强行打断会让队员停在开阔地） */
       if (op.reloadT > 0) return;
@@ -1813,6 +1853,14 @@
       if (rtCmd.retreat) { rtRetreatMove(op); return; }
       var sp = spOf(op);
       var foe = RT_MODE ? currentFireTarget(op, sp) : nearestEnemyOf(op);
+      if (RT_MODE && !(foe && taskDeadline(foe) &&
+          (foe === guard ? guardUrgent() : rtEscapeSec <= 10))) {
+        if (rescueStep(op)) {
+          op.stairTarget = null;
+          op.stairT = 0;
+          return;
+        }
+      }
       if (RT_MODE && !foe) foe = searchContact(op);
       if (!foe) op.coverAdvance = null;
 
@@ -1855,7 +1903,7 @@
       var opIdx = opGroup.indexOf(op);
       if (opIdx < 0) opIdx = 0;
 
-      if (rescueStep(op)) return;
+      if (!RT_MODE && rescueStep(op)) return;
 
       /* 收尾追猎（步骤 6）：残敌 ≤3 或时间过半时直接压向最近的活跃残敌，
          不再挑掩体点。残敌躲进角落/掩体后时，原来的「选点—推进」会在
@@ -1910,18 +1958,23 @@
       /* 人质看护倒计时紧迫时全员压上，交替跃进只会让看护多活一回合 */
       var guardRush = guardUrgent();
       if (!mopUp && !guardRush) {
-        if (slot % 2 !== round % 2) {
+        var moveParity = (RT_MODE ? rtBeat : round) % 2;
+        if (slot % 2 !== moveParity) {
           var matesCanSee = false;
           var moversAdvancing = false;
           for (var gi = 0; gi < group.length; gi++) {
-            if (gi % 2 === round % 2) continue;
+            if (RT_MODE ? gi % 2 !== moveParity : gi % 2 === moveParity) continue;
             if (MULTI && group[gi].floor !== foe.floor) continue;
-            if (!sp.sight(group[gi].x, group[gi].y, foe.x, foe.y)) continue;
+            if (RT_MODE) {
+              var mover = group[gi];
+              if (!mover.route || mover.busy || mover.reloadT > 0 || mover.contactId ||
+                  !canSeeTarget(mover, foe, sp)) continue;
+            } else if (!sp.sight(group[gi].x, group[gi].y, foe.x, foe.y)) continue;
             matesCanSee = true;
             /* 移动组已经贴到近处就不必再压枪，否则全队会白待一回合 */
             if (TAC.dist(group[gi].x, group[gi].y, foe.x, foe.y) > 9) moversAdvancing = true;
           }
-          if (matesCanSee && moversAdvancing && hasLos) {
+          if (matesCanSee && moversAdvancing && hasLos && (!RT_MODE || op.roundsInMag > 0)) {
             op.boundRole = 'cover';
             op.moved = false;
             tacStats.cover += 1;
@@ -3331,7 +3384,10 @@
         if (inPairB) sb += 2.6;
         if (!inPairA && (focus[a.id] || 0) >= 2 && a.hp <= 4) sa -= 1.6;
         if (!inPairB && (focus[b.id] || 0) >= 2 && b.hp <= 4) sb -= 1.6;
-        if (rescueWatch) {
+        if (RT_MODE) {
+          if (rtRescueThreat(op, a)) sa += 1.3;
+          if (rtRescueThreat(op, b)) sb += 1.3;
+        } else if (rescueWatch) {
           if (TAC.dist(a.x, a.y, rescueWatch.x, rescueWatch.y) < 11) sa += 1.3;
           if (TAC.dist(b.x, b.y, rescueWatch.x, rescueWatch.y) < 11) sb += 1.3;
         }
@@ -3363,7 +3419,7 @@
         aiDbg.prioPick = (aiDbg.prioPick || 0) + 1;
       }
       if (target.id !== rawBest) tacStats.focusShare += 1;
-      if (rescueWatch && TAC.dist(target.x, target.y, rescueWatch.x, rescueWatch.y) < 11) {
+      if (!RT_MODE && rescueWatch && TAC.dist(target.x, target.y, rescueWatch.x, rescueWatch.y) < 11) {
         tacStats.rescueCover += 1;
       }
       focus[target.id] = (focus[target.id] || 0) + 1;
@@ -3451,7 +3507,9 @@
          v3.8.3：压制值 0.12 → 0.18。配合敌人的交火节律（被压制时探头
          缩短 45%、缩头延长 35%），掩护组第一次真的「把人按回去」——
          跃进组因此能往前挪，而不是两边对着站桩。 */
-      if (op.boundRole === 'cover') {
+      var rescueCover = RT_MODE && rtRescueThreat(op, target);
+      if (rescueCover) tacStats.rescueCover += 1;
+      if (op.boundRole === 'cover' || rescueCover) {
         p += 0.035;
         /* v3.13.0：压制按开火次数摊薄。单发频次是旧版的 3 倍，
            仍按 0.18 递增会在 0.4 秒内把目标压满，掩护组变成定身器。 */
@@ -5373,16 +5431,89 @@
       });
     }
 
-    /* 包扎进度：rescueT 到时伤员归队 */
+    function rtRescueThreat(op, target) {
+      return operators.some(function (worker) {
+        if (worker === op || worker.status !== 'ok' || worker.outside || worker.floor !== op.floor) return false;
+        var id = worker.busy === 'rescue' && worker.rescueTarget;
+        var victim = id && opById(id);
+        return victim && victim.status === 'downed' && victim.treatBy === worker.id &&
+          TAC.dist(target.x, target.y, victim.x, victim.y) < 11;
+      });
+    }
+
+    function rtFinishRescueAction(op, victim) {
+      if (victim && victim.treatBy === op.id) victim.treatBy = null;
+      if (op.rescueDrag && op.route === op.rescueDrag.route) {
+        op.route = null;
+        op.moved = false;
+      }
+      op.rescueDrag = null;
+      op.rescueTarget = null;
+      op.rescueT = 0;
+      op.dragging = null;
+      op.busy = null;
+    }
+
     function rtRescue(dt) {
       operators.forEach(function (op) {
-        if (op.busy !== 'rescue' || !op.rescueT) return;
+        if (op.approachVictim) {
+          var casualty = opById(op.approachVictim);
+          var approaching = casualty && casualty.status === 'downed' && op.status === 'ok' &&
+            !op.outside && op.floor === casualty.floor && op.route && op.routeReason === 'rescue' &&
+            casualty.bleedOut > RTC.RESCUE_SEC && !rtCmd.retreat;
+          if (!approaching) {
+            if (casualty && casualty.treatBy === op.id) casualty.treatBy = null;
+            if (op.routeReason === 'rescue' && !op.rescueDrag) op.route = null;
+            op.approachVictim = null;
+          }
+        }
+        if (op.busy !== 'rescue' || !op.rescueTarget) return;
+        var victim = opById(op.rescueTarget);
+        var sp = spOf(op);
+        if (op.status !== 'ok' || !victim || victim.status !== 'downed' ||
+            victim.treatBy !== op.id || op.floor !== victim.floor || op.outside || rtCmd.retreat) {
+          rtFinishRescueAction(op, victim);
+          return;
+        }
+        var drag = op.rescueDrag;
+        if (drag) {
+          var arrived = !op.route && TAC.dist(op.x, op.y, drag.end.x, drag.end.y) < 0.1;
+          if ((!arrived && op.route !== drag.route) || op.bodyT >= RTC.BODY_SIDE_SEC ||
+              victim.bleedOut <= RTC.RESCUE_SEC) {
+            rtFinishRescueAction(op, victim);
+            return;
+          }
+          var fraction = arrived ? 1 : clamp(1 - routeRemain(op) / drag.length, 0, 1);
+          var budget = fraction * drag.victimLength;
+          var from = drag.victimStart;
+          for (var i = 0; i < drag.path.length; i++) {
+            var point = drag.path[i];
+            var len = TAC.dist(from.x, from.y, point.x, point.y);
+            if (budget <= len || i === drag.path.length - 1) {
+              var f = len > 0 ? Math.min(1, budget / len) : 1;
+              victim.x = from.x + (point.x - from.x) * f;
+              victim.y = from.y + (point.y - from.y) * f;
+              break;
+            }
+            budget -= len;
+            from = point;
+          }
+          if (!arrived) return;
+          op.rescueDrag = null;
+          op.dragging = null;
+          victim.dragDone = true;
+          op.rescueT = RTC.RESCUE_SEC;
+          return;
+        }
+        if (TAC.dist(op.x, op.y, victim.x, victim.y) > 2.4 ||
+            !sp.walkable(op.x, op.y, victim.x, victim.y)) {
+          rtFinishRescueAction(op, victim);
+          return;
+        }
         op.rescueT -= dt;
         if (op.rescueT <= 0) {
-          op.rescueT = 0;
-          var victim = opById(op.rescueTarget);
-          if (victim && victim.status === 'downed') finishRescue(op, victim);
-          else op.busy = null;
+          finishRescue(op, victim);
+          rtFinishRescueAction(op, victim);
         }
       });
     }
@@ -5949,7 +6080,16 @@
 
       /* 敌人先动：他们被枪声惊起，位置变化会影响队员的选点 */
       enemies.forEach(function (en) { enemyStep(en, round); });
-      operators.forEach(function (op) { opMove(op, round); });
+      var movers = [], followers = [], entrySlots = {};
+      operators.forEach(function (op) {
+        op.boundRole = null;
+        if (op.status !== 'ok' || !op.entered || op.outside) return;
+        var slot = entrySlots[op.entryId] || 0;
+        entrySlots[op.entryId] = slot + 1;
+        (slot % 2 === rtBeat % 2 ? movers : followers).push(op);
+      });
+      var decisionOrder = rtCmd.posture === 'assault' ? operators : movers.concat(followers);
+      decisionOrder.forEach(function (op) { opMove(op, round); });
 
       var coverIds = [];
       operators.forEach(function (op) {

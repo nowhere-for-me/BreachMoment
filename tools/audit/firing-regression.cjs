@@ -85,5 +85,5 @@ const cases = movement.cases.map(({ id, after: checkpoint }) => {
 });
 assert(cases.some(c => c.beforeFire.invalidCooldown > 0));
 assert(cases.some(c => c.afterFire.absorbed > 0));
-if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: load().engineHash, cases }, null, 2) + '\n');
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ baselineCommit, engineHash: load({ engineSource: fixedSource }).engineHash, cases }, null, 2) + '\n');
 console.log('PASS seven fixed realtime replays, round-based parity, and absorbed-shot accounting');

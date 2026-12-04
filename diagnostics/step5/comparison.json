@@ -1,0 +1,854 @@
+{
+  "baselineCommit": "b2d98c3",
+  "engineHash": "7e63218a9646152dcfb629a896ab285feed2c4083b6db4b0ac62e215bd008885",
+  "cases": [
+    {
+      "id": "belfry",
+      "inputHash": "b8f0d423dd9870fa11380296afd46b78a9f06944b10787a92b7617045710aab8",
+      "before": {
+        "success": false,
+        "reason": "小队主动撤离，目标未达成",
+        "contained": 0,
+        "hpLost": 440,
+        "time": 56,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 28,
+            "by": "A4"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 4,
+        "digest": "e80b0df273c09d525bdec4287bc3e119d7f5e3961d4bd7dbfa2af9c13f340c99"
+      },
+      "after": {
+        "success": false,
+        "reason": "小队主动撤离，目标未达成",
+        "contained": 0,
+        "hpLost": 440,
+        "time": 56,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 28,
+            "by": "A4"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "acde100ecc07ff40193ad5f811bb19f867c0597a326a63934aa7908d1e349718"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "tinhouse",
+      "inputHash": "1a9571dcd7a41d5cc051855109c8c6a716abef2ac45d755c6eca3ceb6faa656e",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 110,
+        "time": 45.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "2c81191f5c6813691e55d37611b33a3223b7f5f53bbd5d7b8160cff81699d042"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 110,
+        "time": 45.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "606b6b7485d3d9c639a25c9e3dd4264bcbebc8263a9649371bff78a551b181e5"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "whitenoise",
+      "inputHash": "0811f66030bd9ce38bcb6796d4f5cfae65dd8f9757444673cf5b02d65d95e675",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 430,
+        "time": 59.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "3c20cd8c2ccdd38c4022ce69eb80167ce77e7382473ff5a76cb8eadae5dec629"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 430,
+        "time": 59.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "7f250964546f38cf0832d4651578b6b112868eae5fbf02efe45ad3bed2db4093"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "drydock",
+      "inputHash": "a4d63b688d5336a7b60333857915c172e81ccfea0721a3c1ea8036dcbe458409",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 230,
+        "time": 55.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 40,
+            "by": "A1"
+          },
+          {
+            "time": 46,
+            "by": "A1"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 12,
+        "digest": "7c071c0d28c5be48c9be2ed7e6c1f2139af5a4a0e6814922daaa3059de6dc334"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 230,
+        "time": 55.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 40,
+            "by": "A1"
+          },
+          {
+            "time": 46,
+            "by": "A1"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "feb33fddaeb80313a86280b6cec2de798d4e339c8f01cf91c9133a63a239559e"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "ward",
+      "inputHash": "92b9059fc4435be3e2f6adb84f3f18c0aef04d6b6119b6c42aea92aef2d8abb4",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 1,
+        "hpLost": 290,
+        "time": 53.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 32,
+            "by": "A1"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 5,
+        "digest": "e01e6caa9ecfce3923e62c19e72416c26478664f1917a236ae845bfba7ce3243"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 1,
+        "hpLost": 290,
+        "time": 53.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 32,
+            "by": "A1"
+          }
+        ],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "a04c0ca3115951501481afd7330afcab650a40aa9079b45829385fc57c75a2c5"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-1",
+      "inputHash": "27c2ce9d57e07a56bf503793f7a903e7a63c77cd523354d72f3dff9d24b52295",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 190,
+        "time": 223.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 116,
+            "by": "A3"
+          }
+        ],
+        "drags": [
+          {
+            "time": 190,
+            "by": "A3",
+            "victim": "A2",
+            "hasPath": false
+          }
+        ],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 4,
+        "digest": "8e21d0b78ba25c92c16f1656b7c36caf674e730705b3defdda5b080d0ef6ab98"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 150,
+        "time": 223.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [
+          {
+            "time": 116,
+            "by": "A3"
+          }
+        ],
+        "drags": [],
+        "revivals": [
+          {
+            "time": 196.02,
+            "by": "A3",
+            "victim": "A2"
+          }
+        ],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "0a78ba04c69bd1c7a700c49ec11e5eca2dffc9392a32cb8e89b8f15d378a219a"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-2",
+      "inputHash": "d5a4877db6f00997bc7f0e6080199f242ce542f177b8836bdc9719827285053c",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 4,
+        "hpLost": 130,
+        "time": 125.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "71f9080e5233dd06355825c488e680a3d59c1652838dbb5d5be1c632c64571af"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 4,
+        "hpLost": 130,
+        "time": 125.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [],
+        "rescueCover": 0,
+        "digest": "71f9080e5233dd06355825c488e680a3d59c1652838dbb5d5be1c632c64571af"
+      },
+      "roundUnchanged": true
+    },
+    {
+      "id": "multi-1-balanced",
+      "inputHash": "f98cd341dd917556bd3fedbc1f7860b58aa5e1bd99f9152f492a4b6ee89e2464",
+      "before": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 150,
+        "time": 161.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [
+          {
+            "time": 14,
+            "by": [
+              "A1"
+            ],
+            "stale": []
+          },
+          {
+            "time": 68,
+            "by": [
+              "A1"
+            ],
+            "stale": []
+          },
+          {
+            "time": 70,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 72,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 74,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 76,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 78,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 80,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 82,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 84,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 86,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 88,
+            "by": [
+              "A1"
+            ],
+            "stale": [
+              "A1"
+            ]
+          },
+          {
+            "time": 92,
+            "by": [
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 94,
+            "by": [
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 96,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 98,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 100,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 102,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 104,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 106,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 108,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 110,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 112,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 114,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 116,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 118,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 120,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 122,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 124,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 126,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 128,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 130,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 132,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 134,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 136,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 138,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 140,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 142,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 144,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 146,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 148,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 150,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 152,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 154,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 156,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 158,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          },
+          {
+            "time": 160,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": [
+              "A1",
+              "A3"
+            ]
+          }
+        ],
+        "rescueCover": 0,
+        "digest": "5fa5c8d01c2657fd0727424fe3f3c2a593111ab93b22466ddcb022ad53b56efb"
+      },
+      "after": {
+        "success": true,
+        "reason": "目标完成",
+        "contained": 2,
+        "hpLost": 200,
+        "time": 169.4,
+        "overlap": 0,
+        "armorCooldownErrors": 0,
+        "rescueRoutes": [],
+        "drags": [],
+        "revivals": [],
+        "cover": [
+          {
+            "time": 62,
+            "by": [
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 100,
+            "by": [
+              "A4"
+            ],
+            "stale": []
+          },
+          {
+            "time": 102,
+            "by": [
+              "A1",
+              "A3"
+            ],
+            "stale": []
+          },
+          {
+            "time": 104,
+            "by": [
+              "A2"
+            ],
+            "stale": []
+          },
+          {
+            "time": 108,
+            "by": [
+              "A2"
+            ],
+            "stale": []
+          }
+        ],
+        "rescueCover": 0,
+        "digest": "386c5016f66fb09f6e43bc6733aff5ae960e08e20f76dfc537ad773a30d0b95e"
+      },
+      "roundUnchanged": true
+    }
+  ]
+}

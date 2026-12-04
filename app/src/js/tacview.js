@@ -434,9 +434,12 @@
         speakingSpots.push({ id: o.id, x: o.x, y: o.y });
       });
 
+      var dragged = {};
+      snap.operators.forEach(function (o) { if (o.dragging) dragged[o.dragging] = true; });
       snap.operators.forEach(function (o) {
         var u = units[o.id];
         if (!u) return;
+        if (u.g.classList) u.g.classList.toggle('dragged', !!dragged[o.id]);
         var flCh = u.floor !== (o.floor || 0);
         var wasIn = u.inside;
         u.floor = o.floor || 0;
@@ -450,13 +453,6 @@
         } else {
           setDowned(o.id, false);
           if (u.g.classList) u.g.classList.remove('kia');
-        }
-        /* 拖拽：被拖者贴着载体走 */
-        if (o.dragging && units[o.dragging]) {
-          var vu = units[o.dragging];
-          setPos(vu, o.x + 0.9, o.y + 0.9, flCh);
-          if (vu.g.classList) vu.g.classList.add('dragged');
-          setDowned(o.dragging, true);
         }
         updateStairRing(u, o);
         /* v3.9.0：换弹期间图形微微下沉——环表示「还有多久」，下沉表示

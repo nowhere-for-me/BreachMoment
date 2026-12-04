@@ -23,10 +23,11 @@
   </script>
   <title>战术事态</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230A0C09'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23D8E6C8' stroke-width='2'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23E85555'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=3.15.0">
-  <link rel="stylesheet" href="pixel.css?v=3.15.0">
-  <link rel="stylesheet" href="theme-light.css?v=3.15.0">
-  <link rel="stylesheet" href="title.css?v=3.15.0">
+  <link rel="stylesheet" href="style.css?v=3.16.0">
+  <link rel="stylesheet" href="pixel.css?v=3.16.0">
+  <link rel="stylesheet" href="theme-light.css?v=3.16.0">
+  <link rel="stylesheet" href="title.css?v=3.16.0">
+  <link rel="stylesheet" href="battle-polish.css?v=3.16.0">
 </head>
 <body>
   <aside id="landscape-required" role="status" aria-live="polite">
@@ -37,8 +38,8 @@
 
   <main id="app">
 
-    <!-- 首页：标题画面式（v3.14.0 主界面重做，除按钮文字外不留文案） -->
-    <section id="screen-landing" class="screen active title-screen">
+    <!-- 标题画面 -->
+    <section id="screen-landing" class="screen active title-screen" aria-labelledby="landing-title">
       <div class="ts-art ts-art-landing" aria-hidden="true"></div>
       <div class="ts-shade" aria-hidden="true"></div>
       <div class="ts-grain" aria-hidden="true"></div>
@@ -51,60 +52,65 @@
       </div>
 
       <div class="ts-stage">
-        <button id="btn-start-action" class="btn primary ts-cta"><i aria-hidden="true"></i>开始行动</button>
-      </div>
-
-      <nav class="ts-dock" aria-label="主菜单">
-        <button id="btn-roster" class="ts-tab" aria-label="角色池与出击编成">队伍</button>
-        <button id="btn-archive" class="ts-tab" aria-label="异常档案与蓝图">档案</button>
-        <button class="ts-tab" data-landing-prep aria-label="整备">整备</button>
-        <button id="btn-help" class="ts-tab" aria-label="玩法与引导">手册</button>
-      </nav>
-
-      <div class="ts-sr" aria-hidden="true">
-        <p id="landing-cta-note"></p>
-        <div id="landing-meta"></div>
-        <div id="landing-current"></div>
+        <div class="ts-landing-panel">
+          <h1 id="landing-title">战术事态</h1>
+          <button id="btn-start-action" class="btn primary ts-cta">开始行动</button>
+          <nav class="ts-dock" aria-label="主菜单">
+            <button id="btn-roster" class="ts-tab" aria-label="队伍：角色池与出击编成">队伍</button>
+            <button id="btn-archive" class="ts-tab" aria-label="档案：异常档案与蓝图">档案</button>
+            <button class="ts-tab" data-landing-prep disabled>整备</button>
+            <button id="btn-help" class="ts-tab" aria-label="手册：玩法与引导">手册</button>
+          </nav>
+        </div>
       </div>
     </section>
 
-    <!-- 行动大厅：标题画面式 -->
-    <section id="screen-home" class="screen title-screen">
+    <!-- 行动大厅 -->
+    <section id="screen-home" class="screen title-screen" aria-labelledby="lobby-title">
       <div class="ts-art ts-art-lobby" aria-hidden="true"></div>
       <div class="ts-shade" aria-hidden="true"></div>
       <div class="ts-grain" aria-hidden="true"></div>
 
       <div class="ts-top">
         <button class="icon-btn back ts-back" data-back="landing" aria-label="返回首页">‹</button>
-        <p id="lobby-echo" class="ts-echo" hidden></p>
+        <h1 id="lobby-title">行动大厅</h1>
         <div class="ts-top-right">
           <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
         </div>
       </div>
 
-      <div class="ts-stage">
-        <div id="lobby-cards" class="ts-portraits"></div>
-        <button id="btn-deploy" class="btn primary ts-cta"><i aria-hidden="true"></i>战前整备</button>
-        <div id="lobby-loot" class="ts-loot"></div>
+      <div class="ts-stage ts-lobby-stage">
+        <section class="ts-panel ts-squad-panel" aria-labelledby="lobby-squad-name">
+          <div class="ts-squad-head">
+            <h2 id="lobby-squad-name"></h2>
+            <span id="lobby-squad-stats"></span>
+          </div>
+          <div id="lobby-cards" class="ts-portraits"></div>
+          <div id="lobby-aux"></div>
+        </section>
+        <section class="ts-panel ts-op-panel" aria-label="任务情报">
+          <div id="lobby-op-card"></div>
+          <div class="ts-signals">
+            <span id="lobby-diff"></span>
+            <p id="lobby-echo" class="ts-echo" role="status" hidden></p>
+          </div>
+        </section>
       </div>
 
-      <nav class="ts-dock" aria-label="大厅菜单">
-        <button class="ts-tab" data-lobby-recruit>招募</button>
-        <button class="ts-tab" data-lobby-roster>编成</button>
-        <button class="ts-tab" data-lobby-prep>整备</button>
-        <button class="ts-tab" data-route-action="archive">档案</button>
-        <button class="ts-tab" data-route-action="honor">荣誉</button>
-        <button class="ts-tab" data-route-action="help">手册</button>
-      </nav>
-
-      <div class="ts-sr" aria-hidden="true">
-        <span id="lobby-squad-name"></span>
-        <div id="lobby-aux"></div>
-        <div id="lobby-squad-stats"></div>
-        <div id="lobby-op-card"></div>
-        <span id="lobby-diff"></span>
-        <p id="lobby-note"></p>
-      </div>
+      <footer class="ts-lobby-footer">
+        <div class="ts-lobby-buttons">
+          <nav class="ts-dock" aria-label="大厅菜单">
+            <button class="ts-tab" data-lobby-recruit>招募</button>
+            <button class="ts-tab" data-lobby-roster>编成</button>
+            <button class="ts-tab" data-route-action="archive">档案</button>
+            <button class="ts-tab" data-route-action="honor">荣誉</button>
+            <button class="ts-tab" data-route-action="help">手册</button>
+          </nav>
+          <div id="lobby-loot" class="ts-loot"></div>
+          <button id="btn-deploy" class="btn primary ts-cta" aria-describedby="lobby-note">战前整备</button>
+        </div>
+        <p id="lobby-note" role="status" hidden></p>
+      </footer>
     </section>
 
     <!-- 实时战斗 -->
@@ -122,7 +128,7 @@
       <div class="sticky-cta">
         <button id="btn-plan-cancel" class="btn ghost">返回大厅</button>
         <p id="prep-feedback" class="prep-feedback" role="status" aria-live="polite"></p>
-        <button id="btn-plan-go" class="btn primary">下一步 · 异常装备</button>
+        <button id="btn-plan-go" class="btn primary">下一步</button>
       </div>
     </section>
 
@@ -130,28 +136,28 @@
     <section id="screen-tac" class="screen tac-screen">
       <header class="tac-bar">
         <div class="tac-bar-left">
-          <span class="tac-live"><i></i>LIVE</span>
+          <span class="tac-live" id="tac-live"><i aria-hidden="true"></i><span>实时</span></span>
           <span id="tac-op" class="tac-op"></span>
-          <span id="tac-clock" class="tac-clock">00:00</span>
-          <span id="tac-floor" class="tac-floor">F1</span>
+          <span id="tac-clock" class="tac-clock" title="行动用时">00:00</span>
+          <span id="tac-floor" class="tac-floor" title="当前查看楼层">F1</span>
         </div>
         <div class="tac-bar-right">
           <!-- v3.9.0：小队状态收进这条常驻读数，点击展开指挥舱 -->
           <button id="tac-dock-toggle" class="dock-toggle" aria-expanded="false" aria-controls="tac-dock">
-            <span class="dt-label">指挥</span>
+            <span class="dt-label">小队</span>
             <span id="dock-meters" class="dt-meters" aria-hidden="true"></span>
             <span id="dock-live" class="dt-live">4/4</span>
             <span class="dt-chev" aria-hidden="true"></span>
           </button>
           <button id="btn-pause" class="chip">暂停</button>
-          <button id="btn-speed" class="chip">1×</button>
+          <button id="btn-speed" class="chip" title="播放倍速">1×</button>
           <button id="btn-to-report" class="btn primary small hidden">战后报告</button>
         </div>
       </header>
 
       <!-- v3.10.0 计划执行条：全托管后玩家没有操作，只能看计划被执行到哪一步。
            每项一个勾，完成变亮，失败划掉——这是「我在指挥」的唯一证据。 -->
-      <div id="tac-planbar" class="tac-planbar" aria-hidden="true"></div>
+      <div id="tac-planbar" class="tac-planbar" aria-label="计划执行进度"></div>
 
       <div class="tac-main">
         <div class="tac-stage">
@@ -170,19 +176,18 @@
         <aside id="tac-dock" class="tac-dock" aria-hidden="true">
           <div class="dock-bar">
             <span class="dock-title">指挥舱</span>
-            <span class="dock-sub">CMD DECK</span>
             <button id="tac-dock-close" class="dock-close" aria-label="收起指挥舱">✕</button>
           </div>
           <div class="dock-body">
             <div class="ts-block ts-squad">
-              <div class="ts-title">小队<span id="ts-squad-note" class="ts-note"></span></div>
+              <div class="ts-title">队员状态</div>
               <div id="tac-ops" class="tac-ops" aria-label="小队状态"></div>
             </div>
 
             <!-- v3.10.0 全托管：战中的「宏观指令」整块取消，改为只读回执。
                  玩家能确认「我下的计划正在被执行」，但改不了——改计划要回战前。 -->
             <div class="ts-block ts-cmd">
-              <div class="ts-title">作战计划<span class="ts-lock">已下达 · 战中不可更改</span></div>
+              <div class="ts-title">作战计划<span class="ts-lock">只读</span></div>
               <div id="cmd-readout" class="cmd-readout"></div>
             </div>
           </div>
@@ -193,7 +198,7 @@
     <!-- 战后报告 -->
     <section id="screen-debrief" class="screen">
       <header class="topbar">
-        <div class="top-title">战后报告 · AAR</div>
+        <div class="top-title">战后报告</div>
         <div class="top-actions">
           <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
         </div>
@@ -260,6 +265,6 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <!-- 构建产物：源文件合并压缩，由 npm run build 生成；源码位于 js/ 同名文件 -->
-  <script src="js/app.min.js?v=3.15.0"></script>
+  <script src="js/app.min.js?v=3.16.0"></script>
 </body>
 </html>

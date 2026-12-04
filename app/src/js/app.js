@@ -238,18 +238,27 @@
      停职者不能出击 → 没有行动结算 → 永远等不到「战后休养」，
      而休养又是唯一的恢复途径——这是一个死锁。
      这里一次性推进一轮时间（污染 −20、旧伤 −1），把人放回可出击状态。 */
-  function restIfStuck(meta) {
+  function restIfStuck(meta, run) {
     var chars = (meta && meta.characters) || [];
-    if (!chars.length) return false;
-    var usable = 0;
-    chars.forEach(function (c) { if (deployableChar(c)) usable++; });
-    if (usable > 0) return false;
+    var squad = run && run.squad;
+    var field = chars.filter(function (c) {
+      var st = c && squad && squad[c.id];
+      return c && c.status !== 'kia' && !(st && st.status === 'kia') && !RUN.isSupportChar(c);
+    });
+    if (!field.length || field.some(deployableChar)) return false;
     chars.forEach(function (c) {
-      if (!c || c.status === 'kia') return;
+      var st = c && squad && squad[c.id];
+      if (!c || c.status === 'kia' || (st && st.status === 'kia')) return;
       c.pollution = Math.max(0, (c.pollution || 0) - 20);
       c.injury = Math.max(0, (c.injury || 0) - 1);
       if (c.status === 'wia' && c.pollution < 100) c.status = 'ok';
+      if (st) {
+        st.pollution = c.pollution;
+        st.injury = c.injury;
+        st.status = c.status;
+      }
     });
+    if (squad) saveRun(run);
     RUN.saveMeta(meta);
     return true;
   }
@@ -260,7 +269,7 @@
     state.meta.runs = nextId;
     /* 全员停职时先休养一轮，否则下面 buildRoster() 会返回空、
        玩家只看到「没有可部署的队员」，而且没有任何办法自己走出来。 */
-    restIfStuck(state.meta);
+    restIfStuck(state.meta, state.run);
     /* v3.15.0：旧伤/污染跨行动保留是设计承诺。
        旧版每次「开始行动」都调 resetCharactersForNewRun()，把上一局
        攒下的旧伤、污染、停职一起抹掉——结算页面上的数字是真的，
@@ -467,96 +476,10 @@
   }
 
   /* ---------- 首页入口 ---------- */
-  function landingStat(k, v) {
-    return '<div class="landing-stat"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>';
-  }
-
   function renderLanding() {
-    var meta = state.meta || RUN.loadMeta();
-    state.meta = meta;
-    var run = state.run;
-    var active = run && run.status === 'active';
-
-    var cta = $('btn-start-action');
-    var note = $('landing-cta-note');
-    if (cta) cta.textContent = active ? '进入行动大厅' : '开始行动';
-    if (note) {
-      if (!meta.initialRecruitDone) {
-        note.textContent = '先完成四批初始招募，建立你的角色池';
-      } else if (!meta.characters || !meta.characters.length) {
-        note.textContent = '角色池为空，请先招募队员';
-      } else if (active) {
-        note.textContent = '本次行动已就绪 · ' + (run.mission ? run.mission.op : '随机设施') +
-          ' · 情报 ' + meta.intel + ' · 警戒 ' + (run.alert || 0);
-      } else {
-        note.textContent = '生成一座随机多层设施 · 一次行动 = 一场实时战斗';
-      }
-    }
-
-    var metaEl = $('landing-meta');
-    if (metaEl) {
-      var pending = (meta.recruitOffers || []).length;
-      metaEl.innerHTML =
-        landingStat('情报点', meta.intel) +
-        landingStat('角色池', (meta.characters || []).length) +
-        landingStat('待招募', pending) +
-        landingStat('历史行动', meta.runs);
-    }
-
-    var cur = $('landing-current');
-    if (cur) {
-      if (active) cur.innerHTML = activeRunCard(run);
-      else if (run) cur.innerHTML = endedRunCard(run);
-      else cur.innerHTML = introCard();
-    }
-
-    var prep = document.querySelector('[data-landing-prep]');
-    if (prep) {
-      prep.disabled = !active;
-      prep.classList.toggle('disabled', !active);
-    }
-  }
-
-  function activeRunCard(run) {
-    var ready = 0, wia = 0, kia = 0;
-    Object.keys(run.squad || {}).forEach(function (id) {
-      var st = run.squad[id] || {};
-      if (st.status === 'wia') wia++;
-      else if (st.status === 'kia') kia++;
-      else ready++;
-    });
-    var m = run.mission || {};
-    var diff = RUN.difficultyById(run.difficulty);
-    return '<div class="landing-card active">' +
-      '<div class="lc-kicker">CURRENT OPERATION / 行动就绪</div>' +
-      '<div class="lc-title">' + esc(m.op || '随机行动') + '</div>' +
-      '<div class="lc-meta">' + esc((m.typeLabel || '异常收容') + ' · ' + ((m.floors || []).length || 1) + ' 层') + '<br>' +
-        '小队 ' + ready + ' 可部署 · ' + wia + ' 停职 · ' + kia + ' 阵亡 · 难度 ' + esc(diff.name) + ' · 警戒 ' + (run.alert || 0) + '</div>' +
-    '</div>';
-  }
-
-  function endedRunCard(run) {
-    var result = run.result || {};
-    var won = run.status === 'won';
-    var diff = RUN.difficultyById(run.difficulty);
-    return '<div class="landing-card">' +
-      '<div class="lc-kicker">LAST OPERATION / 上次行动</div>' +
-      '<div class="lc-title">' + (won ? '收容恢复' : '行动终止') + '</div>' +
-      '<div class="lc-meta">' + esc(result.reason || '上一次行动已结束。') + '<br>难度 ' + esc(diff.name) +
-        ' · 深度 ' + (result.layer || 1) + ' 层 · 情报点与蓝图已保留</div>' +
-      '<div class="lc-actions"><button class="btn ghost small" data-view-route>进入行动大厅</button></div>' +
-    '</div>';
-  }
-
-  function introCard() {
-    return '<div class="landing-card">' +
-      '<div class="lc-kicker">BRIEFING / 行动流程</div>' +
-      '<div class="lc-title">从一次随机突入开始</div>' +
-      '<div class="lg-step"><b>01</b><span>集结与侦察</span><p>行动大厅查看本次行动的楼层剖面、目标类型与威胁评估。</p></div>' +
-      '<div class="lg-step"><b>02</b><span>出击与临机指挥</span><p>点出击直接进入实时战斗；小队按姿态自动配装与拟案，战斗中可暂停调整。</p></div>' +
-      '<div class="lg-step"><b>03</b><span>实时突入</span><p>战斗实时进行，随时暂停下达姿态/焦点/道具/撤退指令。</p></div>' +
-      '<div class="lg-step"><b>04</b><span>回收与继承</span><p>战利品回基地领取，情报点、蓝图与角色跨行动保留。</p></div>' +
-    '</div>';
+    var active = state.run && state.run.status === 'active';
+    $('btn-start-action').textContent = active ? '进入行动大厅' : '开始行动';
+    document.querySelector('[data-landing-prep]').disabled = !active;
   }
 
   /* 难度卡片直接摊开 v3.0 实时旋钮的真值：玩家看到的就是引擎吃进去的
@@ -612,7 +535,7 @@
 
   function startAction() {
     if (!state.meta) state.meta = RUN.loadMeta();
-    if (restIfStuck(state.meta)) toast('全员停职中，小队休整了一段时间');
+    if (restIfStuck(state.meta, state.run)) toast('全员停职中，小队休整了一段时间');
     if (!state.meta.initialRecruitDone) {
       openInitialRecruit(function () { startAction(); });
       return;
@@ -663,6 +586,7 @@
   function goLobby() {
     var run = ensureLobbyRun();
     if (!run) { toast('没有可部署的队员'); showLanding(); return; }
+    if (restIfStuck(state.meta, run)) toast('全员停职中，小队休整了一段时间');
     state.roster = buildRoster();
     syncRunSquad(run, state.roster);
     saveRun();
@@ -679,158 +603,95 @@
     if (!run || !run.single) { showLanding(); return; }
     var m = run.mission || {};
     var diff = RUN.difficultyById(run.difficulty);
-    var roster = state.roster || buildRoster();
+    // 大厅同时显示已编入但暂不能出击的干员，不改实际出击名单。
+    var squadIds = meta.squadIds || [];
+    var roster = squadIds.length
+      ? squadIds.map(findMetaChar).filter(Boolean).slice(0, 4).map(characterToOperative)
+      : (state.roster || buildRoster());
     var squadName = (state.settings.roster && state.settings.roster.squadName) || 'BR-04';
+    var active = run.status === 'active';
+    var canDeploy = meta.characters.some(function (c) { return deployableChar(c) && !RUN.isSupportChar(c); });
 
-    var nameEl = $('lobby-squad-name');
-    if (nameEl) nameEl.textContent = squadName + ' · ' + roster.length + ' / 4';
-
-    var cards = roster.map(function (o) { return lobbyCardHTML(o, run); }).join('');
+    $('lobby-squad-name').textContent = squadName;
+    var ready = 0;
+    var cards = roster.map(function (o) {
+      var status = (active && run.squad && run.squad[o.id] && run.squad[o.id].status) || o.status || 'ok';
+      if (status === 'ok') ready++;
+      return lobbyCardHTML(o, active && run.squad ? run.squad[o.id] || o : o, status);
+    }).join('');
     for (var i = roster.length; i < 4; i++) {
-      cards += '<div class="lobby-card empty">缺员 · 可招募</div>';
+      cards += '<div class="lobby-card empty">缺员</div>';
     }
-    var host = $('lobby-cards');
-    if (host) host.innerHTML = cards;
-
-    var aux = $('lobby-aux');
-    if (aux) aux.innerHTML = lobbySniperHTML(meta);
-
-    /* v3.4.0：队卡下方原有 98px 死空，补一条小队合计状态，顺便把专属技能行放回来。 */
-    var statsHost = $('lobby-squad-stats');
-    if (statsHost) statsHost.innerHTML = lobbyStatsHTML(roster, run);
-
-    var loot = $('lobby-loot');
-    if (loot) {
-      loot.innerHTML = run.pendingLoot
-        ? '<button class="pending-loot" data-pending-loot>战利品</button>'
-        : '';
-    }
+    $('lobby-cards').innerHTML = cards;
+    $('lobby-squad-stats').textContent = '可出击 ' + ready + '/4';
+    $('lobby-aux').innerHTML = lobbySniperHTML(meta);
+    $('lobby-loot').innerHTML = run.pendingLoot
+      ? '<button class="pending-loot" data-pending-loot>领取战利品</button>'
+      : '';
 
     var signal = $('lobby-echo');
-    if (signal) {
-      var hasEcho = run.status === 'active' && m.echoFloor != null;
-      signal.hidden = !hasEcho;
-      signal.textContent = hasEcho ? 'F' + (m.echoFloor + 1) + ' · 回声壳信号' : '';
-    }
-
-    var card = $('lobby-op-card');
-    if (card) card.innerHTML = lobbyOpHTML(run, m);
-    var diffEl = $('lobby-diff');
-    if (diffEl) diffEl.textContent = diff.name + ' · 警戒 ' + (run.alert || 0);
+    var hasEcho = active && m.echoFloor != null;
+    signal.hidden = !hasEcho;
+    signal.textContent = hasEcho ? 'F' + (m.echoFloor + 1) + ' · 回声壳信号' : '';
+    $('lobby-op-card').innerHTML = lobbyOpHTML(m, active);
+    $('lobby-diff').textContent = diff.name + ' · 警戒 ' + (run.alert || 0);
 
     var deploy = $('btn-deploy');
-    var ready = 0;
-    Object.keys(run.squad || {}).forEach(function (id) {
-      if (run.squad[id] && run.squad[id].status === 'ok') ready++;
-    });
-    if (deploy) {
-      deploy.disabled = !meta.characters.some(function (c) { return deployableChar(c) && !RUN.isSupportChar(c); });
-      /* v3.14.0：主界面只留按钮文字，按钮宽度固定 330，
-         「开启下一次行动」7 字在这个字距下会顶到切角，缩成 4 字。 */
-      deploy.textContent = run.status === 'active' ? '战前整备' : '新的行动';
-    }
+    deploy.disabled = !canDeploy;
+    deploy.textContent = active ? '战前整备' : '新的行动';
     var note = $('lobby-note');
-    if (note) {
-      note.textContent = ready <= 0
-        ? '没有可部署的队员：处理伤势或招募新队员'
-        : '本次行动：' + ((m.floors || []).length || 1) + ' 层 · ' + (m.objective ? m.objective.title : '随机目标') + ' · 预计 3~5 分钟';
-    }
+    note.hidden = canDeploy;
+    note.textContent = canDeploy ? '' : '没有可部署的队员，请休整或招募。';
   }
 
-  function lobbyCardHTML(o, run) {
-    var st = (run.squad && run.squad[o.id]) || {};
-    var status = st.status || 'ok';
+  function lobbyCardHTML(o, st, status) {
     var label = ROLE_LABEL[status] || status;
     var hpMax = DATA.operatorMaxHp(o, st.injury || 0);
-    /* v3.15.0：每局入场即满血，旧伤只扣上限。
-       旧版这里又减了一次 injury（hpMax - injury），血条显示 6/8 而实战是 8/8，
-       两条口径从 v3.0 起就没对齐过。 */
+    // 入场即满血，旧伤只扣上限。
     var hp = status === 'kia' ? 0 : hpMax;
     var hpPct = Math.round(hp / Math.max(1, hpMax) * 100);
     var pol = Math.min(100, st.pollution || 0);
+    var name = esc(o.codename || o.name || o.callsign);
+    var hpText = DATA.hpText(hp, hpMax);
     return '<div class="lobby-card ' + status + '">' +
       '<img src="' + portraitSrc(o) + '" alt=""' + portraitStyle(o) + '>' +
       '<div class="lc-body">' +
-        '<div class="lc-top"><span class="lc-name">' + esc(o.callsign) + '</span>' +
-          '<span class="lc-role">' + esc(o.role) + '</span>' +
-          '<span class="lc-state ' + status + '">' + esc(label) + '</span></div>' +
-        '<div class="lc-meta">' + esc(o.codename || o.name) + ' · Lv.' + (o.level || 1) +
-          ' · 旧伤 ' + (st.injury || 0) + '/6</div>' +
+        '<span class="lc-name" title="' + name + ' · ' + esc(o.role) + '">' + name + '</span>' +
+        (status !== 'ok' ? '<span class="lc-state ' + status + '">' + esc(label) + '</span>' : '') +
         '<div class="lc-bars">' +
-          '<span class="lc-hp-line"><span class="lc-bar hp' + (hpPct <= 34 ? ' low' : '') + '"><i style="width:' + hpPct + '%"></i></span>' +
-          '<span class="hp-value lc-hp-value">' + DATA.hpText(hp, hpMax) + '</span></span>' +
-          '<span class="lc-bar pol"><i style="width:' + pol + '%"></i></span>' +
-        '</div>' +
-        '<div class="lc-skill" title="' + esc(o.skill ? o.skill.name + ' · ' + (CHARS ? CHARS.skillLine(o) : '') : '无专属技能') + '">' +
-          '<b>' + esc(o.skill ? o.skill.name : '无专属技能') + '</b>' +
-          (o.skill && CHARS ? '<span>' + esc(CHARS.skillLine(o)) + '</span>' : '') +
+          '<span class="lc-hp-line" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="' + hpMax + '" aria-valuenow="' + hp + '" aria-valuetext="' + hpText + '"><span class="lc-bar hp' + (hpPct <= 34 ? ' low' : '') + '" aria-hidden="true"><i style="width:' + hpPct + '%"></i></span>' +
+          '<span class="hp-value lc-hp-value" aria-hidden="true">' + hpText + '</span></span>' +
+          '<span class="lc-bar pol" role="meter" aria-label="污染" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pol + '" title="污染 ' + pol + '%"><i style="width:' + pol + '%"></i></span>' +
         '</div>' +
       '</div>' +
     '</div>';
-  }
-
-  /* 小队合计：口径与队卡的条形完全一致（同一套 hpMax / 旧伤算法），不做第二套计算。 */
-  function lobbyStatsHTML(roster, run) {
-    var ready = 0, hpSum = 0, hpMaxSum = 0, polSum = 0, injury = 0;
-    roster.forEach(function (o) {
-      var st = (run.squad && run.squad[o.id]) || {};
-      var status = st.status || 'ok';
-      var mx = DATA.operatorMaxHp(o, st.injury || 0);
-      /* 与队卡同口径：入场满血，旧伤只体现在上限 */
-      var cur = status === 'kia' ? 0 : mx;
-      hpSum += cur;
-      hpMaxSum += mx;
-      polSum += Math.min(100, st.pollution || 0);
-      injury += (st.injury || 0);
-      if (status === 'ok') ready++;
-    });
-    var n = Math.max(1, roster.length);
-    return '<span class="ls-cell"><b class="ls-k">可出击</b><span class="ls-v">' + ready +
-        '<small>/4</small></span></span>' +
-      '<span class="ls-cell"><b class="ls-k">合计生命</b><span class="ls-v">' + hpSum +
-        '<small>/' + hpMaxSum + '</small></span></span>' +
-      '<span class="ls-cell"><b class="ls-k">平均污染</b><span class="ls-v">' +
-        Math.round(polSum / n) + '<small>%</small></span></span>' +
-      '<span class="ls-cell"><b class="ls-k">累计旧伤</b><span class="ls-v">' + injury +
-        '<small>点</small></span></span>';
   }
 
   function lobbySniperHTML(meta) {
-    var sn = RUN.sniperOf ? RUN.sniperOf(meta) : null;
-    if (!sn) {
-      return '<div class="lobby-sniper empty">狙击支援槽 · 未派驻（战后招募 40% 概率出现狙击批）</div>';
-    }
+    var sniper = RUN.sniperOf ? RUN.sniperOf(meta) : null;
+    if (!sniper) return '<div class="lobby-sniper empty">狙击支援 · 未派驻</div>';
     return '<div class="lobby-sniper">' +
-      '<img src="' + portraitSrc(sn) + '" alt=""' + portraitStyle(sn) + '>' +
-      '<div>' +
-        '<div class="ls-tag">OVERWATCH / 狙击支援</div>' +
-        '<div class="ls-name">' + esc(sn.callsign) + ' · ' + esc(sn.codename || sn.name) + '</div>' +
-        '<div class="ls-meta">自动支援 · 20 秒充能 · 狙杀 ' + (sn.snipes || 0) + ' · 表现分 ' + (sn.sniperScore || 0) + '</div>' +
-      '</div>' +
+      '<img src="' + portraitSrc(sniper) + '" alt=""' + portraitStyle(sniper) + '>' +
+      '<span>狙击支援 · <strong>' + esc(sniper.codename || sniper.name || sniper.callsign) + '</strong></span>' +
     '</div>';
   }
 
-  function lobbyOpHTML(run, m) {
-    var floors = m.floors || [];
-    var darkFloors = [];
-    floors.forEach(function (f) {
-      if (f.darkZones && f.darkZones.length) darkFloors.push('F' + (f.index + 1));
-    });
-    var notes = (m.intel && m.intel.notes ? m.intel.notes : []).slice(0, 2);
-    return '<div class="lop-op-code">OP // ' + esc(m.codename || '—') + '</div>' +
-      '<div class="lop-op-name">' + esc(m.op || '随机行动') + '</div>' +
+  function lobbyOpHTML(m, active) {
+    var darkFloors = (m.floors || []).filter(function (floor) {
+      return floor.darkZones && floor.darkZones.length;
+    }).map(function (floor) { return 'F' + (floor.index + 1); });
+    var threat = m.threat || m.difficulty || 2;
+    var objective = (m.typeLabel || '异常收容').replace(/^异常收容 · /, '');
+    return '<h2 class="lop-op-name">' + esc(m.op || '随机行动') + '</h2>' +
+      (active ? '' : '<div class="ts-op-complete">已结束</div>') +
       '<div class="lop-thumb"><div class="recon-stack">' + renderReconPreview(m) + '</div></div>' +
       '<div class="lop-facts">' +
-        questFact('目标', m.typeLabel || '异常收容', '') +
-        questFact('楼层', (floors.length || 1) + ' 层', '') +
-        questFact('威胁', (m.threat || m.difficulty || 2) + ' / 5', (m.threat || 2) >= 4 ? 'hot' : 'warm') +
-        questFact('暗区', darkFloors.length ? darkFloors.join(' ') : '无', darkFloors.length ? 'warm' : '') +
-        questFact('夜战', m.night ? '是 · 视距受限' : '否', m.night ? 'warm' : '') +
-        questFact('BOSS', m.boss ? '检测到大型信号' : '未发现', m.boss ? 'hot' : '') +
-      '</div>' +
-      '<ul class="lop-notes">' +
-        notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') +
-      '</ul>';
+        questFact('目标', objective, '') +
+        questFact('威胁', threat + ' / 5', threat >= 4 ? 'hot' : 'warm') +
+        (darkFloors.length ? questFact('暗区', darkFloors.join(' '), 'warm') : '') +
+        (m.night ? questFact('夜战', '视距受限', 'warm') : '') +
+        (m.boss ? questFact('BOSS', '大型信号', 'hot') : '') +
+      '</div>';
   }
 
   function questFact(k, v, tone) {
@@ -877,6 +738,7 @@
     }
     var m = RUN.missionForNode(run, node);
     if (!m) { toast('无法生成任务'); return; }
+    if (restIfStuck(state.meta, run)) toast('全员停职中，小队休整了一段时间');
     state.node = node;
     state.mission = m;
     state.prepDraft = PREP.create(state.meta, run, String(run.id) + '|' + node.id);
@@ -1251,15 +1113,18 @@
     var slot = d.selectedIds.indexOf(c.id);
     var picked = slot >= 0;
     var support = RUN.isSupportChar(c);
-    var blocked = support || !deployableChar(c) || (state.run.squad[c.id] && state.run.squad[c.id].status !== 'ok');
-    var hp = DATA.operatorMaxHp(c, c.injury || 0);
-    var reason = picked && blocked ? '不可出战 · 移除' : support ? '场外支援' : blocked ? (c.status === 'kia' ? '已阵亡' : '不可出战') : picked ? '已选 · ' + (slot + 1) + ' 号' : '点击加入';
+    var st = state.run.squad[c.id];
+    var blocked = support || !deployableChar(c) || (st && st.status !== 'ok');
+    var injury = (st ? st.injury : c.injury) || 0;
+    var hp = DATA.operatorMaxHp(c, injury);
+    var reason = picked && blocked ? '移除失效队员' : support ? '场外支援' : blocked ? (c.status === 'kia' ? '已阵亡' : '不可出战') : '';
     return '<button class="prep-member' + (picked ? ' selected' : '') + '" data-prep-member="' + esc(c.id) + '" aria-pressed="' + picked + '"' + (blocked && !picked ? ' disabled' : '') + '>' +
       '<img src="' + portraitSrc(c) + '" alt=""' + portraitStyle(c) + '>' +
-      '<span class="prep-member-body"><strong>' + esc(c.codename || c.name) + (c.elite ? ' · 精英' : '') + '</strong>' +
+      '<span class="prep-member-body"><strong>' + esc(c.codename || c.name) + (c.elite ? ' <small class="prep-elite">精英</small>' : '') + '</strong>' +
       '<span>' + esc(c.role) + ' · Lv.' + (c.level || 1) + '</span>' +
-      '<span class="prep-member-vitals">HP ' + hp + ' · 伤 ' + (c.injury || 0) + '/6</span>' +
-      '<span class="prep-selection">' + reason + '</span></span></button>';
+      '<span class="prep-member-vitals">生命 ' + hp + (injury ? ' · 旧伤 ' + injury : '') + '</span>' +
+      (reason ? '<span class="prep-selection">' + reason + '</span>' : '') + '</span>' +
+      (picked && !blocked ? '<span class="prep-slot" aria-label="顺位 ' + (slot + 1) + '">' + (slot + 1) + '</span>' : '') + '</button>';
   }
 
   function preparationValidation() {
@@ -1302,13 +1167,13 @@
       if (state.mission.contentBrief) notes += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
       if (state.mission.echoFloor != null) notes += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       var sniper = RUN.sniperOf(state.meta);
-      if (sniper) notes += '<p class="prep-note">场外支援：' + esc(sniper.codename || sniper.name) + ' · 自动支援，不占参战名额。</p>';
+      if (sniper) notes += '<p class="prep-note">场外狙击 · ' + esc(sniper.codename || sniper.name) + '</p>';
       var missing = d.selectedIds.filter(function (id) { return !findMetaChar(id); }).map(function (id) {
-        return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>队员已离队</strong><span>点击移除失效选择</span></span></button>';
+        return '<button class="prep-member selected" data-prep-member="' + esc(id) + '"><span class="prep-member-body"><strong>移除离队队员</strong></span></button>';
       });
       var rosterPage = prepPage(missing.concat(state.meta.characters.map(prepMemberCard)), 0, 6);
       html += '<div class="prep-roster' + (notes ? ' has-notes' : '') + '"><div class="prep-roster-main">' +
-        '<div class="prep-list-head"><div class="prep-section-label">已选 ' + d.selectedIds.length + ' / 4<span>按选择顺序编号</span></div>' + rosterPage.nav + '</div>' +
+        '<div class="prep-list-head"><div class="prep-section-label">已选 <strong>' + d.selectedIds.length + '</strong> / 4</div>' + rosterPage.nav + '</div>' +
         '<div class="prep-member-grid">' + rosterPage.cards + '</div></div>' + (notes ? '<aside class="prep-notes">' + notes + '</aside>' : '') + '</div>';
     } else if (d.step === 1) {
       var roster = draftRoster();
@@ -1316,7 +1181,7 @@
       var selectedOp = state.prepOpId;
       html += '<div class="prep-gear-layout"><div class="prep-wearers" aria-label="选择携带者">' + roster.map(function (o) {
         var item = d.specials[o.id] ? RUN.specialById(d.specials[o.id]) : null;
-        return '<button class="prep-wearer' + (o.id === selectedOp ? ' selected' : '') + '" data-prep-wearer="' + esc(o.id) + '" aria-pressed="' + (o.id === selectedOp) + '"><b>' + esc((d.selectedIds.indexOf(o.id) + 1) + ' 号 · ' + o.codename) + '</b><span>' + (item ? esc(item.name) : '不携带') + '</span></button>';
+        return '<button class="prep-wearer' + (o.id === selectedOp ? ' selected' : '') + '" data-prep-wearer="' + esc(o.id) + '" aria-pressed="' + (o.id === selectedOp) + '"><b>' + esc((d.selectedIds.indexOf(o.id) + 1) + ' 号 · ' + o.codename) + '</b><span>' + (item ? esc(item.name) : '空槽') + '</span></button>';
       }).join('') + '<button class="btn ghost prep-clear" data-prep-clear>全队不携带</button></div><div class="prep-stock">';
       var items = PREP.availableItems(state.run).map(RUN.specialById).filter(Boolean);
       var gearCards = items.map(function (sp) {
@@ -1340,7 +1205,7 @@
       var budget = typeof state.mission.budget === 'number' ? state.mission.budget : 9;
       var toolText = entry && entry.type === 'window' ? '从窗口进入' : tool.name + ' · ' + tool.short;
       html += '<div class="prep-postures">' + RUN.POSTURES.map(function (p) {
-        return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><small>' + p.tag + '</small><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
+        return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
       }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p><p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
     }
     host.innerHTML = html;
@@ -1348,7 +1213,7 @@
     prepNotice(validation.ok ? '' : validation.errors[0]);
     $('btn-plan-back').setAttribute('aria-label', d.step ? '上一步' : '返回大厅');
     $('btn-plan-cancel').textContent = d.step ? '上一步' : '返回大厅';
-    $('btn-plan-go').textContent = d.step === 2 ? '确认方案' : d.step === 0 ? '下一步 · 异常装备' : '下一步 · 作战方针';
+    $('btn-plan-go').textContent = d.step === 2 ? '确认方案' : '下一步';
     $('btn-plan-go').disabled = !validation.ok || state.ordering;
     savePreparation();
   }
@@ -1378,9 +1243,9 @@
     var v = ENGINE.validatePlan(state.mission, state.plan, state.loadout);
     if (!v.ok) { prepNotice(v.errors[0] || '自动方案生成失败，请返回调整队员。'); return; }
     var d = state.prepDraft;
-    openModal('<div class="prep-confirm-body"><div class="modal-kicker">READY / 出击确认</div><h3>确认后进入战斗</h3><p>方针：<b>' + esc(RUN.postureById(d.posture).name) + '</b></p><ul class="prep-confirm-list">' + draftRoster().map(function (o) {
-      return '<li><strong>' + esc(o.callsign + ' · ' + o.codename) + '</strong><span>' + (d.specials[o.id] ? esc(RUN.specialLabel(d.specials[o.id])) : '不携带异常装备') + '</span></li>';
-    }).join('') + '</ul><p class="fine">入口、常规装备及交战细节由小队自动执行。</p></div><div class="modal-actions"><button class="btn ghost" data-prep-review>返回修改</button><button class="btn primary" data-prep-launch>确认出击</button></div>', function (modal) {
+    openModal('<div class="prep-confirm-body"><h3>出击确认</h3><p>方针：<b>' + esc(RUN.postureById(d.posture).name) + '</b></p><ul class="prep-confirm-list">' + draftRoster().map(function (o) {
+      return '<li><strong>' + esc(o.callsign + ' · ' + o.codename) + '</strong><span>' + (d.specials[o.id] ? esc(RUN.specialLabel(d.specials[o.id])) : '无异常装备') + '</span></li>';
+    }).join('') + '</ul></div><div class="modal-actions"><button class="btn ghost" data-prep-review>返回修改</button><button class="btn primary" data-prep-launch>确认出击</button></div>', function (modal) {
       modal.classList.add('prep-confirm-modal');
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
@@ -1559,16 +1424,16 @@
     var text = '';
     var tone = '';
     if (event.kind === 'breach') {
-      text = 'BREACH // 入口突破';
+      text = '入口突破';
     } else if (event.kind === 'frag') {
-      text = 'FRAG OUT // 破片投出';
+      text = '破片投出';
       tone = 'alert';
     } else if (event.kind === 'throwable') {
-      text = event.type === 'flash' ? 'FLASH OUT // 闪光投出'
-        : event.type === 'smoke' ? 'SMOKE // 烟幕展开'
-        : event.type === 'emp' ? 'EMP // 电磁脉冲'
-        : event.type === 'frag' ? 'FRAG OUT // 破片投出'
-        : 'TEAR GAS // 催泪扩散';
+      text = event.type === 'flash' ? '闪光投出'
+        : event.type === 'smoke' ? '烟幕展开'
+        : event.type === 'emp' ? '电磁脉冲'
+        : event.type === 'frag' ? '破片投出'
+        : '催泪扩散';
       tone = event.type === 'teargas' ? 'alert' : '';
     } else if (event.kind === 'echoInstability') {
       text = 'F' + (event.floor + 1) + ' · 回声壳失稳，可封存';
@@ -1577,63 +1442,63 @@
       text = '稳相夹生效 · ' + (event.callsign || '队员') + '继续封存';
       tone = 'good';
     } else if (event.kind === 'enemyVolley') {
-      text = 'INCOMING // 敌方齐射';
+      text = '敌方齐射';
       tone = 'alert';
     } else if (event.kind === 'engage') {
       if (event.result === 'down') {
-        text = 'TARGET DOWN // ' + (event.targetShort || '目标清除');
+        text = (event.targetShort || '目标') + ' 已清除';
         tone = 'good';
       }
     } else if (event.kind === 'armorBreak') {
-      text = 'ARMOR BREAK // 甲壳碎裂';
+      text = '甲壳碎裂';
       tone = 'good';
     } else if (event.kind === 'volatile') {
-      text = 'VOLATILE // 裂隙自爆';
+      text = '裂隙自爆';
       tone = 'alert';
     } else if (event.kind === 'lurkerReveal') {
-      text = 'AMBUSH // 潜伏体显现';
+      text = '潜伏体显现';
       tone = 'alert';
     } else if (event.kind === 'wound') {
       var hpLeft = Math.max(0, event.hp | 0);
-      text = 'HIT // ' + (event.callsign || '队员') + ' -' + event.dmg + ' · ' + hpLeft + '/' + event.hpMax;
+      text = (event.callsign || '队员') + ' 受伤 −' + event.dmg + ' · ' + hpLeft + '/' + event.hpMax;
       tone = event.hp / event.hpMax <= 0.34 ? 'alert' : 'warn';
     } else if (event.kind === 'downed') {
-      text = 'OPERATOR DOWN // ' + (event.callsign || '队员') + ' 倒地';
+      text = (event.callsign || '队员') + ' 倒地';
       tone = 'alert';
     } else if (event.kind === 'bleedout') {
-      text = 'OPERATOR KIA // ' + (event.callsign || '队员');
+      text = (event.callsign || '队员') + ' 阵亡';
       tone = 'alert';
     } else if (event.kind === 'revive') {
-      text = 'REVIVED // ' + (event.victimCallsign || '队员') + ' ' + event.hp + '/' + event.hpMax;
+      text = (event.victimCallsign || '队员') + ' 已救起 · ' + event.hp + '/' + event.hpMax;
       tone = 'good';
     } else if (event.kind === 'medkit') {
-      text = 'MEDKIT // ' + (event.callsign || '队员') + ' +' + event.heal;
+      text = (event.callsign || '队员') + ' 治疗 +' + event.heal;
       tone = 'good';
     } else if (event.kind === 'casualty') {
-      text = (event.severity === 'kia' ? 'OPERATOR KIA // ' : 'OPERATOR DOWN // ') + (event.callsign || '队员');
+      text = (event.callsign || '队员') + (event.severity === 'kia' ? ' 阵亡' : ' 倒地');
       tone = 'alert';
     } else if (event.kind === 'sniper') {
       if (event.result === 'hit') {
-        text = 'OVERWATCH HIT // 远距命中';
+        text = '狙击命中';
         tone = 'good';
       }
     } else if (event.kind === 'clear') {
-      text = 'AREA CLEAR // 区域安全';
+      text = '区域安全';
       tone = 'good';
     } else if (event.kind === 'capture') {
-      text = 'TARGET CONTROL // 目标控制';
+      text = '目标已控制';
       tone = 'good';
     } else if (event.kind === 'caseSecure') {
-      text = 'SAMPLE SECURE // 样本回收';
+      text = '样本已回收';
       tone = 'good';
     } else if (event.kind === 'hvtFlee' || event.kind === 'escapeFlee') {
-      text = 'TARGET MOVING // 载体移动';
+      text = '载体移动';
       tone = 'alert';
     } else if (event.kind === 'hostageDown' || event.kind === 'hvtDown') {
-      text = 'CRITICAL // 关键目标失能';
+      text = '关键目标失能';
       tone = 'alert';
     } else if (event.kind === 'skill') {
-      text = 'SKILL // ' + (event.name || '专属技能');
+      text = event.name || '专属技能';
       tone = 'good';
     }
     if (text) showTacBanner(text, tone);
@@ -1674,9 +1539,10 @@
     state.hud.threat = (snap0.enemies || []).length;
     (state.deployRoster || state.roster || SQUAD).forEach(function (o) {
       state.hud.ops[o.id] = 'ok';
+      var chargeMax = skillChargeMax(o.skill);
       state.hud.charge[o.id] = {
-        charge: o.skill ? (o.skill.timing === 'breach' ? (o.skill.cost || 6) : 2) : 0,
-        max: o.skill ? (o.skill.cost || 6) : 0
+        charge: chargeMax ? (o.skill.timing === 'breach' ? chargeMax : 2) : 0,
+        max: chargeMax
       };
       var pre = state.preMissionSquad && state.preMissionSquad[o.id];
       state.hud.vitals[o.id] = {
@@ -1702,7 +1568,11 @@
     };
 
     var m = state.mission || {};
-    if ($('tac-op')) $('tac-op').textContent = (m.op || '行动') + ' · ' + (m.codename || '');
+    if ($('tac-op')) {
+      $('tac-op').textContent = m.op || m.codename || '行动';
+      $('tac-op').title = [m.op, m.codename].filter(Boolean).join(' · ');
+    }
+    renderTacStatus('实时', 'live');
     if ($('tac-clock')) $('tac-clock').textContent = '00:00';
     if ($('tac-floor')) $('tac-floor').textContent = 'F1/' + (((m.floors || []).length) || 1);
     if ($('tac-progress-fill')) $('tac-progress-fill').style.width = '0%';
@@ -1713,13 +1583,14 @@
     var hint = $('tac-focus-hint');
     if (hint) hint.classList.add('hidden');
 
+    $('screen-tac').classList.remove('battle-ended');
     showScreen('tac');
     /* 每局开舱门，但进去就是关着的——战场优先 */
     setDock(false);
     renderTacOps();
     renderTacBar();
     renderCmdPanel();
-    if (state.settings.sound) AUDIO.ambientOn();
+    AUDIO.ambientOn();
 
     if (state.tac && state.tac.destroy) state.tac.destroy();
     state.tacEvent = null;
@@ -1938,6 +1809,13 @@
 
   function toggleDock() { setDock(!dockOpen); }
 
+  function renderTacStatus(label, status) {
+    var badge = $('tac-live');
+    if (!badge) return;
+    badge.dataset.status = status;
+    badge.lastElementChild.textContent = label;
+  }
+
   function togglePause() {
     var pb = state.playback;
     if (!pb || pb.done) return;
@@ -1945,10 +1823,12 @@
       pb.paused = false;
       pb.lastTs = rtNow();   /* 恢复时重置帧基线，避免暂停时长计入 dt */
       $('btn-pause').textContent = '暂停';
+      renderTacStatus('实时', 'live');
     } else {
       pb.paused = true;
       $('btn-pause').textContent = '继续';
-      /* 暂停就是为了下命令：舱门自己开，省一次点击 */
+      renderTacStatus('已暂停', 'paused');
+      /* 暂停时展开面板，方便查看小队与作战计划。 */
       setDock(true);
     }
     /* v3.5.4：暂停时把头顶意图标签冻住。暂停态的 rAF 不再刷新快照，
@@ -1973,34 +1853,24 @@
     var el = $('tac-ops');
     if (!el) return;
     var roster = (state.deployRoster || state.roster || SQUAD).slice(0, 4);
-    var note = $('ts-squad-note');
-    if (note) {
-      var alive = 0;
-      roster.forEach(function (o) {
-        var st = (state.hud && state.hud.ops) ? state.hud.ops[o.id] : 'ok';
-        if (st === 'ok') alive++;
-      });
-      var noteText = alive + '/' + roster.length + ' 可用';
-      if (note.textContent !== noteText) note.textContent = noteText;
-    }
-
     var sig = roster.map(function (o) {
-      return o.id + '|' + (o.cls || '') + '|' + (CHARS && CHARS.hueOf ? CHARS.hueOf(o) : 0);
+      return o.id + '|' + (o.cls || '') + '|' + (CHARS && CHARS.hueOf ? CHARS.hueOf(o) : 0) +
+        '|' + (o.skill && o.skill.timing || '');
     }).join(',');
 
     if (el._sig !== sig) {
       el.innerHTML = roster.map(function (o) {
-        return '<div class="op-mini" data-op-sheet="' + esc(o.id) + '">' +
+        return '<button type="button" class="op-mini" data-op-sheet="' + esc(o.id) + '">' +
           '<img src="' + portraitSrc(o) + '" alt=""' + portraitStyle(o) + '>' +
-          '<div class="om-body">' +
-            '<div class="om-top"><span class="om-name"></span>' +
+          '<span class="om-body">' +
+            '<span class="om-top"><span class="om-name"></span>' +
               '<span class="om-role"></span>' +
-              '<span class="om-state"></span></div>' +
-            '<div class="om-vitals"><div class="om-hp"><i></i></div><span class="hp-value om-hp-value"></span></div>' +
-            '<div class="om-skill"></div>' +
-            '<div class="om-charge"><i></i></div>' +
-          '</div>' +
-        '</div>';
+              '<span class="om-state"></span></span>' +
+            '<span class="om-vitals"><span class="om-hp"><i></i></span><span class="hp-value om-hp-value"></span></span>' +
+            '<span class="om-skill"></span>' +
+            (o.skill && o.skill.timing === 'passive' ? '' : '<span class="om-charge"><i></i></span>') +
+          '</span>' +
+        '</button>';
       }).join('');
       el._sig = sig;
       var nodes = el.querySelectorAll('.op-mini');
@@ -2029,9 +1899,8 @@
       if (!c) return;
       var st = (state.hud && state.hud.ops ? state.hud.ops[o.id] : 'ok') || 'ok';
       var chargeInfo = (state.hud && state.hud.charge && state.hud.charge[o.id]) || null;
-      var cmax = chargeInfo ? chargeInfo.max : (o.skill ? (o.skill.cost || 6) : 0);
+      var cmax = c.chargeFill ? ((chargeInfo && chargeInfo.max) || skillChargeMax(o.skill)) : 0;
       var cval = chargeInfo ? chargeInfo.charge : 0;
-      if (cmax === 0 && o.skill) cmax = o.skill.cost || 6;
       var cpct = cmax > 0 ? Math.min(100, Math.round(cval / cmax * 100)) : 0;
       var ready = cmax > 0 && cval >= cmax && st === 'ok';
       var vitals = (state.hud && state.hud.vitals && state.hud.vitals[o.id]) || { hp: DATA.operatorMaxHp(o, o.injury || 0), hpMax: DATA.operatorMaxHp(o, o.injury || 0) };
@@ -2040,12 +1909,12 @@
       var hpPct = st === 'kia' ? 0 : Math.max(0, Math.min(100, Math.round(hpNow / hpTop * 100)));
       var tone = hpPct <= 34 ? ' low' : (hpPct <= 66 ? ' mid' : '');
       var statusText = st === 'kia' ? 'KIA' : (st === 'downed' ? 'DOWN' : (st === 'wia' ? 'WIA' : ''));
-      var skillName = o.skill ? o.skill.name : '无专属技能';
+      var skillName = o.skill ? o.skill.name + (o.skill.timing === 'passive' ? ' · 被动' : '') : '无专属技能';
 
       /* 写同一个字符串也会触发样式重算，所以每处都比对后再写 */
       var cls = 'op-mini ' + st + (ready ? ' ready' : '');
       if (c.root.className !== cls) c.root.className = cls;
-      var tip = o.callsign + ' · ' + (o.skill ? o.skill.name : '无技能');
+      var tip = o.callsign + ' · ' + skillName;
       if (c.root.title !== tip) c.root.title = tip;
       if (c.name.textContent !== o.callsign) c.name.textContent = o.callsign;
       if (c.role.textContent !== o.role) c.role.textContent = o.role;
@@ -2059,7 +1928,7 @@
       var hpLabel = DATA.hpText(st === 'kia' || st === 'downed' ? 0 : hpNow, hpTop);
       if (c.hpValue.textContent !== hpLabel) c.hpValue.textContent = hpLabel;
       var chW = cpct + '%';
-      if (c.chargeFill.style.width !== chW) c.chargeFill.style.width = chW;
+      if (c.chargeFill && c.chargeFill.style.width !== chW) c.chargeFill.style.width = chW;
       if (c.skill.textContent !== skillName) c.skill.textContent = skillName;
     });
 
@@ -2123,9 +1992,8 @@
     var totalF = ((state.mission && state.mission.floors) || []).length || 1;
 
     var items = [];
-    items.push({ id: 'breach', k: '突入', on: !!pl.breach });
     var prim = ENGINE.findEntry(state.mission, p.primaryEntry);
-    if (prim) items.push({ id: 'entry', k: prim.code + ' 门', on: true, stat: true });
+    items.push({ id: 'breach', k: prim ? prim.code + ' 门突入' : '突入', on: !!pl.breach });
     if (p.priority && p.priority !== 'threat' && pl.prioTotal) {
       items.push({
         id: 'prio',
@@ -2135,7 +2003,7 @@
     }
     items.push({
       id: 'floor',
-      k: 'F' + Math.min(pl.floors + 1, totalF) + '/' + totalF,
+      k: '肃清楼层 ' + Math.min(pl.floors || 0, totalF) + '/' + totalF,
       on: pl.floors >= totalF
     });
     if (p.retreatHp || p.retreatLoss) {
@@ -2147,7 +2015,7 @@
     host._sig = sig;
     host.innerHTML = items.map(function (it) {
       return '<span class="pb-item' + (it.on ? ' on' : '') + (it.bad ? ' bad' : '') +
-        (it.stat ? ' stat' : '') + '"><i></i>' + esc(it.k) + '</span>';
+        '"><i aria-hidden="true"></i>' + esc(it.k) + '</span>';
     }).join('');
   }
 
@@ -2272,16 +2140,10 @@
     var h = state.hud;
     if (!h || !e) return;
     if (typeof e.round === 'number' && e.round > 0) h.round = e.round;
-    /* v3.10.0 层间推进：清完一层立刻播报并刷新顶栏楼层，
-       让「还在往上走」这件事在 3~5 分钟里有明确的节点感。 */
+    /* 肃清进度与当前查看的楼层分别显示。引擎每个楼层只发一次事件。 */
     if (e.kind === 'floorClear') {
       showTacBanner('F' + (e.floor + 1) + ' 肃清 · 补给完成', 'good');
-      var fe = $('tac-floor');
-      if (fe) {
-        fe.textContent = 'F' + Math.min(e.floor + 2, e.total) + '/' + e.total;
-        flipFloorNo(fe);
-      }
-      if (h.plan) h.plan.floors = Math.max(h.plan.floors || 0, e.floor + 1);
+      if (h.plan) h.plan.floors++;
     }
     /* 计划执行进度：突入、优先目标击杀、自主撤退三个节点 */
     if (h.plan) {
@@ -2507,13 +2369,17 @@
       }
     }
     $('btn-pause').disabled = true;
-    $('btn-pause').textContent = '已结束';
+    renderTacStatus('已结束', 'done');
+    $('screen-tac').classList.add('battle-ended');
     hideTacBanner();
     AUDIO.ambientOff();
 
     var stats = state.sim.stats;
     state.hud.time = stats.time;
     state.hud.shots = stats.roundsFired;
+    if (state.hud.plan && stats.enemiesTotal > 0 && stats.enemiesDown === stats.enemiesTotal) {
+      state.hud.plan.floors = ((state.mission && state.mission.floors) || []).length || 1;
+    }
     (stats.operatorStates || []).forEach(function (o) {
       if (o.id) state.hud.ops[o.id] = o.status;
     });
@@ -2594,23 +2460,6 @@
     return REPORT_REASON[reason] || reason;
   }
 
-  function archiveSummary(stats, grade) {
-    var parts = [];
-    parts.push('现场用时 ' + fmtClock(stats.time));
-    parts.push('清除 ' + stats.enemiesDown + ' / ' + stats.enemiesTotal + ' 个收容体');
-    if (stats.contained) parts.push('活捉 ' + stats.contained + ' 具 · 样本 ' + (stats.samples || stats.contained));
-    if (stats.hostage) parts.push(stats.hostage === 'safe' ? '人质安全' : '人质死亡');
-    if (stats.hvt) {
-      var hvtLabel = stats.hvt === 'captured' ? '已控制' : stats.hvt === 'killed' ? '死亡' : stats.hvt === 'escaped' ? '逃脱' : '状态未知';
-      parts.push('载体' + hvtLabel);
-    }
-    if (stats.hpLost) parts.push('全队失血 ' + stats.hpLost + ' 点');
-    if (stats.downed) parts.push(stats.downed + ' 人倒地');
-    if (stats.kia) parts.push(stats.kia + ' 人阵亡');
-    parts.push('评级 ' + grade);
-    return '档案摘要：' + parts.join('；') + '。';
-  }
-
   function specialCostLines(costs, opStates) {
     if (!costs) return '';
     var names = {};
@@ -2640,20 +2489,21 @@
     var diff = RUN.difficultyById(state.run.difficulty);
     var success = !!stats.success;
     var grade = stats.grade || (success ? 'B' : 'F');
-    var floors = (m.floors || []).length || 1;
-    var statusLabel = success ? '收容恢复' : '行动终止';
+    var statusLabel = success ? '行动成功' : '行动失败';
+
+    var primaryStats =
+      statCell('用时', fmtClock(stats.time)) +
+      statCell('清除收容体', stats.enemiesDown + ' <small>/ ' + stats.enemiesTotal + '</small>') +
+      statCell('全队失血', (stats.hpLost || 0) + ' <small>点</small>');
 
     var statsHtml =
-      statCell('现场用时', fmtClock(stats.time)) +
       statCell('耗弹', stats.roundsFired + ' <small>/ ' + stats.initialRounds + ' 发</small>') +
       statCell('命中', stats.hits + ' <small>次</small>') +
-      statCell('失血总量', (stats.hpLost || 0) + ' <small>点</small>' +
-        (stats.downed ? ' · 倒地 ' + stats.downed : '') +
-        (stats.kia ? ' · 阵亡 ' + stats.kia : '')) +
-      statCell('收容体清除', stats.enemiesDown + ' <small>/ ' + stats.enemiesTotal + '</small>') +
       statCell('现场收容', (stats.contained || 0) + ' <small>具</small>' +
         (stats.samples ? ' · 样本 ' + stats.samples : '')) +
       statCell('突入噪音', stats.noise === 0 ? '无声' : stats.noise);
+    if (stats.downed) statsHtml += statCell('倒地', stats.downed + ' <small>人</small>');
+    if (stats.kia) statsHtml += statCell('阵亡', stats.kia + ' <small>人</small>');
 
     if (stats.hostage) statsHtml += statCell('人质', stats.hostage === 'safe' ? '安全' : '死亡');
     if (stats.hvt) {
@@ -2670,7 +2520,6 @@
     var flags = (stats.flags || []).map(function (f) {
       return '<li class="' + (f.tone || 'info') + '">' + esc(f.text) + '</li>';
     }).join('');
-    if (!flags) flags = '<li class="info">没有记录到关键战术因素。</li>';
 
     var ops = (stats.operatorStates || []).map(function (o) {
       var cls = o.status === 'kia' ? 'kia' :
@@ -2702,63 +2551,62 @@
     var consequences = [];
     if (rec && rec.rewards && rec.rewards.intel) consequences.push('情报点 +' + rec.rewards.intel);
     if (rec && rec.notes) rec.notes.forEach(function (n) { consequences.push(n); });
-    consequences.push('区域警戒 ' + (state.run.alert || 0) + ' · 异常代价已计入小队状态');
-    if (state.run.pendingLoot) consequences.push('现场回收：有战利品待领取（回大厅处理）');
+    consequences.push('区域警戒 ' + (state.run.alert || 0));
+    if (state.run.pendingLoot) consequences.push('战利品待领取');
     var consequenceHtml = consequences.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
 
     var resultHtml =
       '<div class="stat-grid">' + statsHtml + '</div>' +
       '<div class="panel">' +
-        '<div class="panel-head"><span class="panel-index">01</span><span class="panel-title">行动结算</span><span class="panel-note">情报 · 招募 · 战利品</span></div>' +
+        '<div class="panel-head"><h3 class="panel-title">行动结算</h3></div>' +
         '<div class="panel-body"><ul class="flag-list">' + consequenceHtml + '</ul></div>' +
       '</div>' +
-      '<div class="panel">' +
-        '<div class="panel-head"><span class="panel-index">02</span><span class="panel-title">关键因素</span><span class="panel-note">决定结果的条件</span></div>' +
+      (flags ? '<div class="panel">' +
+        '<div class="panel-head"><h3 class="panel-title">关键因素</h3></div>' +
         '<div class="panel-body"><ul class="flag-list">' + flags + '</ul></div>' +
-      '</div>';
+      '</div>' : '');
 
     var rosterHtml =
       '<div class="panel">' +
-        '<div class="panel-head"><span class="panel-index">03</span><span class="panel-title">人员状态</span><span class="panel-note">血量 / 射击 / 命中</span></div>' +
+        '<div class="panel-head"><h3 class="panel-title">人员状态</h3></div>' +
         '<div class="panel-body">' +
           '<table class="op-table"><thead><tr><th>呼号 / 姓名</th><th>角色</th><th>状态</th><th>血量</th><th>射击</th><th>命中</th></tr></thead>' +
           '<tbody>' + ops + '</tbody></table>' +
         '</div>' +
       '</div>' +
       '<div class="panel">' +
-        '<div class="panel-head"><span class="panel-index">04</span><span class="panel-title">异常装备与专属技能</span><span class="panel-note">词条触发 / 技能释放 / 代价</span></div>' +
+        '<div class="panel-head"><h3 class="panel-title">装备与技能记录</h3></div>' +
         '<div class="panel-body"><ul class="flag-list">' + specialNotes + '</ul></div>' +
       '</div>';
 
     $('debrief-body').innerHTML =
       '<div class="result-banner ' + (success ? 'success' : 'fail') + '">' +
         '<div class="result-top">' +
-          '<div class="grade-box"><span class="g">' + esc(grade) + '</span><span class="g-label">RATING</span></div>' +
+          '<div class="grade-box"><span class="g">' + esc(grade) + '</span><span class="g-label">评级</span></div>' +
           '<div class="result-info">' +
-            '<div class="result-kicker">AAR / ' + esc(m.op || node.title || '行动') + ' · 难度 ' + esc(diff.name) + '</div>' +
+            '<div class="result-kicker">' + esc(m.op || node.title || '行动') + ' · ' + esc(diff.name) + '</div>' +
             '<h2 class="result-title">' + statusLabel + '</h2>' +
             '<p class="result-reason">' + esc(reportReason(stats.reason)) + '</p>' +
-            '<p class="result-summary">' + esc(archiveSummary(stats, grade)) + '</p>' +
           '</div>' +
         '</div>' +
+        '<div class="stat-grid headline-stats">' + primaryStats + '</div>' +
       '</div>' +
-      /* v3.9.0：战报顶部的作战回放。有高光才挂，没数据不占位 */
-      '<div id="aar-slot"></div>' +
       '<div class="debrief-tabs">' +
         segTabsHTML('debrief', state.debriefTab === 'roster' ? 'roster' : 'result', [
-          { id: 'result', label: '战果与结算' },
+          { id: 'result', label: '战果' },
           { id: 'roster', label: '人员与装备' }
         ]) +
       '</div>' +
       '<div class="debrief-grid">' +
         '<div class="tab-pane debrief-pane-result' + (state.debriefTab === 'roster' ? ' hidden' : '') + '">' + resultHtml + '</div>' +
         '<div class="tab-pane debrief-pane-roster' + (state.debriefTab === 'roster' ? '' : ' hidden') + '">' + rosterHtml + '</div>' +
-      '</div>';
+      '</div>' +
+      '<div id="aar-slot"></div>';
 
     var returnBtn = $('btn-return');
     if (returnBtn) returnBtn.textContent = '返回行动大厅';
 
-    /* 作战回放：放在战果卡下面、页签上面。一次性挂载，切页签不重播 */
+    /* 有高光时才挂载回放。切页签保留已挂载的回放。 */
     var slot = $('aar-slot');
     if (slot) {
       slot.innerHTML = '';
@@ -3213,6 +3061,9 @@
       var v = (typeof stats[k] === 'number') ? stats[k] : '—';
       return '<div class="ce-fact"><span>' + label + '</span><b>' + v + '</b></div>';
     }).join('');
+    if (typeof spec.hpMax === 'number') {
+      statRow += '<div class="ce-fact"><span>基础生命</span><b>' + spec.hpMax + '</b></div>';
+    }
     var traits = (spec.traits || []).map(function (t) {
       var name = typeof t === 'string' ? t : (t.name || t.id || '');
       var text = typeof t === 'string' ? '' : (t.text || '');
@@ -3233,7 +3084,7 @@
         '</div>' +
         '<div class="ad-col">' +
           '<h4 class="cd-h">专属技能</h4>' +
-          '<p class="ad-effect">' + esc(skill.name || '—') + '</p>' +
+          '<p class="ad-effect">' + esc(skill.name || '—') + (skill.timing === 'passive' ? ' · 被动' : '') + '</p>' +
           '<p class="ad-cost">' + esc(skill.short || '') + '</p>' +
           '<p class="ad-grade-note">' + esc(skill.desc || '') + '</p>' +
           '<h4 class="cd-h">档案</h4>' +
@@ -3389,6 +3240,10 @@
     }).join('') + '</div>';
   }
 
+  function skillChargeMax(skill) {
+    return skill && skill.timing !== 'passive' ? (skill.cost || 6) : 0;
+  }
+
   /* v3.5.4：技能块重排。旧版把「品质 / 名字 / 来源」和「描述 / 充能」挤成四行
      同级信息，来源小字还常常把名字顶掉。现在固定三层：
        ① 品质徽章 + 技能名（可省略）+ 来源（右上角，独占右侧、超出省略）
@@ -3400,7 +3255,8 @@
     var showMore = !(opts && opts.noMore);
     var s = c.skill;
     var q = s.quality || 'common';
-    var isSupport = s.timing === 'support';
+    var chargeLine = s.timing === 'passive' ? '被动 · 无需充能' :
+      (s.timing === 'support' ? '支援 · 常驻生效' : '充能 ' + skillChargeMax(s));
     var line = CHARS ? CHARS.skillLine(c) : (s.short || '');
     return '<div class="char-skill q-' + esc(q) + '">' +
       '<div class="cs-head"><span class="quality-badge q-' + esc(q) + '">' + esc(qualityName(q)) + '</span>' +
@@ -3408,7 +3264,7 @@
       '<small class="cs-src" title="' + esc(s.source || '') + '">' + esc(s.source || '') + '</small></div>' +
       '<p class="cs-line">' + esc(line) + '</p>' +
       '<div class="cs-foot"><span class="cs-charge">' +
-        (isSupport ? '支援 · 常驻生效' : '充能 ' + (s.cost || 6)) +
+        chargeLine +
       '</span>' + (showMore ? '<span class="cs-more">详情 ›</span>' : '') + '</div>' +
     '</div>';
   }
@@ -3427,7 +3283,8 @@
     return '<div class="candidate-card ' + (isElite ? 'elite ' : '') + (isSniper ? 'sniper ' : '') + 'q-' + esc(q) + '">' +
       '<div class="cc-head">' +
         '<img src="' + portraitSrc(c) + '" alt=""' + portraitStyle(c) + '>' +
-        '<div class="cc-id"><b>' + esc(c.codename) + '</b><span>' + esc(c.name) + '</span><i>' + esc(c.role) + ' · Lv.' + (c.level || 1) + '</i></div>' +
+        '<div class="cc-id"><b>' + esc(c.codename) + '</b><span>' + esc(c.name) + '</span><i>' + esc(c.role) +
+          ' · Lv.' + (c.level || 1) + (isElite ? ' · 生命 ' + DATA.operatorMaxHp(c, c.injury) : '') + '</i></div>' +
         (isSniper ? '<span class="sniper-badge">狙击支援</span>' : '') +
         (isElite ? '<span class="elite-badge">精英</span>' : '') +
         /* 品质徽章只在技能块里出现一次（v3.5.4）：原先卡头右上还有一个，
@@ -3660,7 +3517,7 @@
       var wound = runState ? Math.min(6, runState.injury || 0) : Math.min(6, c.injury || 0);
       var hpTop = DATA.operatorMaxHp(c, wound);
       var hpLine = (runState && runState.status === 'kia') ? '' :
-        ' · 血 ' + hpTop + '/' + hpTop + (wound ? '（旧伤扣减 ' + (wound * DATA.operatorHpScale(c)) + '，受下限保护）' : '');
+        ' · 血 ' + hpTop + '/' + hpTop + (wound ? '（旧伤扣减 ' + (DATA.operatorMaxHp(c, 0) - hpTop) + '）' : '');
       var cStatus = (runState && runState.status === 'wia') ? 'wia' : c.status;
       var cWia = cStatus === 'wia';
       return '<div class="char-card ' + (on ? 'deployed' : '') + (c.elite ? ' elite' : '') + '" data-char-detail="' + esc(c.id) + '" role="button" tabindex="0">' +
@@ -3827,11 +3684,12 @@
     } else {
       var q = s.quality || 'common';
       var line = CHARS ? CHARS.skillLine(c) : (s.short || '');
-      var durRounds = (s.timing === 'support') ? 0 : Math.max(1, Math.round(s.duration || 1));
-      var isSupport = s.timing === 'support';
-      var chargeTxt = isSupport
+      var durationText = CHARS.skillDurationText(s);
+      var isPassive = s.timing === 'passive';
+      var chargeMax = skillChargeMax(s);
+      var chargeTxt = s.timing === 'support'
         ? '常驻生效 · 不占充能'
-        : (s.cost || 6) + ' 点 · 实时约 ' + Math.round((s.cost || 6) * 5) + ' 秒（命中更快）';
+        : chargeMax + ' 点 · 实时约 ' + Math.round(chargeMax * 5) + ' 秒（命中更快）';
       skillHtml =
         '<div class="cd-skill q-' + esc(q) + '">' +
           '<div class="cds-head">' +
@@ -3842,8 +3700,8 @@
           '<p class="cds-desc">' + esc(s.desc || s.short || '') + '</p>' +
           '<dl class="cds-facts">' +
             '<div><dt>效果</dt><dd>' + esc(line) + '</dd></div>' +
-            (durRounds ? '<div><dt>持续</dt><dd>' + durRounds + ' 回合 · 实时按 ×4 拍结算</dd></div>' : '') +
-            '<div><dt>充能</dt><dd>' + esc(chargeTxt) + '</dd></div>' +
+            (durationText ? '<div><dt>持续</dt><dd>' + esc(durationText) + ' · 实时按 ×4 拍结算</dd></div>' : '') +
+            (isPassive ? '<div><dt>类型</dt><dd>被动</dd></div>' : '<div><dt>充能</dt><dd>' + esc(chargeTxt) + '</dd></div>') +
           '</dl>' +
         '</div>';
     }
@@ -4082,9 +3940,7 @@
         target: '#btn-deploy',
         side: ['left', 'up'],
         title: '情报卡与出击',
-        body: '右边这张卡就是本次行动：楼层剖面、目标类型、威胁评估、暗区与 BOSS 信号。' +
-              '左边是出击小队，4 名常规 + 1 名场外狙击。点「战前整备」依次选择<b>队员、异常装备、作战方针</b>——' +
-              '把打法一次说清，进现场后不再下任何指令。',
+        body: '左侧查看小队状态，右侧查看目标、楼层和特殊信号。点「战前整备」选择<b>队员、异常装备和作战方针</b>。',
         nextDo: function () {
           var b = $('btn-deploy');
           if (b && !b.disabled) b.click();
@@ -4348,7 +4204,8 @@
     if (!o) return;
     var st = (state.hud && state.hud.ops ? state.hud.ops[opId] : 'ok') || 'ok';
     var vitals = (state.hud && state.hud.vitals && state.hud.vitals[opId]) || {};
-    var chargeInfo = (state.hud && state.hud.charge && state.hud.charge[opId]) || { charge: 0, max: o.skill ? (o.skill.cost || 6) : 0 };
+    var chargeInfo = (state.hud && state.hud.charge && state.hud.charge[opId]) || { charge: 0, max: skillChargeMax(o.skill) };
+    var isPassive = o.skill && o.skill.timing === 'passive';
     var runSt = (state.run && state.run.squad) ? state.run.squad[opId] : null;
     /* v3.15.0：没有进行中的行动时回退到角色档案，否则详情页会把旧伤显示成 0 */
     var inj = runSt ? (runSt.injury || 0) : (o.injury || 0);
@@ -4359,7 +4216,7 @@
     var q = o.skill ? o.skill.quality : 'common';
 
     openModal(
-      '<div class="modal-kicker">OPERATOR / 队员详情</div>' +
+      '<div class="modal-kicker">队员详情</div>' +
       '<div class="op-sheet-head">' +
         '<img class="op-sheet-img" src="' + portraitSrc(o) + '" alt=""' + portraitStyle(o) + '>' +
         '<div><h3>' + esc(o.callsign) + ' · ' + esc(o.codename || o.name) + '</h3>' +
@@ -4369,7 +4226,8 @@
         statCell('血量', hpNow + ' / ' + hpTop) +
         statCell('旧伤', inj + ' / 6') +
         statCell('污染', pol + ' / 100') +
-        statCell('技能充能', o.skill ? (chargeInfo.charge + ' / ' + Math.max(1, chargeInfo.max)) : '—') +
+        (isPassive ? statCell('技能类型', '被动') :
+          statCell('技能充能', o.skill ? (chargeInfo.charge + ' / ' + Math.max(1, chargeInfo.max)) : '—')) +
       '</div>' +
       (o.skill
         ? '<div class="op-sheet-skill"><div class="cs-head"><span class="quality-badge q-' + esc(q) + '">' + esc(qualityName(q)) + '</span>' +
@@ -4378,6 +4236,7 @@
         : '<p class="fine">无专属技能。</p>') +
       '<div class="modal-actions"><button class="btn ghost" data-close>关闭</button></div>',
       function (modal) {
+        modal.classList.add('battle-op-modal');
         modal.querySelector('[data-close]').onclick = closeModal;
       }
     );
@@ -4421,7 +4280,6 @@
       if (e.target.closest('[data-landing-archive]')) { AUDIO.click(); openArchive(); return; }
       if (e.target.closest('[data-landing-help]')) { AUDIO.click(); openHelp(); return; }
       if (e.target.closest('[data-squad-manage]')) { AUDIO.click(); openSquadManager(); return; }
-      if (e.target.closest('[data-view-route]')) { AUDIO.click(); goLobby(); }
     });
 
     /* ---------- 行动大厅 ---------- */
@@ -4438,7 +4296,6 @@
       }
       if (e.target.closest('[data-lobby-recruit]')) { AUDIO.click(); openRecruit({}); return; }
       if (e.target.closest('[data-lobby-roster]')) { AUDIO.click(); openSquadManager(); return; }
-      if (e.target.closest('[data-lobby-prep]')) { AUDIO.click(); openPrep(); return; }
       if (e.target.closest('[data-pending-loot]')) { AUDIO.click(); openLootModal(); return; }
     });
 
@@ -4563,9 +4420,18 @@
     $('debrief-body').addEventListener('click', function (e) {
       var tab = e.target.closest('[data-debrief-tab]');
       if (!tab) return;
-      state.debriefTab = tab.getAttribute('data-debrief-tab');
+      var selected = tab.getAttribute('data-debrief-tab');
+      if (state.debriefTab === selected) return;
+      state.debriefTab = selected;
       AUDIO.click();
-      renderDebrief();
+      var body = $('debrief-body');
+      body.querySelectorAll('[data-debrief-tab]').forEach(function (button) {
+        var active = button === tab;
+        button.classList.toggle('on', active);
+        button.setAttribute('aria-selected', String(active));
+      });
+      body.querySelector('.debrief-pane-result').classList.toggle('hidden', selected !== 'result');
+      body.querySelector('.debrief-pane-roster').classList.toggle('hidden', selected !== 'roster');
     });
 
     /* ---------- 独立页：角色池 ---------- */
@@ -4752,7 +4618,6 @@
     });
 
     document.addEventListener('pointerdown', function (e) {
-      AUDIO.init();
       var b = e.target.closest ? e.target.closest('button') : null;
       if (b && !b.disabled && state.settings.sound) AUDIO.tick();
     }, true);

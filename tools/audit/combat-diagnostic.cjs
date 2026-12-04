@@ -23,8 +23,9 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step7 = engineSource !== undefined && digest === 'ecc9e7b58dad788b15bf1d6b186d4dde6d08d4fa7ebead499396e32f202052b5';
   const step8 = engineSource !== undefined && digest === '2402e54b732d2f90920f680745a7c58733389f66d4895cab0e8f279347f91a95';
   const step10 = engineSource !== undefined && digest === '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4';
-  // Step 11 anomaly and containment hooks preserve the instrumented branches.
-  if (current && !step6 && !step7 && !step8 && !step10 && digest !== '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0') throw Error('Engine changed: review diagnostic branch labels before rebasing.');
+  const step11 = digest === '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0';
+  const sacrifice = digest === '7f7fca2cf9207d2794ba99a793ff1f0716300169312aba243486e012dc950159';
+  if (current && !step6 && !step7 && !step8 && !step10 && !step11 && !sacrifice) throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
   function replace(a, b) {

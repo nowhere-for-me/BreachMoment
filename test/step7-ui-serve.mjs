@@ -1,5 +1,5 @@
 /** Serve the current game for Step 7 browser observation. Usage: node test/step7-ui-serve.mjs [port] */
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
 
@@ -20,7 +20,7 @@ const scriptFiles = [
   'tacview.js', 'aar.js', 'tour.js', 'app.js',
 ];
 const assetFiles = [
-  'style.css', 'pixel.css', 'theme-light.css', 'title.css',
+  'style.css', 'pixel.css', 'theme-light.css', 'title.css', 'battle-polish.css',
   'fonts/fusion-pixel-12px-zh_hans.woff2',
   'img/hero_breach_px.jpg',
   'img/portrait_a1_px.jpg', 'img/portrait_a2_px.jpg', 'img/portrait_a3_px.jpg',
@@ -34,6 +34,8 @@ const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
 };
 
 // Read only the explicitly listed paths. Request paths are used solely as map keys.
@@ -47,6 +49,9 @@ try {
   const tags = scriptFiles.map(file => `<script src="/js/${file}"></script>`).join('\n  ');
   const html = Buffer.from(index.replace(bundleTag, tags));
   routes.set('/index.html', html);
+  for (const name of await readdir(new URL('audio/', assets))) {
+    if (/^[a-z]+\.(mp3|ogg)$/.test(name)) assetFiles.push(`audio/${name}`);
+  }
   for (const file of assetFiles) routes.set(`/${file}`, await readFile(new URL(file, assets)));
   for (const file of scriptFiles) routes.set(`/js/${file}`, await readFile(new URL(file, sources)));
 } catch (error) {
@@ -71,12 +76,33 @@ const server = createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : 'Resource is not on the Step 7 allowlist.\n');
     return;
   }
-  res.writeHead(200, {
-    'Content-Type': mimeTypes[extname(route)],
+  const type = mimeTypes[extname(route)];
+  const head = {
+    'Content-Type': type,
     'Content-Length': body.length,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+  if (type.startsWith('audio/')) {
+    head['Accept-Ranges'] = 'bytes';
+    const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    if (range && req.method === 'GET') {
+      const start = range[1] ? Number(range[1]) : Math.max(body.length - Number(range[2]), 0);
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+      if (start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${body.length}` }).end();
+        return;
+      }
+      res.writeHead(206, {
+        ...head,
+        'Content-Range': `bytes ${start}-${end}/${body.length}`,
+        'Content-Length': end - start + 1,
+      });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
+  }
+  res.writeHead(200, head);
   res.end(req.method === 'HEAD' ? undefined : body);
 });
 

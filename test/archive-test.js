@@ -160,8 +160,9 @@ console.log('\n== 10. 档案馆内容层（v3.15.0） ==');
   check('未知 id 返回 null', ARC.byId('nope') === null);
   check('未知分类回退「未分类」', ARC.kindName('nope') === '未分类');
   check('精英池是数组', Array.isArray(CHARS.ELITE_POOL));
-  check('精英池当前为空（等指挥官建档）', CHARS.ELITE_POOL.length === 0,
-    'got ' + CHARS.ELITE_POOL.length);
+  const whiteKnight = CHARS.ELITE_POOL.find(spec => spec.id === 'whiteKnight');
+  check('白骑士档案展示代号、基础生命与专属技能', whiteKnight && whiteKnight.codename === '白骑士' &&
+    whiteKnight.hpMax === 200 && whiteKnight.skill.name === '舍己' && whiteKnight.skill.timing === 'passive');
 }
 
 console.log('\n=== 合计 ' + (failures ? 'FAIL ' + failures : '全部通过') + ' ===');

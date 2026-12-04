@@ -1,472 +1,374 @@
-/* ==========================================================================
-   主界面：标题画面式（v3.14.0）
-   --------------------------------------------------------------------------
-   设计约束（来自需求）：
-     1. 两屏（首页 landing / 行动大厅 home）都改成标题画面式；
-     2. 除按钮上的文字外，不保留任何文案——品牌名、大标题、说明段、
-        数据格、行动流程列表、页脚声明全部删除；
-     3. 配色走「黑金提纯」：底色压到近黑冷调，金色提亮收窄中间调，
-        主按钮成为画面唯一亮点。
-
-   实现方式：
-     - 背景图铺满 + 缓慢漂移（28s），遮罩分三层（径向暗角 / 上下压暗 / 扫描线）；
-     - 主按钮在底部 1/4 处，底部 dock 放全部入口；
-     - 信息容器（#lobby-op-card / #landing-meta 等）保留在 .ts-sr 里，
-       JS 照常写入，界面不显示，避免改渲染函数带来的回归风险。
-
-   注意：本文件必须在 style.css / pixel.css / theme-light.css 之后加载，
-        否则 .btn.primary 的旧渐变会把 .ts-cta 盖掉。
-   ========================================================================== */
-
-:root {
-  --ts-gold: #f2d492;
-  --ts-gold-deep: #b78a45;
-  --ts-gold-hi: #ffe9b8;
-  --ts-ink: #12140c;
-  --ts-void: #05060a;
-}
-
+/* 标题画面与行动大厅。底图在两种主题下均为深色；大厅面板跟随主题。 */
 .title-screen {
+  --ts-gold: #f2d492;
+  --ts-gold-hi: #ffe9b8;
+  --ts-cream: #ece4d1;
+  --ts-void: #07090b;
+  --ts-pad: clamp(12px, 3vw, 44px);
+  --ts-space: clamp(8px, 2.5vh, 18px);
+  isolation: isolate;
   background: var(--ts-void);
-  color: #e8e2d0;
-  overflow: hidden;
+  color: var(--ts-cream);
 }
 
-/* ---------- 背景层 ---------- */
-.ts-art {
+.title-screen [hidden] { display: none; }
+
+.ts-art, .ts-shade, .ts-grain {
   position: absolute;
-  inset: -3%;
-  background-position: center 42%;
-  background-size: cover;
-  background-repeat: no-repeat;
-  transform-origin: 50% 55%;
-  animation: tsDrift 28s ease-in-out infinite alternate;
-  will-change: transform;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
-.ts-art-landing { background-image: url("img/hero_breach_px.jpg"); background-position: center 92%; }
-.ts-art-lobby { background-image: url("img/scene_atrium_px.jpg"); background-position: center 78%; }
+
+.ts-art {
+  inset: -3%;
+  background: center / cover no-repeat;
+  animation: tsDrift 28s ease-in-out infinite alternate;
+}
+.ts-art-landing { background-image: url("img/hero_breach_px.jpg"); background-position: center 68%; }
+.ts-art-lobby { background-image: url("img/scene_atrium_px.jpg"); background-position: center 62%; }
 
 @keyframes tsDrift {
-  from { transform: scale(1.02) translate3d(0, 0, 0); }
-  to   { transform: scale(1.075) translate3d(0, -1.1%, 0); }
+  from { transform: scale(1.02); }
+  to { transform: translateY(-1%) scale(1.07); }
 }
 
 .ts-shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
   background:
-    radial-gradient(118% 76% at 50% 40%, rgba(5, 6, 10, 0) 24%, rgba(5, 6, 10, 0.42) 66%, rgba(5, 6, 10, 0.90) 100%),
-    linear-gradient(180deg, rgba(5, 6, 10, 0.88) 0%, rgba(5, 6, 10, 0.10) 20%, rgba(5, 6, 10, 0.00) 48%, rgba(5, 6, 10, 0.58) 74%, rgba(5, 6, 10, 0.95) 100%);
+    linear-gradient(90deg, #07090bf2 0%, #07090bb0 26%, #07090b22 59%, transparent 82%),
+    linear-gradient(0deg, #07090bd9, transparent 32%, transparent 81%, #07090b73);
 }
-
-/* 底部压暗：让「主按钮 + dock」这一组从背景里浮起来 */
-.title-screen::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 38%;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(5, 6, 10, 0) 0%, rgba(5, 6, 10, 0.18) 40%, rgba(5, 6, 10, 0.66) 78%, rgba(5, 6, 10, 0.86) 100%);
+#screen-home .ts-shade {
+  background: linear-gradient(0deg, #07090bf5 0%, #07090b88 30%, #07090b60 67%, #07090bd9 100%);
 }
-
 .ts-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.16;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.26) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+  background: repeating-linear-gradient(0deg, #0001 0 1px, transparent 1px 4px);
 }
 
-/* 底部金色光晕，把主按钮从暗底里托起来 */
-.ts-stage::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: auto;
-  bottom: 34px;
-  width: 540px;
-  height: 220px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background: radial-gradient(48% 50% at 50% 62%, rgba(242, 212, 146, 0.20), rgba(242, 212, 146, 0.05) 46%, rgba(242, 212, 146, 0) 72%);
-  animation: tsHalo 5.6s ease-in-out infinite;
+.ts-top, .ts-stage, .ts-lobby-footer {
+  padding-inline: calc(var(--ts-pad) + var(--safe-l)) calc(var(--ts-pad) + var(--safe-r));
 }
-
-@keyframes tsHalo {
-  0%, 100% { opacity: 0.55; }
-  50%      { opacity: 1; }
-}
-
-/* ---------- 顶栏：只留按钮 ---------- */
 .ts-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 6;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: calc(10px + var(--safe-t)) 12px 0 calc(12px + var(--safe-l));
+  gap: 10px;
+  padding-top: calc(var(--ts-space) + var(--safe-t));
 }
-
-.ts-echo {
-  margin: 0;
-  padding: 5px 9px;
-  border: 1px solid rgba(242, 212, 146, 0.34);
-  background: var(--ts-void);
-  color: var(--ts-gold-hi);
-  font-size: 12px;
-  line-height: 1.3;
-}
-
 .ts-top-right {
   display: flex;
-  align-items: center;
   gap: 8px;
   margin-left: auto;
 }
-
 .title-screen .icon-btn {
-  border-color: rgba(242, 212, 146, 0.20);
-  background: rgba(5, 6, 10, 0.46);
-  color: rgba(232, 226, 208, 0.62);
-  opacity: 0.82;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.title-screen .icon-btn:active {
-  color: var(--ts-gold-hi);
-  border-color: rgba(255, 233, 184, 0.72);
-  background: rgba(151, 116, 54, 0.26);
-}
-
-.title-screen .ts-back {
-  font-size: 20px;
-  padding: 0 12px 3px;
-  color: rgba(232, 226, 208, 0.82);
-}
-
-/* 浅色主题下这两屏仍是深色底图，按钮必须保持浅字，
-   否则 theme-light 的 --line / --ink 会把它们变成深灰压深灰。 */
-html[data-theme="light"] .title-screen .icon-btn {
-  border-color: rgba(242, 212, 146, 0.22);
-  background: rgba(5, 6, 10, 0.48);
-  color: rgba(232, 226, 208, 0.78);
-}
-
-/* ---------- 中央舞台 ---------- */
-.ts-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
-  padding: 0 24px calc(66px + var(--safe-b));
-  pointer-events: none;
-}
-
-.ts-stage > * {
-  pointer-events: auto;
-}
-
-/* ---------- 主按钮 ---------- */
-.ts-cta {
-  position: relative;
-  width: min(330px, 58%);
-  min-height: 58px;
-  padding: 0 28px;
-  font-family: var(--pixel);
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.30em;
-  text-indent: 0.30em;
-  color: var(--ts-ink);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.10) 10%, rgba(255, 255, 255, 0) 16%),
-    linear-gradient(180deg,
-      #fff8dd 0%,
-      #ffe9b6 13%,
-      #f4d192 33%,
-      #e7bd78 43%,
-      #c8934a 43.8%,
-      #b9832f 78%,
-      #9a6a24 100%);
-  border: 1px solid #ffeec2;
-  box-shadow:
-    0 0 0 1px rgba(8, 8, 6, 0.70),
-    0 0 0 2px rgba(255, 238, 194, 0.10),
-    0 0 30px rgba(242, 212, 146, 0.22),
-    0 14px 34px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -3px 0 rgba(120, 78, 22, 0.55);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.34);
-  line-height: 1;
-  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.16s, filter 0.14s;
-}
-
-.ts-cta::after {
-  opacity: 0.26;
-}
-
-/* 底部下缘压一条暗金，做出铭牌的厚度 */
-.ts-cta > i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: linear-gradient(180deg, rgba(96, 62, 14, 0) 0%, rgba(96, 62, 14, 0.78) 100%);
-  pointer-events: none;
-}
-
-.ts-cta:active:not(:disabled) {
-  transform: translateY(2px) scale(0.982);
-  filter: brightness(0.94);
-  box-shadow:
-    0 0 0 1px rgba(8, 8, 6, 0.62),
-    0 0 16px rgba(242, 212, 146, 0.20),
-    0 4px 14px rgba(0, 0, 0, 0.5),
-    inset 0 2px 3px rgba(96, 62, 12, 0.34);
-  transition-duration: 0.05s;
-}
-
-@media (hover: hover) {
-  .ts-cta:hover:not(:disabled) {
-    box-shadow:
-      0 0 0 1px rgba(8, 8, 6, 0.62),
-      0 0 34px rgba(255, 228, 168, 0.40),
-      0 14px 34px rgba(0, 0, 0, 0.58),
-      inset 0 1px 0 rgba(255, 255, 255, 0.66),
-      inset 0 -2px 0 rgba(116, 76, 20, 0.42);
-  }
-}
-
-.ts-cta:disabled {
-  opacity: 0.42;
-  filter: grayscale(0.4);
-}
-
-/* ---------- 底部 dock ---------- */
-.ts-dock {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  z-index: 6;
+  min-width: 42px;
+  height: 42px;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 6px;
-  width: min(330px, 58%);
-  padding: 0 0 calc(14px + var(--safe-b));
-  transform: translateX(-50%);
+  place-items: center;
+  border: 1px solid #f2d49257;
+  border-radius: 0;
+  color: var(--ts-cream);
+  background: #090b0ee6;
+}
+.title-screen .icon-btn.back { color: var(--ts-cream); }
+.title-screen .icon-btn:active { color: var(--ts-gold-hi); border-color: var(--ts-gold); }
+#lobby-title {
+  margin: 0;
+  font: 400 clamp(17px, 3.5vh, 23px)/1.2 var(--pixel);
+  letter-spacing: .12em;
+  text-shadow: 2px 2px #07090b;
 }
 
-.ts-tab {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding: 0 4px;
-  border: 1px solid rgba(242, 212, 146, 0.18);
-  background: rgba(5, 6, 10, 0.52);
-  color: rgba(232, 226, 208, 0.74);
-  font-family: var(--pixel);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-indent: 0.06em;
-  line-height: 1;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-  transition: color 0.16s, border-color 0.16s, background 0.16s, transform 0.12s;
-}
-
-.ts-tab:active {
-  color: var(--ts-gold-hi);
-  border-color: rgba(255, 233, 184, 0.66);
-  background: rgba(151, 116, 54, 0.24);
-  transform: translateY(1px);
-  transition-duration: 0.05s;
-}
-
-.ts-tab.disabled,
-.ts-tab[disabled] {
-  opacity: 0.46;
-  color: rgba(232, 226, 208, 0.46);
-  border-color: rgba(242, 212, 146, 0.10);
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  .ts-tab:hover {
-    color: var(--ts-gold);
-    border-color: rgba(242, 212, 146, 0.46);
-    background: rgba(151, 116, 54, 0.14);
-  }
-}
-
-html[data-theme="light"] .ts-tab {
-  border-color: rgba(242, 212, 146, 0.20);
-  background: rgba(5, 6, 10, 0.54);
-  color: rgba(232, 226, 208, 0.78);
-}
-
-/* ---------- 大厅：四人头像条 ---------- */
-.ts-portraits {
+.ts-stage { flex: 1 1 auto; min-height: 0; }
+#screen-landing .ts-stage {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  gap: 9px;
-  min-height: 0;
+  padding-bottom: calc(clamp(24px, 13vh, 104px) + var(--safe-b));
+}
+.ts-landing-panel {
+  width: clamp(212px, 37vw, 376px);
+  display: grid;
+  gap: clamp(7px, 2.5vh, 17px);
+}
+#landing-title {
+  margin: 0 0 6px;
+  padding-top: 12px;
+  position: relative;
+  color: var(--ts-cream);
+  font: 400 clamp(30px, min(6.2vw, 12vh), 74px)/1.12 var(--pixel);
+  letter-spacing: .08em;
+  text-shadow: 2px 2px 0 #765b36, 5px 5px 0 #07090b;
+}
+#landing-title::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 54px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ts-gold) 68%, transparent 68% 80%, #c09962 80%);
 }
 
-.ts-portraits:empty {
-  display: none;
+.ts-dock { display: flex; min-width: 0; gap: 5px; }
+.ts-tab, .ts-loot .pending-loot {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #f2d49257;
+  background: #090b0ef0;
+  color: var(--ts-cream);
+  font: 400 12px/1 var(--pixel);
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
+.ts-tab:disabled { opacity: .54; cursor: default; }
+.ts-loot:empty { display: none; }
+.ts-loot .pending-loot { display: block; width: auto; color: var(--ts-gold-hi); }
 
+.title-screen .ts-cta.btn.primary {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #ffe9b8;
+  background: linear-gradient(180deg, #f8e3b8 0%, #e9c78a 48%, #dbb675 49%, #c89858 100%);
+  color: #211709;
+  box-shadow: inset 0 2px #fff4d5, inset 0 -3px #957043, 0 6px 18px #0009;
+  font: 400 clamp(12px, 2.5vh, 15px)/1 var(--pixel);
+  letter-spacing: .12em;
+  text-shadow: none;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.title-screen .ts-cta.btn.primary::after { display: none; }
+.title-screen .ts-cta.btn.primary:disabled { opacity: .45; filter: grayscale(.4); }
+.title-screen .ts-cta:active:not(:disabled) { filter: brightness(.92); }
+
+@media (hover: hover) {
+  .title-screen button:is(.icon-btn, .ts-tab, .pending-loot):hover:not(:disabled) {
+    border-color: var(--ts-gold);
+    color: var(--ts-gold-hi);
+    background: #251f16;
+  }
+  .title-screen .ts-cta:hover:not(:disabled) { filter: brightness(1.08); }
+}
+.title-screen button:focus-visible {
+  outline: 2px solid #fff2cb;
+  outline-offset: -4px;
+}
+.title-screen .ts-cta:focus-visible { outline-color: #211709; }
+
+/* 大厅：出击小队、任务情报和始终可达的操作栏。 */
+#screen-home {
+  --ts-panel: #111612f2;
+  --ts-subpanel: #0b100e;
+  --ts-line: #4c4d3b;
+  --ts-text: #eee8d6;
+  --ts-muted: #c6c3ae;
+  --ts-accent: #f2d492;
+  --ts-ok: #b4ce98;
+  --ts-warn: #f2cd91;
+  --ts-danger: #f3ab9b;
+}
+html[data-theme="light"] #screen-home {
+  --ts-panel: #e7ddc7f5;
+  --ts-subpanel: #f2e8d4;
+  --ts-line: #a69a7f;
+  --ts-text: #2a2a20;
+  --ts-muted: #504934;
+  --ts-accent: #6c4925;
+  --ts-ok: #3e5b30;
+  --ts-warn: #6e4a26;
+  --ts-danger: #852f25;
+}
+.ts-lobby-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: start;
+  align-content: safe center;
+  gap: var(--ts-space);
+  padding-block: var(--ts-space);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ts-panel {
+  min-width: 0;
+  min-height: 100%;
+  padding: clamp(8px, 1.5vw, 16px);
+  border: 1px solid var(--ts-line);
+  border-top: 2px solid var(--ts-accent);
+  background: var(--ts-panel);
+  color: var(--ts-text);
+  box-shadow: 0 8px 22px #0004;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.ts-squad-panel, .ts-op-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ts-squad-head, .ts-signals {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+#lobby-squad-name, #screen-home .lop-op-name {
+  min-width: 0;
+  margin: 0;
+  color: var(--ts-text);
+  font: 400 clamp(14px, 3.7vh, 20px)/1.25 var(--pixel);
+  overflow-wrap: anywhere;
+}
+#lobby-squad-stats { color: var(--ts-ok); font: 400 11px/1.2 var(--pixel); }
+
+.ts-portraits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(3px, .75vw, 8px);
+}
 .ts-portraits .lobby-card {
-  display: block;
-  width: 66px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
   padding: 0;
-  border: 1px solid rgba(242, 212, 146, 0.26);
-  background: rgba(5, 6, 10, 0.55);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  /* 只切上面两角：底部要留给血条，切左下角会把条切出缺口 */
-  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px);
-  transition: border-color 0.16s, transform 0.16s;
+  border: 1px solid var(--ts-line);
+  background: var(--ts-subpanel);
 }
-
-.ts-portraits .lobby-card.kia {
-  border-color: rgba(194, 84, 61, 0.46);
-}
-
-.ts-portraits .lobby-card.wia {
-  border-color: rgba(242, 212, 146, 0.42);
-}
-
+.ts-portraits .lobby-card.kia { border-color: var(--ts-danger); }
+.ts-portraits .lobby-card.wia { border-color: var(--ts-warn); }
 .ts-portraits .lobby-card img {
   display: block;
   width: 100%;
-  height: 78px;
+  height: clamp(42px, 17vh, 102px);
   border: 0;
-  border-bottom: 1px solid rgba(242, 212, 146, 0.20);
   object-fit: cover;
   object-position: 50% 18%;
+  image-rendering: pixelated;
 }
-
-.ts-portraits .lobby-card.kia img {
-  filter: grayscale(1) brightness(0.5);
-}
-
-.ts-portraits .lobby-card.wia img {
-  filter: grayscale(0.72) brightness(0.72);
-}
-
-.ts-portraits .lc-top,
-.ts-portraits .lc-meta,
-.ts-portraits .lc-skill {
-  display: none;
-}
-
-.ts-portraits .lc-body {
-  padding: 0;
-}
-
-.ts-portraits .lc-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 5px 6px 6px;
-}
-
-.ts-portraits .lc-bar {
-  /* flex:1 在 column 容器里等于 flex-basis:0，会把 height 吃掉，实测塌成 0 高 */
-  flex: 0 0 3px;
-  align-self: stretch;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.ts-portraits .lc-bar i {
-  box-shadow: 0 0 6px rgba(159, 184, 134, 0.35);
-}
-
-/* 缺员位：虚线框，不写「缺员 · 可招募」 */
+.ts-portraits .lobby-card.kia img { opacity: .55; }
+.ts-portraits .lobby-card.wia img { opacity: .76; }
 .ts-portraits .lobby-card.empty {
+  display: grid;
+  place-items: center;
+  min-height: clamp(77px, 27vh, 137px);
+  padding: 2px;
+  border: 1px dashed var(--ts-line);
+  color: var(--ts-muted);
+  font: 400 10px/1.2 var(--pixel);
+  text-align: center;
+}
+.ts-portraits .lc-body { width: 100%; padding: 4px 3px; }
+.ts-portraits .lc-name, .ts-portraits .lc-state {
   display: block;
-  height: 88px;
-  padding: 0;
-  border-style: dashed;
-  border-color: rgba(242, 212, 146, 0.26);
-  background: rgba(5, 6, 10, 0.30);
-  color: transparent;
-  font-size: 0;
-}
-
-/* ---------- 大厅：战利品 ---------- */
-.ts-loot {
-  display: flex;
-  justify-content: center;
-}
-
-.ts-loot:empty {
-  display: none;
-}
-
-.ts-loot .pending-loot {
-  width: auto;
-  min-height: 34px;
+  overflow: hidden;
   margin: 0;
-  padding: 0 16px;
-  font-family: var(--pixel);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--ts-gold);
-  border: 1px solid rgba(242, 212, 146, 0.46);
-  background: rgba(5, 6, 10, 0.62);
-  box-shadow: none;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  padding: 0;
+  border: 0;
+  color: var(--ts-text);
+  font: 400 11px/1.25 var(--pixel);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-portraits .lc-state { margin-top: 3px; color: var(--ts-warn); font-size: 10px; }
+.ts-portraits .lc-state.kia { color: var(--ts-danger); }
+.ts-portraits .lc-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin-top: 3px; }
+#screen-home .ts-portraits .lc-bar { min-width: 0; background: var(--ts-line); }
+.ts-portraits .lc-hp-value { font-size: 9px; color: var(--ts-text); }
+.ts-portraits .lc-hp-line .lc-bar { flex: 1 1 auto; }
+.ts-portraits .lc-bar.hp i { background: var(--ts-ok); }
+.ts-portraits .lc-bar.hp.low i { background: var(--ts-danger); }
+
+#lobby-aux .lobby-sniper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px;
+  min-height: 26px;
+  border: 1px solid var(--ts-line);
+  background: var(--ts-subpanel);
+  color: var(--ts-muted);
+  font: 400 11px/1.25 var(--pixel);
+  justify-content: flex-start;
+}
+#lobby-aux .lobby-sniper img { width: 19px; height: 19px; object-fit: cover; border: 0; }
+#lobby-aux .lobby-sniper strong { color: var(--ts-text); font-weight: 400; overflow-wrap: anywhere; }
+
+#lobby-op-card { display: grid; gap: 7px; }
+.ts-op-complete { color: var(--ts-muted); font: 400 11px/1.2 var(--pixel); }
+#lobby-op-card .lop-thumb { padding: 0; border: 0; background: transparent; overflow: visible; }
+#lobby-op-card .recon-stack {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 580px;
+  gap: 4px;
+}
+#lobby-op-card .recon-floor { min-width: 0; padding: 2px; border: 1px solid var(--ts-line); background: var(--ts-subpanel); }
+#lobby-op-card .rf-head { display: block; margin: 0 0 2px; line-height: 1; }
+#lobby-op-card .rf-head b { color: var(--ts-text); font: 400 10px/1.2 var(--mono); }
+#lobby-op-card .rf-head :is(span, i) { display: none; }
+#lobby-op-card svg { max-height: clamp(20px, 12vh, 64px); }
+#lobby-op-card .lop-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 5px; }
+#lobby-op-card .lop-fact .k { color: var(--ts-muted); font: 400 10px/1.2 var(--pixel); }
+#lobby-op-card .lop-fact .v { color: var(--ts-text); font: 400 12px/1.2 var(--pixel); overflow-wrap: anywhere; }
+#lobby-op-card .lop-fact .v.hot { color: var(--ts-danger); }
+#lobby-op-card .lop-fact .v.warm { color: var(--ts-warn); }
+.ts-signals { justify-content: flex-start; font: 400 11px/1.2 var(--pixel); color: var(--ts-muted); }
+.ts-signals > * { margin: 0; padding: 3px 5px; border: 1px solid var(--ts-line); }
+.ts-echo { color: var(--ts-accent); }
+
+.ts-lobby-footer { padding-bottom: calc(var(--ts-space) + var(--safe-b)); }
+.ts-lobby-buttons { display: flex; align-items: stretch; gap: 6px; }
+.ts-lobby-buttons .ts-dock { flex: 1 1 0; }
+.ts-lobby-buttons .ts-loot { display: flex; }
+.ts-lobby-buttons .ts-loot:empty { display: none; }
+.ts-lobby-buttons .ts-cta.btn.primary { width: auto; flex: 0 0 clamp(100px, 24%, 220px); }
+#lobby-note {
+  margin: 5px 0 0;
+  color: var(--ts-gold-hi);
+  font: 400 12px/1.35 var(--pixel);
+  text-align: right;
 }
 
-/* ---------- 视觉隐藏：保留容器给 JS 写入 ---------- */
-.ts-sr {
-  display: none !important;
+@media (max-width: 560px) {
+  .ts-lobby-buttons .ts-tab, .ts-loot .pending-loot { padding-inline: 4px; }
+  .ts-lobby-buttons, .ts-lobby-buttons .ts-dock { gap: 3px; }
+  .ts-portraits .lc-hp-line { gap: 2px; }
+  .ts-portraits .lc-hp-value { font-size: 8px; }
 }
-
-
-/* ---------- 矮横屏（如 360 高度）---------- */
-@media (max-height: 380px) and (min-aspect-ratio: 3/4) {
-  .ts-stage {
-    padding-bottom: calc(70px + var(--safe-b));
-  }
-
-  .ts-cta {
-    min-height: 52px;
-  }
-
-  .ts-tab {
-    height: 36px;
-  }
+@media (max-height: 310px) {
+  .title-screen { --ts-space: 5px; }
+  .ts-panel { padding: 6px; }
+  .ts-squad-panel, .ts-op-panel, #lobby-op-card { gap: 4px; }
+  .ts-portraits .lobby-card img { height: 39px; }
+  .ts-portraits .lc-hp-line { display: grid; gap: 2px; }
+  .ts-portraits .lc-hp-line .lc-bar { grid-row: 2; }
+  .ts-portraits .lc-hp-value { grid-row: 1; }
+  .ts-portraits .lobby-card.empty { min-height: 70px; }
+  #lobby-aux .lobby-sniper { min-height: 22px; padding-block: 2px; }
+  #lobby-op-card svg { max-height: 25px; }
+  #lobby-op-card .lop-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 5px; }
+  #lobby-op-card .lop-fact { flex-direction: row; align-items: baseline; gap: 3px; }
+  #lobby-op-card .lop-fact .k { flex: 0 0 auto; }
+  #lobby-op-card .lop-fact .v { font-size: 11px; }
+  .ts-signals { gap: 3px; font-size: 10px; }
+  .ts-signals > * { padding: 2px 3px; }
 }
-
-/* ---------- 降低动效偏好 ---------- */
+@media (max-width: 380px) {
+  .ts-lobby-buttons { flex-wrap: wrap; }
+  .ts-lobby-buttons .ts-dock { flex-basis: 100%; }
+  .ts-lobby-buttons .ts-cta.btn.primary { flex-grow: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .ts-art,
-  .ts-stage::before {
-    animation: none;
-  }
+  .ts-art, .title-screen.active { animation: none; }
+  .title-screen, .title-screen button { transition: none; }
 }
 
-.ts-portraits .lc-hp-line .lc-bar { flex: 1 1 auto; align-self: center; }
-.ts-portraits .lc-hp-value { font-size: 7px; }
+/* 底图超出裁切区是漂移动画所需，不让它参与滚动范围。 */
+@supports (overflow: clip) { .title-screen { overflow: clip; } }

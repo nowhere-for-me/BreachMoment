@@ -35,7 +35,7 @@ function operative(c, i) {
     b.candidates.forEach(c => {
       check(c.id && c.name && c.codename && c.skill, 'candidate is fully generated');
       check(['common', 'rare', 'containment'].includes(c.skill.quality), 'skill quality valid');
-      check(c.traits.length === 2, 'candidate has 2 traits');
+      if (!c.elite) check(c.traits.length === 2, 'ordinary candidate has 2 traits');
       check(c.role === (CHARS.classById(b.cls)).role, 'candidate class matches batch');
     });
   });
@@ -287,8 +287,7 @@ function operative(c, i) {
       quality: 'containment'
     }
   };
-  CHARS.ELITE_POOL.push(elite);
-  const eliteStart = CHARS.ELITE_POOL.length - 1;
+  const originalPool = CHARS.ELITE_POOL.splice(0, CHARS.ELITE_POOL.length, elite);
   const oldRandom = Math.random;
   Math.random = () => 0;
   try {
@@ -333,7 +332,46 @@ function operative(c, i) {
     check(pair[0].eliteId !== pair[1].eliteId, 'same refresh never duplicates an elite');
   } finally {
     Math.random = oldRandom;
-    CHARS.ELITE_POOL.length = eliteStart;
+    CHARS.ELITE_POOL.splice(0, CHARS.ELITE_POOL.length, ...originalPool);
+  }
+}
+
+// 白骑士：待招与已招存档、专属血量、被动技能，以及解雇后的唯一性
+{
+  const oldRandom = Math.random;
+  Math.random = () => 0;
+  try {
+    const meta = RUN.defaultMeta();
+    RUN.startInitialRecruitment(meta);
+    const batch = meta.recruitOffers.find(b => b.eliteId === 'whiteKnight');
+    check(!!batch && batch.cls === 'breacher', 'White Knight only replaces the initial breacher batch');
+    if (batch) {
+      const saved = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta)));
+      const candidate = saved.recruitOffers.find(b => b.id === batch.id).candidates[0];
+      check(candidate.name === 'White Knight' && candidate.codename === '白骑士', 'White Knight has fixed bilingual identity');
+      check(CHARS.makeBatch(saved, 'breacher', 'normal').eliteId !== 'whiteKnight', 'pending White Knight cannot appear again');
+      const knight = RUN.claimRecruit(saved, batch.id, candidate.id);
+      check(knight === candidate && saved.squadIds.includes(knight.id), 'White Knight recruits into the regular deployed squad');
+      check(saved.recruitedElites.includes('whiteKnight'), 'White Knight recruitment is recorded');
+      check(knight.hpMax === 200 && DATA.operatorMaxHp(knight, 0) === 200 && DATA.operatorMaxHp(knight, 6) === 194,
+        'White Knight has 200 healthy HP and loses 1 HP per old injury');
+      const initialSkill = JSON.stringify(knight.skill);
+      CHARS.grantXp(knight, 500);
+      check(knight.hpMax === 200 && JSON.stringify(knight.skill) === initialSkill, 'leveling keeps fixed base HP and passive skill');
+      knight.injury = 3;
+      const reopened = RUN.normalizeMeta(JSON.parse(JSON.stringify(saved)));
+      const persisted = CHARS.findCharacter(reopened, knight.id);
+      check(persisted.eliteId === 'whiteKnight' && DATA.operatorMaxHp(persisted, persisted.injury) === 197,
+        'roster save preserves elite identity and injury-adjusted HP');
+      const passive = persisted.skill;
+      check(passive.id === 'whiteKnightSacrifice' && passive.name === '舍己' && passive.timing === 'passive' &&
+        passive.duration === 0 && passive.cost === 0 && CHARS.skillDurationText(passive) === '',
+        'save keeps Sacrifice passive without charge or fixed duration');
+      RUN.dismissCharacter(reopened, knight.id);
+      check(CHARS.makeBatch(reopened, 'breacher', 'normal').eliteId !== 'whiteKnight', 'dismissed White Knight stays recruited');
+    }
+  } finally {
+    Math.random = oldRandom;
   }
 }
 

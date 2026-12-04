@@ -791,7 +791,7 @@
       var hpScale = DATA.operatorHpScale(o);
       var hpMax = DATA.operatorMaxHp(o, inj);
       var skill = (o.skill && o.skill.name) ? o.skill : null;
-      var cost = skill ? Math.max(3, skill.cost || 6) : 0;
+      var cost = skill && skill.timing !== 'passive' ? Math.max(3, skill.cost || 6) : 0;
       return {
         id: o.id,
         callsign: o.callsign,
@@ -801,7 +801,7 @@
         weapon: o.weapon,
         careerEffects: o.careerEffects || {},
         skill: skill,
-        charge: skill ? (skill.timing === 'breach' ? cost : 2) : 0,
+        charge: cost ? (skill.timing === 'breach' ? cost : 2) : 0,
         chargeMax: cost,
         skillCasts: 0,
         accBuff: 0,
@@ -822,10 +822,14 @@
         injury: inj,
         /* 血量：归零转 downed，三个回合内没人救就是 kia */
         elite: !!o.elite || !!o.eliteId,
+        eliteId: o.eliteId || null,
         hpScale: hpScale,
         hpMax: hpMax,
         hp: hpMax,
         hpLost: 0,
+        damageScoreAdjustment: 0,
+        sacrificeEvents: 0,
+        sacrificeDamage: 0,
         bleedOut: 0,
         treated: false,
         status: 'ok',
@@ -851,6 +855,42 @@
         draggedBy: null
       };
     });
+
+    function inCombat(op) {
+      return op.status === 'ok' && op.hp > 0 && op.entered && !op.outside;
+    }
+
+    function whiteKnightInCombat() {
+      for (var i = 0; i < operators.length; i++) {
+        var op = operators[i];
+        if (op.eliteId === 'whiteKnight' && inCombat(op)) return op;
+      }
+      return null;
+    }
+
+    function sacrificeRecipient(target) {
+      if (!inCombat(target) || target.eliteId === 'whiteKnight') return null;
+      return whiteKnightInCombat();
+    }
+
+    function logSacrifice(knight, targets, damage) {
+      knight.sacrificeEvents += 1;
+      ev('skillProc', {
+        opId: knight.id,
+        callsign: knight.callsign,
+        name: '舍己',
+        targetIds: targets.map(function (op) { return op.id; }),
+        dmg: damage,
+        text: '白骑士替 ' + targets.map(function (op) { return op.callsign; }).join('、') +
+          ' 接下了 ' + damage + ' 点伤害。'
+      });
+    }
+
+    // Keep the existing score units of the attack, even when HP moves between different scales.
+    function transferredDamageScore(knight, original, damage) {
+      knight.damageScoreAdjustment += damage / original.hpScale - damage / knight.hpScale;
+      knight.sacrificeDamage += damage;
+    }
 
     function opById(id) {
       for (var i = 0; i < operators.length; i++) if (operators[i].id === id) return operators[i];
@@ -990,10 +1030,16 @@
         });
         if (victim && rng() < 0.55) {
           var blastDmg = 6 * victim.hpScale;
+          var guardian = sacrificeRecipient(victim);
+          if (guardian) {
+            logSacrifice(guardian, [victim], blastDmg);
+            transferredDamageScore(guardian, victim, blastDmg);
+            victim = guardian;
+          }
           victim.hp -= blastDmg;
           victim.hpLost += blastDmg;
           victim.suppressed = Math.min(1, (victim.suppressed || 0) + 0.6);
-          faceTowardSource(victim, target.x, target.y); /* 自爆冲击的来向 */
+          if (!guardian) faceTowardSource(victim, target.x, target.y); /* 自爆冲击的来向 */
           if (victim.hp <= 0) {
             victim.hp = 0;
             victim.status = 'downed';
@@ -3916,6 +3962,12 @@
         if (diff.dmgMul && diff.dmgMul !== 1) dmg = dmg * diff.dmgMul;
         dmg = stochasticRound(dmg) * target.hpScale;
 
+        var originalTarget = target;
+        var guardian = sacrificeRecipient(target);
+        if (guardian) {
+          logSacrifice(guardian, [target], dmg);
+          target = guardian;
+        }
         var savedBy = null;
         /* 专属技能：把这一发压成擦伤，留 1 点血 */
         if (target.hp - dmg <= 0 && target.woundSave) {
@@ -3938,11 +3990,12 @@
           specialUsed('symbiote', fx.symbiote.name, '甲壳吸收了致命冲击，' + target.callsign + ' 继续行动。', 'warn');
         }
 
+        if (guardian) transferredDamageScore(guardian, originalTarget, dmg);
         target.hp -= dmg;
         target.hpLost += dmg;
         target.suppressed = Math.min(1, (target.suppressed || 0) +
           0.5 * (RT_MODE ? RTC.FIRE.EN_SUPP_SCALE : 1));
-        faceTowardSource(target, enemy.x, enemy.y); /* 中弹回头：下一帧就朝枪声来向 */
+        if (!guardian) faceTowardSource(target, enemy.x, enemy.y); /* 中弹回头：下一帧就朝枪声来向 */
 
         if (target.hp <= 0) {
           target.hp = 0;
@@ -3961,6 +4014,7 @@
             role: target.role,
             source: enemy.label,
             sourceId: enemy.id,
+            protectedOpId: guardian ? originalTarget.id : undefined,
             bleedOut: bleedBudget()
           });
           addFlag(target.callsign + ' 倒地，' + (RT_MODE ? '90 秒' : BLEED_ROUNDS + ' 回合') + '内需救援', 'bad');
@@ -3973,6 +4027,7 @@
             hpMax: target.hpMax,
             source: enemy.label,
             sourceId: enemy.id,
+            protectedOpId: guardian ? originalTarget.id : undefined,
             saved: savedBy
           });
           if (savedBy === 'skill') addFlag(target.callsign + ' 以专属技能稳住身形', 'good');
@@ -5903,11 +5958,10 @@
       return r === 'bomber' || r === 'suppressor' || r === 'rifleman';
     }
 
-    function blastHurtOp(o, dmg, t) {
-      dmg *= o.hpScale;
+    function blastHurtOp(o, dmg, t, count) {
       o.hp -= dmg;
       o.hpLost = (o.hpLost || 0) + dmg;
-      o.suppressed = Math.min(1, (o.suppressed || 0) + 0.35);
+      o.suppressed = Math.min(1, (o.suppressed || 0) + 0.35 * count);
       if (o.hp <= 0) {
         o.hp = 0;
         o.status = 'downed';
@@ -5933,8 +5987,13 @@
 
     function blastAt(t) {
       var hit = 0;
+      var knight = whiteKnightInCombat();
+      var protectedOps = [];
+      var redirectedDamage = 0;
+      var knightDamage = 0;
+      var knightHits = 0;
       operators.forEach(function (o) {
-        if (o.status !== 'ok' || !o.entered || o.outside) return;
+        if (!inCombat(o)) return;
         if (MULTI && (o.floor || 0) !== (t.floor || 0)) return;
         var d = TAC.dist(t.x, t.y, o.x, o.y);
         if (d > RTC.EN_THROW.R) return;
@@ -5942,9 +6001,23 @@
         var dmg = d <= RTC.EN_THROW.R * 0.55 ? RTC.EN_THROW.DMG
           : Math.max(1, Math.round(RTC.EN_THROW.DMG * 0.5));
         if (loadout.gear && loadout.gear.heavyArmor) dmg = Math.max(1, dmg - 1);
-        blastHurtOp(o, dmg, t);
+        dmg *= o.hpScale;
+        if (knight) {
+          knightDamage += dmg;
+          knightHits++;
+          if (o !== knight) {
+            protectedOps.push(o);
+            redirectedDamage += dmg;
+            transferredDamageScore(knight, o, dmg);
+          }
+        } else {
+          blastHurtOp(o, dmg, t, 1);
+        }
         hit++;
       });
+      // One detonation resolves as one hit to the White Knight, regardless of roster order.
+      if (protectedOps.length) logSacrifice(knight, protectedOps, redirectedDamage);
+      if (knightHits) blastHurtOp(knight, knightDamage, t, knightHits);
       ev('enemyBlast', { x: t.x, y: t.y, floor: t.floor, hit: hit, label: t.ownerLabel });
       if (hit) addFlag(t.ownerLabel + ' 的投掷物命中 ' + hit + ' 人', 'bad');
     }
@@ -6622,7 +6695,7 @@
       var score = 100;
       /* 血量模式：按失血总量扣分，打得越惨分越低，而不是只看死了几个 */
       score -= ops.reduce(function (sum, o) {
-        return sum + (o.hpLost || 0) / (o.hpScale || 1);
+        return sum + (o.hpLost || 0) / (o.hpScale || 1) + (o.damageScoreAdjustment || 0);
       }, 0);
       score -= downedCount * 12;
       score -= kia * 28;
@@ -6639,6 +6712,12 @@
       else if (score >= 62) grade = 'C';
       else grade = 'D';
 
+      var notes = specialNotes.slice();
+      ops.forEach(function (o) {
+        if (o.sacrificeEvents > 0) {
+          notes.push('白骑士 · 舍己：保护队友 ' + o.sacrificeEvents + ' 次，共承担 ' + o.sacrificeDamage + ' 点伤害。');
+        }
+      });
       var stats = {
         success: isSuccess,
         reason: reason || (isSuccess ? '目标完成' : '行动失败'),
@@ -6690,7 +6769,7 @@
         hvt: hvt ? hvt.status : null,
         objective: mission.objective.title,
         specialCosts: specialCosts,
-        specialNotes: specialNotes,
+        specialNotes: notes,
         tac: tacStats,
         /* v3.9.0：取权重最高的四条，再按时间排回去——回放要按时间走，
            但「值得回放」由权重决定，否则最后 10 秒的乱战会占满全部。 */

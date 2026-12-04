@@ -182,5 +182,80 @@ console.log('\n== 5. 旧伤上限 ==');
   check('6 点旧伤仍有 60 点起始血（下限保护）', st.hpMax === 60, 'got ' + (st && st.hpMax));
 }
 
+console.log('\n== 6. 结算显示实际下局上限，且重新载入后保留 ==');
+{
+  const saved = new Map();
+  global.localStorage = { setItem: (key, value) => saved.set(key, value), getItem: key => saved.get(key) };
+  for (const [initial, elite, base, after, reduction] of [[0, false, 100, 2, 20], [6, false, 100, 5, 40], [6, true, 9, 5, 3]]) {
+    const meta = makeMeta();
+    Object.assign(meta.characters[0], { cls: 'scout', injury: initial, elite, hpMax: base });
+    const run = RUN.createRun(meta, 12, [meta.characters[0]], DIFF, { single: true });
+    const hpMax = DATA.operatorMaxHp(meta.characters[0], initial);
+    const rec = RUN.applyMissionResult(run, run.node, { stats: {
+      operatorStates: [{ id: 'A1', callsign: 'BR-04-1', status: 'downed', hp: 0, hpMax, hpLost: hpMax }]
+    } }, meta);
+    RUN.saveMeta(meta);
+    const loaded = RUN.loadMeta();
+    const next = RUN.createRun(loaded, 13, [loaded.characters[0]], DIFF, { single: true });
+    check('下局载入保留休养后的旧伤 ' + after, next.squad.A1.injury === after);
+    check('结算旧伤和扣血与下局一致', rec.notes.some(n => n.includes('旧伤 ' + after + '/6') && n.includes('下局上限扣减 ' + reduction + ' 点')), rec.notes.join(' '));
+    check('扣减采用下限保护', DATA.operatorMaxHp(loaded.characters[0], next.squad.A1.injury) === base - reduction);
+  }
+  delete global.localStorage;
+}
+
+console.log('\n== 7. 阵亡优先于装备代价 ==');
+{
+  const meta = makeMeta();
+  meta.characters = meta.characters.slice(0, 1);
+  meta.squadIds = ['A1'];
+  meta.characters[0].pollution = 85;
+  const run = RUN.createRun(meta, 14, meta.characters, DIFF, { single: true });
+  const rec = RUN.applyMissionResult(run, run.node, { stats: {
+    operatorStates: [{ id: 'A1', status: 'kia', callsign: 'BR-04-1' }],
+    specialCosts: { pollution: { A1: 15 }, injury: { A1: 1 } }, reason: '任务时间耗尽'
+  } }, meta);
+  check('装备代价不会把阵亡改为停职', run.squad.A1.status === 'kia' && meta.characters.length === 0);
+  check('全部阵亡仍按全队阵亡结算', run.result.reason === '全队阵亡，收容失败。');
+  check('战报不会同时通告阵亡和停职', rec.notes.every(n => !n.includes('暂时失去部署资格')));
+}
+
+console.log('\n== 8. 全体出击队员停职时休整，活动存档保持同步 ==');
+{
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const path = require('node:path');
+  const source = path.join(__dirname, '../app/src/js/app.js');
+  const PREP = require('../app/src/js/preparation.js');
+  const CHARS = require('../app/src/js/characters.js');
+  const saved = new Map();
+  const localStorage = { setItem: (key, value) => saved.set(key, value), getItem: key => saved.get(key) };
+  global.localStorage = localStorage;
+  const sandbox = { window: { CQB_DATA: DATA, CQBRun: RUN, CQBChars: CHARS }, localStorage };
+  const code = fs.readFileSync(source, 'utf8').replace(/  init\(\);\s*\}\)\(\);\s*$/, '  globalThis.app = { state, restIfStuck, syncMetaFromRun, loadRun, prepMemberCard };\n})();');
+  vm.runInNewContext(code, sandbox, { filename: source });
+  const { state, restIfStuck, syncMetaFromRun, loadRun, prepMemberCard } = sandbox.app;
+  const meta = makeMeta();
+  const field = Object.assign(meta.characters[0], { cls: 'scout', injury: 4, pollution: 100, status: 'wia' });
+  meta.characters = [field, { id: 'sniper', cls: 'sniper', injury: 0, pollution: 0, status: 'ok' }];
+  meta.squadIds = [field.id];
+  const run = RUN.createRun(meta, 15, [field], DIFF, { single: true });
+  run.squad.A1.special = 'quietBell';
+  check('场外狙击手不阻止休整', restIfStuck(meta, run));
+  check('休整一次按原规则恢复角色', field.status === 'ok' && field.pollution === 80 && field.injury === 3);
+  check('已休整的队员可以在当前行动参与整备', PREP.create(meta, run, 'wound-rest').selectedIds.includes(field.id));
+  state.meta = RUN.loadMeta();
+  state.run = loadRun();
+  syncMetaFromRun(state.run);
+  const loaded = state.meta.characters.find(c => c.id === field.id);
+  check('重新载入行动不撤销休整', loaded && loaded.status === 'ok' && loaded.pollution === 80 && loaded.injury === 3);
+  check('同步休整时保留已装配装备', state.run && state.run.squad.A1.special === 'quietBell');
+  check('可出击时不会重复休整', !restIfStuck(state.meta, state.run));
+  state.prepDraft = PREP.create(state.meta, state.run, 'wound-prep');
+  state.run.squad.A1.injury = 4;
+  check('整备队卡与引擎采用同一份活动旧伤', prepMemberCard(loaded).includes('生命 60 · 旧伤 4'));
+  delete global.localStorage;
+}
+
 console.log('\n' + (failures ? 'FAILED: ' + failures : '全部通过'));
 process.exit(failures ? 1 : 0);

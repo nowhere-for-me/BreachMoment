@@ -237,33 +237,26 @@
    * - 精英全档唯一：招募后写入 meta.recruitedElites，不再出现
    * - 初始/应急批次只允许出现与批次职业相同的精英
    *
-   * 正式角色由用户填写，当前为空池。模板：
-   * {
-   *   id: 'elite_example',          // 唯一 ID
-   *   name: '固定姓名',
-   *   codename: '固定代号',
-   *   cls: 'scout',                 // scout / breacher / assaulter / gunner
-   *   portrait: 1,                  // 可选 1-4，默认按职业
-   *   hue: 48,                      // 可选，立绘色相
-   *   stats: { aim: 72, mobility: 58, endurance: 60, tech: 50, will: 66 },
-   *   traits: ['steadyHand', 'nightEye'], // 可用 TRAITS 的 id，也可写完整特质对象
-   *   skill: {
-   *     id: 'foldStep',             // 可引用现有技能 id，下列字段会覆盖
-   *     name: '固定技能名',
-   *     source: '收容物改造',
-   *     short: '技能短描述',
-   *     desc: '技能完整描述',
-   *     effect: 'teamAcc',          // engine.js 支持的 effect
-   *     timing: 'combat',           // combat / breach
-   *     power: 0.09,
-   *     duration: 3,
-   *     quality: 'containment',     // 默认收容级
-   *     cost: 7
-   *   }
-   * }
    */
   var ELITE_RATE = 0.01;
-  var ELITE_POOL = [];
+  var ELITE_POOL = [
+    {
+      id: 'whiteKnight', name: 'White Knight', codename: '白骑士', cls: 'breacher',
+      hpMax: 200,
+      stats: { aim: 55, mobility: 54, endurance: 56, tech: 64, will: 52 },
+      bio: ['精英破门手。白骑士随队突入，以自身生命为其他出战队员提供保护。'],
+      skill: {
+        id: 'whiteKnightSacrifice', name: '舍己', source: '精英专属',
+        short: '跨楼层代替队友承受生命伤害及其附带效果',
+        desc: '白骑士在场且能行动时，代替出战队友承受结算后的生命伤害及其附带效果，不限楼层。' +
+          '舍己先于队友的一次性保命效果结算，白骑士自身的保命效果仍可触发。' +
+          '同一次手雷爆炸以引爆时的状态判定，即使白骑士途中倒地，也会承受其余转移伤害。' +
+          '超出白骑士剩余生命的伤害不会回流。倒地或离场后停止保护，复苏后恢复。',
+        effect: 'whiteKnightSacrifice', timing: 'passive', power: 0, duration: 0, cost: 0,
+        quality: 'containment'
+      }
+    }
+  ];
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
@@ -356,9 +349,12 @@
     c.exposure = round3(clamp(exposure, 0.82, 1.30));
     c.role = cls.role;
     c.weapon = cls.weapon;
-    /* 普通队员基础上限固定 100；精英不套用普通尺度，也不覆盖已指定的上限。 */
+    /* 普通队员基础上限固定 100；有建档血量的精英以档案为准。 */
     if (c.elite || c.eliteId) {
-      if (!(typeof c.hpMax === 'number' && isFinite(c.hpMax) && c.hpMax > 0)) {
+      var spec = c.eliteId && ELITE_POOL.filter(function (entry) { return entry.id === c.eliteId; })[0];
+      if (spec && typeof spec.hpMax === 'number' && isFinite(spec.hpMax) && spec.hpMax > 0) {
+        c.hpMax = spec.hpMax;
+      } else if (!(typeof c.hpMax === 'number' && isFinite(c.hpMax) && c.hpMax > 0)) {
         c.hpMax = clamp(10 + Math.round((c.stats.endurance - 55) / 20), 9, 11);
       }
     } else c.hpMax = 100;
@@ -445,13 +441,14 @@
     out.short = out.short || out.desc || '精英专属能力。';
     out.desc = out.desc || out.short;
     out.effect = out.effect || 'teamAcc';
-    out.timing = out.timing === 'breach' ? 'breach' : 'combat';
-    out.power = (typeof out.power === 'number' && isFinite(out.power)) ? out.power : 0.06;
-    out.duration = Math.max(1, Math.round(out.duration || 2));
+    out.timing = out.timing === 'passive' || out.timing === 'breach' ? out.timing : 'combat';
+    var isPassive = out.timing === 'passive';
+    out.power = (typeof out.power === 'number' && isFinite(out.power)) ? out.power : (isPassive ? 0 : 0.06);
+    out.duration = isPassive ? 0 : Math.max(1, Math.round(out.duration || 2));
     out.quality = QUALITY[out.quality] ? out.quality : 'containment';
     var q = QUALITY[out.quality];
     out.qualityName = q.name;
-    out.cost = (typeof out.cost === 'number' && out.cost >= 3) ? Math.round(out.cost) : q.cost;
+    out.cost = isPassive ? 0 : ((typeof out.cost === 'number' && out.cost >= 3) ? Math.round(out.cost) : q.cost);
     return out;
   }
 
@@ -487,6 +484,7 @@
       elite: true,
       eliteId: spec.id ? String(spec.id) : null
     };
+    if (typeof spec.hpMax === 'number' && isFinite(spec.hpMax) && spec.hpMax > 0) c.hpMax = spec.hpMax;
     if (typeof spec.portrait === 'number' && spec.portrait >= 1 && spec.portrait <= 4) {
       c.portrait = Math.floor(spec.portrait);
     }
@@ -636,7 +634,7 @@
   }
 
   function improveSkill(skill, level) {
-    if (!skill || skill.timing === 'support') return;
+    if (!skill || skill.timing === 'support' || skill.timing === 'passive') return;
     if (skill.timing === 'combat' && (level === 3 || level === 5)) {
       skill.cost = Math.max(3, (skill.cost || 6) - 1);
     }
@@ -738,7 +736,7 @@
 
   /* 时长单独给：卡片只放强度，弹层里才展开「持续几回合」 */
   function skillDurationText(s) {
-    if (!s || s.timing === 'support') return '';
+    if (!s || s.timing === 'support' || s.timing === 'passive') return '';
     var d = Math.max(1, Math.round(s.duration || 1));
     return '持续 ' + d + ' 回合';
   }

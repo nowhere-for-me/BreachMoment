@@ -17,6 +17,8 @@ assert(original>=9&&original<=11); CHARS.grantXp(elite,1000); assert.strictEqual
 elite.hpMax=137;CHARS.derive(elite);CHARS.grantXp(elite,1000);assert.strictEqual(elite.hpMax,137);
 assert.strictEqual(DATA.operatorHpScale({hpMax:137}),10);
 assert.strictEqual(DATA.operatorHpScale({eliteId:'x'}),1);
+assert.strictEqual(DATA.operatorHpScale({eliteId:'whiteKnight'}),10);
+assert.strictEqual(DATA.operatorMaxHp({eliteId:'whiteKnight'},3),197);
 assert.strictEqual(DATA.operatorMaxHp({},3),70);
 assert.strictEqual(DATA.operatorMaxHp({},6),60);
 assert.strictEqual(DATA.operatorMaxHp({elite:true,hpMax:10},3),7);

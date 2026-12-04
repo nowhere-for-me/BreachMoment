@@ -2593,7 +2593,12 @@
         if (!injured) return;
         var downed = e.kind === 'downed';
         var absorbed = !downed && e.dmg === 0;
-        showOpInjury(injured, units[e.sourceId], e.blast || e.damageKind === 'blast', absorbed ? 'armor' : 'hit');
+        var source = units[e.sourceId];
+        if (e.protectedOpId) {
+          showShot(source, units[e.protectedOpId], 'enemy', 'armor');
+          source = null;
+        }
+        showOpInjury(injured, source, e.blast || e.damageKind === 'blast', absorbed ? 'armor' : 'hit');
         if (!absorbed) kick(e.opId, 'hit', downed ? 460 : 340);
         if (!RT_SESSION) setHp(e.opId, downed ? 0 : e.hp, e.hpMax || injured.hpMax || DATA.OP_HP);
         if (downed) setDowned(e.opId, true);

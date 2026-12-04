@@ -1,0 +1,49 @@
+BreachMoment / 破门时刻 — Audio credits / 音频素材与授权
+
+Dark Sci-Fi Audio Pack — SRG774
+Author: https://opengameart.org/users/srg774
+Source: https://opengameart.org/content/dark-sci-fi-audio-pack
+License: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+  menu.mp3   ← Sector (sector_0.mp3)
+  combat.mp3 ← Urgent (urgent_0.mp3)
+Renamed for this game. The original audio is unchanged.
+
+Interface Sounds — Kenney
+Author and source: https://kenney.nl/assets/interface-sounds
+Archive listing: https://opengameart.org/content/interface-sounds
+License: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+  click.ogg   ← click_003.ogg
+  tick.ogg    ← tick_001.ogg
+  radio.ogg   ← glitch_002.ogg
+  armor.ogg   ← glass_002.ogg
+  whiz.ogg    ← scratch_002.ogg
+  stun.ogg    ← error_007.ogg
+  skill.ogg   ← select_003.ogg
+  flash.ogg   ← glass_001.ogg
+  success.ogg ← confirmation_002.ogg
+  fail.ogg    ← error_006.ogg
+Renamed for this game. The original audio is unchanged.
+
+Platformer Sounds: Terminal, Interaction, Door, Shots, Bang and Footsteps — yd
+Author: https://opengameart.org/users/yd
+Source: https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps
+License: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+  impact.ogg ← landing.ogg
+  step.ogg   ← steps_platform2.ogg
+  breach.ogg ← explode.ogg
+  alarm.ogg  ← beep_message.ogg
+Renamed for this game. The alarm was shortened, downmixed to mono and faded out.
+
+Gunshot Sounds — Vincent Sevedge (Tabasco)
+Copyright (c) 2009 Vincent Sevedge
+Author: https://opengameart.org/users/tabasco
+Source: https://opengameart.org/content/gunshot-sounds
+License: Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/
+The upstream listing labels the pack CC0. This game follows the CC BY 3.0
+terms supplied in the archive's original copyright notice.
+  rifle.ogg  ← sks.wav
+  smg.ogg    ← mosin.wav
+  pistol.ogg ← cz.wav
+  enemy.ogg  ← shotty.wav
+Adapted for BreachMoment. The four clips were trimmed, downmixed to mono,
+filtered, faded, peak-adjusted and encoded as Ogg Vorbis.

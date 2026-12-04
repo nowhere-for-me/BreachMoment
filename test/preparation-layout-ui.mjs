@@ -70,6 +70,9 @@ try {
     await page.locator('#screen-home.active #btn-deploy').setTimeout(5000).click();
     await page.waitForSelector('#screen-plan.active .prep-member');
     await fits('#screen-plan', 'roster');
+    assert.deepEqual(await page.$$eval('.prep-slot', slots => slots.map(slot => slot.textContent)), ['1', '2', '3', '4']);
+    assert.equal(await page.$eval('#btn-plan-go', button => button.textContent), '下一步');
+    assert.equal(await page.$eval('.prep-member-grid', grid => grid.textContent.includes('点击加入')), false);
     assert(await page.$eval('.prep-member img', img => img.getBoundingClientRect().height <= 38));
     assert.equal(await page.$eval('[data-content-brief]', el => el.textContent), run.mission.contentBrief);
     await click('[data-prep-page="1"]');

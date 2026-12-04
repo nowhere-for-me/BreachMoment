@@ -5,13 +5,16 @@
   /* 普通队员以 100 为基础上限；伤害计算先沿用旧刻度，最后按受击者换算。
      精英暂沿用自己的血量与旧刻度，不放大全局武器伤害或敌人血量。 */
   var OP_HP = 100;
-  function operatorHpScale(o) { return o && (o.elite || o.eliteId) ? 1 : 10; }
+  function operatorInjuryScale(o) { return o && (o.elite || o.eliteId) ? 1 : 10; }
+  // 白骑士的承伤和治疗采用普通刻度，旧伤仍采用精英刻度。
+  function operatorHpScale(o) { return o && o.eliteId === 'whiteKnight' ? 10 : operatorInjuryScale(o); }
   function operatorBaseHp(o) {
-    if (operatorHpScale(o) === 10) return OP_HP;
+    if (o && o.eliteId === 'whiteKnight') return 200;
+    if (operatorInjuryScale(o) === 10) return OP_HP;
     return o && typeof o.hpMax === 'number' && isFinite(o.hpMax) && o.hpMax > 0 ? o.hpMax : 10;
   }
   function operatorMaxHp(o, injury) {
-    var scale = operatorHpScale(o);
+    var scale = operatorInjuryScale(o);
     var wound = Math.max(0, Number(injury) || 0);
     return Math.max(6 * scale, operatorBaseHp(o) - wound * scale);
   }

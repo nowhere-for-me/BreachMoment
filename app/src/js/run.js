@@ -819,8 +819,13 @@
     if (c.skill && typeof c.skill === 'object' && c.skill.name) {
       c.skill.name = String(c.skill.name).slice(0, 16);
       if (typeof c.skill.power !== 'number' || !isFinite(c.skill.power)) c.skill.power = 0.05;
-      if (typeof c.skill.duration !== 'number' || c.skill.duration < 1) c.skill.duration = 2;
-      if (typeof c.skill.cost !== 'number' || c.skill.cost < 3) c.skill.cost = 6;
+      if (c.skill.timing === 'passive') {
+        c.skill.duration = 0;
+        c.skill.cost = 0;
+      } else {
+        if (typeof c.skill.duration !== 'number' || c.skill.duration < 1) c.skill.duration = 2;
+        if (typeof c.skill.cost !== 'number' || c.skill.cost < 3) c.skill.cost = 6;
+      }
       c.skill.quality = c.skill.quality || 'common';
     } else {
       c.skill = null;
@@ -2301,6 +2306,7 @@
     run.path.push(node.id);
 
     var notes = [];
+    var wounded = [];
     var deployed = Object.create(null);
     (stats.operatorStates || []).forEach(function (o) {
       var opId = o.id;
@@ -2353,15 +2359,14 @@
           penalty = Math.max(1, Math.round(penalty * (diff.woundMul || 1)));
           st.injury = clamp(st.injury + penalty, 0, 6);
           if (char) char.injury = st.injury;
-          notes.push(o.callsign + ' 本局失血 ' + (o.hpLost || 0) + ' 点，旧伤累计 ' +
-            st.injury + '/6（下局上限扣减按生命下限保护：' + (st.injury * DATA.operatorHpScale(char)) + ' 点）。');
+          wounded.push({ operative: o, state: st, character: char });
         }
       }
     });
 
     Object.keys(costs.pollution || {}).forEach(function (opId) {
       var st = run.squad[opId];
-      if (!st) return;
+      if (!st || st.status === 'kia') return;
       st.pollution = clamp(st.pollution + (costs.pollution[opId] || 0), 0, 100);
       if (st.pollution >= 100) {
         st.status = 'wia';
@@ -2372,7 +2377,7 @@
     });
     Object.keys(costs.injury || {}).forEach(function (opId) {
       var st = run.squad[opId];
-      if (!st) return;
+      if (!st || st.status === 'kia') return;
       st.injury = clamp(st.injury + (costs.injury[opId] || 0), 0, 6);
       var c = findMetaCharacter(meta, opId);
       if (c) { c.injury = st.injury; c.status = st.status; }
@@ -2383,9 +2388,17 @@
       notes.push('收容反噬：区域警戒 +' + backlash + '。');
     }
 
-    /* v3.15.0：先记完本局代价，再统一走战后休养。
-       顺序反了会把本局新添的旧伤也一起扣掉，重伤就变成没代价。 */
+    /* 先结算本局代价和休养，再根据休养后的累计旧伤计算下局生命上限。 */
     restAfterAction(meta, run, notes);
+    wounded.forEach(function (entry) {
+      var o = entry.operative;
+      var injury = entry.state.injury;
+      var deduction = entry.character
+        ? DATA.operatorMaxHp(entry.character, 0) - DATA.operatorMaxHp(entry.character, injury)
+        : null;
+      notes.push(o.callsign + ' 本局失血 ' + (o.hpLost || 0) + ' 点；结算后旧伤 ' + injury + '/6' +
+        (deduction === null ? '' : '（下局上限扣减 ' + deduction + ' 点）') + '。');
+    });
 
     var retreat = voluntaryRetreat(sim.events || []);
     var progress = success ? '' : careerProgress(sim, retreat);

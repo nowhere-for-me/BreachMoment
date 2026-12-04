@@ -9,7 +9,7 @@ const marker='    function rtSession() {';
 assert(source.includes(marker));
 source=source.replace(marker,marker+`
       root.__hpTest = {
-        ops: operators, enemies: enemies, blast: blastHurtOp, rescue: finishRescue,
+        ops: operators, enemies: enemies, blast: function (op, dmg, t) { blastHurtOp(op, dmg * op.hpScale, t, 1); }, rescue: finishRescue,
         floorClear: planFloorCheck, retreat: planRetreatCheck,
         contain: rtContain, events: events,
         setElapsed: function (v) { rtElapsed = v; },

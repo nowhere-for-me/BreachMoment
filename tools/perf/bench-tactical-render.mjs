@@ -109,6 +109,8 @@ try {
         assert(!stats.done && stats.gameSeconds > 5, 'Battle must advance throughout the sample');
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         await click('#btn-pause');
+        await page.waitForFunction(() => document.querySelector('#btn-pause').textContent === '继续');
+        await click('#tac-dock-toggle[aria-expanded="true"]');
         const pausedClock = await page.evaluate(() => window.CQB_RT.session.elapsed());
         const nextFloor = '.tac-floor-btn:not(.on)';
         const label = await page.$eval(nextFloor, button => button.getAttribute('aria-label'));

@@ -15,9 +15,19 @@ const CHARS = require('../../app/src/js/characters.js');
 const meta = RUN.defaultMeta();
 meta.initialRecruitDone = true;
 meta.runs = 10;
-meta.characters = ['scout', 'breacher', 'assaulter', 'gunner'].map((cls, index) => CHARS.generateCharacter(meta, {
-  id: `perf-${index}`, cls, name: `队员${index}`, codename: `队员${index}`, seed: `bench-${index}`
-}));
+const random = Math.random;
+let rosterSeed = 20261205;
+try {
+  Math.random = () => {
+    rosterSeed = (Math.imul(1664525, rosterSeed) + 1013904223) >>> 0;
+    return rosterSeed / 0x100000000;
+  };
+  meta.characters = ['scout', 'breacher', 'assaulter', 'gunner'].map((cls, index) => CHARS.generateCharacter(meta, {
+    id: `perf-${index}`, cls, name: `队员${index}`, codename: `队员${index}`
+  }));
+} finally {
+  Math.random = random;
+}
 meta.squadIds = meta.characters.map(c => c.id);
 const roster = DATA.SQUAD.map((op, index) => ({ ...op, id: meta.squadIds[index] }));
 const run = RUN.createRun(meta, 'det:tactical-render-benchmark', roster, 'standard', { single: true });
@@ -58,7 +68,10 @@ try {
         const click = selector => page.locator(selector).setTimeout(10000).click();
         await click('#btn-start-action');
         await click('#screen-home.active #btn-deploy');
-        await click('#modal-root.open [data-prep-launch]');
+        if (await page.$('#screen-plan.active')) {
+          for (let step = 0; step < 3; step++) await click('#screen-plan.active #btn-plan-go');
+        }
+        await click('[data-prep-launch]');
         const cdp = await page.createCDPSession();
         const rate = Number(process.env.BENCH_CPU || 6);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate });

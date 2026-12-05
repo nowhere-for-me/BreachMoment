@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { test } = require('node:test');
 const { compileEngine, frozenInput } = require('../tools/audit/frozen-replay.cjs');
+const { createSpace } = require('../app/src/js/tactics');
 
 const source = fs.readFileSync(require.resolve('../app/src/js/engine'), 'utf8');
 const anchor = '    function rtSession() {';
@@ -12,6 +13,9 @@ const engine = compileEngine(source.replace(anchor, `${anchor}
       return { valid: true, operators: operators, enemies: enemies, events: events,
         spOf: spOf, commands: rtCmd, shoot: opShoot, tick: rtTick,
         aim: function (op) { rtAimTick(op, RTC.AIM_TICK_SEC, true); },
+        move: function (op) { opMove(op, round); },
+        tickBetweenDecisions: function (dt) { beatAcc = 0; rtTick(dt); },
+        contactDistance: RTC.CONTACT_D,
         setElapsed: function (seconds) { rtElapsed = seconds; },
         setRng: function (fn) { rng = fn; } };`));
 
@@ -117,6 +121,82 @@ test('route keeps moving when current cover or firing lane is unavailable', () =
     assert(!op.firePauseRoute);
     if (!hasCover) assert.equal(engagements().length, 1);
   }
+});
+
+function closeContact({ blocked = true, insideContact = false } = {}) {
+  const { sim, op, mate, preferred, alternate, sp, engagements } = scene();
+  alternate.status = 'down';
+  const gap = sim.contactDistance + (insideContact ? -0.12 : 0.06);
+  const opRoute = [{ x: 25, y: 20 }];
+  const enemyRoute = [{ x: 18, y: 20 }];
+  Object.assign(op, { route: opRoute, routeIdx: 0, routeSpeed: 7, routeReason: 'push', fireCd: 0 });
+  Object.assign(preferred, { x: 20 + gap, y: 20, route: enemyRoute, routeIdx: 0, routeSpeed: 7,
+    routeReason: 'reposition', facing: Math.PI, faceShow: Math.PI, fireCd: 100, throwsLeft: 0 });
+  if (blocked) Object.assign(mate, { x: 21.2, y: 20, entered: true, status: 'downed',
+    bleedOut: 100, reviving: false });
+  return { sim, op, mate, preferred, sp, engagements, opRoute, enemyRoute };
+}
+
+test('an operator held in mutual contact steps off a blocked lane and then fires', () => {
+  for (const insideContact of [false, true]) {
+    const { sim, op, mate, preferred, engagements, opRoute, enemyRoute } = closeContact({ insideContact });
+    for (let i = 0; i < 125; i++) sim.tickBetweenDecisions(0.02);
+    assert.equal(op.contactId, preferred.id);
+    assert.equal(preferred.contactId, op.id);
+    assert.equal(preferred.route, enemyRoute);
+    assert.equal(op.route, opRoute);
+    assert.equal(op.noFirePending, 'blocked');
+    assert.equal(engagements().length, 0);
+    const matePosition = { x: mate.x, y: mate.y };
+    sim.move(op);
+    assert.notEqual(op.route, opRoute, 'a blocked contact must release the original route');
+    const startGap = Math.hypot(op.x - preferred.x, op.y - preferred.y);
+    for (let i = 0; i < 125; i++) {
+      sim.tickBetweenDecisions(0.02);
+      assert(Math.hypot(op.x - preferred.x, op.y - preferred.y) >= Math.min(startGap, sim.contactDistance) - 0.001);
+    }
+    assert(Math.abs(op.y - 20) > 1);
+    assert.deepEqual({ x: mate.x, y: mate.y }, matePosition);
+    assert(engagements().some(event => event.targetId === preferred.id && event.shots > 0));
+  }
+});
+
+test('contact with a clear lane holds both routes and allows both sides to fire', () => {
+  const { sim, op, preferred, engagements, opRoute, enemyRoute } = closeContact({ blocked: false });
+  for (let i = 0; i < 125; i++) sim.tickBetweenDecisions(0.02);
+  assert.equal(op.contactId, preferred.id);
+  assert.equal(preferred.contactId, op.id);
+  const opponentX = preferred.x;
+  sim.move(op);
+  assert.equal(op.route, opRoute);
+  assert.equal(op.x, 20);
+  assert.equal(op.y, 20);
+  assert(engagements().some(event => event.targetId === preferred.id && event.shots > 0));
+
+  const enemyShots = () => sim.events.filter(e => e.kind === 'enemyShot' && e.shooterId === preferred.id);
+  Object.assign(preferred, { fireCd: 0.03, peek: 'up', peekT: 1, feint: false, suppressed: 0 });
+  sim.tickBetweenDecisions(0.02);
+  assert.equal(enemyShots().length, 0, 'body contact does not bypass cooldown');
+  sim.tickBetweenDecisions(0.02);
+  assert.equal(enemyShots().length, 1);
+  assert.equal(enemyShots()[0].targetId, op.id);
+  assert.equal(preferred.route, enemyRoute);
+  assert.equal(preferred.x, opponentX);
+});
+
+test('contact with no walkable lane keeps the current route and holds fire', () => {
+  const { sim, op, preferred, sp, engagements, opRoute } = closeContact();
+  for (let i = 0; i < 125; i++) sim.tickBetweenDecisions(0.02);
+  assert.equal(op.contactId, preferred.id);
+  const corridor = createSpace({ room: { x: 8, y: 8, w: 84, h: 46 }, walls: [
+    { x: 8, y: 15, w: 84, h: 3.5 }, { x: 8, y: 21.5, w: 84, h: 3.5 },
+  ] });
+  Object.assign(sp, corridor);
+  assert(sp.sight(op.x, op.y, preferred.x, preferred.y));
+  sim.move(op);
+  assert.equal(op.route, opRoute);
+  assert.equal(sim.shoot(op, 5), false);
+  assert.equal(engagements().length, 0);
 });
 
 test('low-chance covering fire requires moving ally support and preserves reserve', () => {

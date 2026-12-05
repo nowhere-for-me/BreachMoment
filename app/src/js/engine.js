@@ -1157,7 +1157,7 @@
     /* 所有位移都从这里出去，演出层只认 move/drag 两种事件 */
     /* 移动意图：演出层直接用这几个字标在单位头顶，玩家不必猜敌人在干什么 */
     var MOVE_INTENT = {
-      advance: '推进', los: '找射界', rescue: '救援', join: '入室',
+      advance: '推进', los: '找射界', contactLane: '找射界', rescue: '救援', join: '入室',
       charge: '压上', rout: '溃退', reinforce: '增援', reposition: '转移', pincer: '夹击',
       seek: '找射界', alert: '应敌', break: '脱离', drag: '拖救',
       stair: '换层', patrol: '巡逻', push: '突入', returnPost: '返回布防点',
@@ -1176,7 +1176,7 @@
     function emitMove(entity, side, path, reason, speed, coverMove, acceptEnd) {
       if (!path || !path.length) return false;
       /* v3.5.0：这条线要擦过敌对单位时，带身体重算一次，改走绕行路线 */
-      if (RT_MODE && reason !== 'objectiveSearch' && reason !== 'objectiveEscort') {
+      if (RT_MODE && reason !== 'objectiveSearch' && reason !== 'objectiveEscort' && reason !== 'contactLane') {
         path = rtAvoidBodies(entity, path);
         if (!path || !path.length) return false;
       }
@@ -2173,28 +2173,46 @@
       return exposed;
     }
 
-    function findClearLane(op, foe, sp) {
+    function findClearLane(op, foe, sp, closeContact) {
       var distance = TAC.dist(op.x, op.y, foe.x, foe.y);
-      if (distance < 2.5 || (op.suppressed || 0) >= 0.45 || op.contactId ||
-          rtElapsed < (op.laneRetryAt || 0)) return false;
+      if (distance < 0.02 || (!closeContact && (distance < 2.5 || op.contactId)) ||
+          (op.suppressed || 0) >= 0.45 || rtElapsed < (op.laneRetryAt || 0)) return false;
       op.laneRetryAt = rtElapsed + 2;
       var dx = (foe.x - op.x) / distance;
       var dy = (foe.y - op.y) / distance;
       var cover = sp.coverAt(op.x, op.y, foe.x, foe.y);
+      var back = closeContact ? 1.2 : 0.6;
+      var bodies = closeContact ? rtHostilesOf(op) : null;
       for (var size = 1.6; size <= 3.4; size += 0.9) {
         for (var sign = -1; sign <= 1; sign += 2) {
-          var x = op.x - dx * 0.6 + dy * sign * size;
-          var y = op.y - dy * 0.6 - dx * sign * size;
+          var x = op.x - dx * back + dy * sign * size;
+          var y = op.y - dy * back - dx * sign * size;
           if (!sp.walkable(op.x, op.y, x, y)) continue;
           var point = { x: x, y: y };
-          if (emitMove(op, 'op', [point], 'los', 15, null, function (end, path) {
+          if (closeContact && (sp.blocked(x, y) || bodies.some(function (body) {
+            return !rtClearContactStep(op, point, body);
+          }))) continue;
+          if (emitMove(op, 'op', [point], closeContact ? 'contactLane' : 'los', 15, null, function (end, path) {
             return pathLength(op, path) <= 4.2 &&
               sp.coverAt(end.x, end.y, foe.x, foe.y) >= cover - 0.08 &&
               sp.sight(end.x, end.y, foe.x, foe.y) && opFireLaneClear(op, foe, end);
-          })) return true;
+          })) {
+            if (closeContact) {
+              op.contactId = null;
+              op.bodyT = 0;
+            }
+            return true;
+          }
         }
       }
       return false;
+    }
+
+    function rtRecoverContactLane(op, sp) {
+      if (!op.contactId || op.bodyT < RTC.BODY_SIDE_SEC || op.stun > 0 || op.stairT > 0 ||
+          (op.roundsInMag <= 0 && op.spareMags <= 0) || currentFireTarget(op, sp, true)) return false;
+      var foe = enemies.find(function (e) { return e.id === op.contactId; });
+      return visibleFireTarget(op, foe, sp) && findClearLane(op, foe, sp, true);
     }
 
     function takeEmergencyCover(op, foe, sp) {
@@ -2372,6 +2390,8 @@
              op.routeReason === 'objectiveSearch')) {
           var routeSpace = spOf(op);
           if (takeEmergencyCover(op, currentFireTarget(op, routeSpace), routeSpace)) return;
+          /* 已经有可用射界就继续接敌。否则只替换普通战斗路线，保留任务路线。 */
+          if (!rtCmd.retreat && rtOpCanPauseRoute(op) && rtRecoverContactLane(op, routeSpace)) return;
         }
         if (op.routeReason === 'objectiveSearch' && op.contactId && op.bodyT > 2) rtClearRetreatRoute(op);
         /* 拖着伤员时不能为了撤退把拖救路线丢掉，否则两个人都卡在原地 */
@@ -5593,6 +5613,18 @@
       return 1;
     }
 
+    /* 接触圈内允许向外脱离，但不能向敌人靠近或穿过他的身体。 */
+    function rtClearContactStep(from, to, body) {
+      var dx = to.x - from.x, dy = to.y - from.y;
+      var lenSq = dx * dx + dy * dy;
+      if (!lenSq) return true;
+      var bx = body.x - from.x, by = body.y - from.y;
+      var along = (bx * dx + by * dy) / lenSq;
+      if (along <= 0) return true;
+      var t = Math.min(along, 1);
+      return TAC.dist(from.x + dx * t, from.y + dy * t, body.x, body.y) >= RTC.CONTACT_D;
+    }
+
     /* 沿决策拍下发的路径逐帧推进（折线插值） */
     function rtAdvanceRoute(en, dt, mates) {
       if (!en.route) { en.contactId = null; en.bodyT = 0; return; }
@@ -5616,12 +5648,13 @@
            实测会把胜率打到 11%。侧后方过不去就丢弃路径去绕。 */
         var blk = null, blkDot = -2;
         if (hostiles.length) {
+          var contactStep = en.routeReason === 'contactLane' ? { x: stepX, y: stepY } : null;
           var mdx = stepX - en.x, mdy = stepY - en.y;
           var ml = Math.sqrt(mdx * mdx + mdy * mdy) || 1;
           for (var hi = 0; hi < hostiles.length; hi++) {
             var hu = hostiles[hi];
-            var sd = TAC.dist(stepX, stepY, hu.x, hu.y);
-            if (sd > RTC.CONTACT_D) continue;
+            if (contactStep ? rtClearContactStep(en, contactStep, hu) :
+                TAC.dist(stepX, stepY, hu.x, hu.y) > RTC.CONTACT_D) continue;
             var vx = hu.x - en.x, vy = hu.y - en.y;
             var vl = Math.sqrt(vx * vx + vy * vy) || 1;
             var dt2 = (vx * mdx + vy * mdy) / (vl * ml);

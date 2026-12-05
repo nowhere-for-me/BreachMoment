@@ -88,10 +88,10 @@ try {
   await page.waitForSelector('#screen-home.active #lobby-echo', { visible: true });
   assert.match(await page.$eval('#lobby-echo', el => el.innerText), /F\d+ · 回声壳信号/);
   await shot('lobby', '#lobby-echo');
-  await click('#screen-home.active #btn-deploy');
+  await click('#screen-home.active #btn-adjust-prep');
   await page.waitForSelector('#screen-plan.active .prep-note', { visible: true });
-  assert.match(await page.$eval('#plan-body .prep-note', el => el.innerText), /回声壳信号/);
-  await shot('brief', '#plan-body .prep-note');
+  assert.match(await page.$eval('.prep-notes', el => el.innerText), /回声壳信号/);
+  await shot('brief', '.prep-notes');
   await click('#btn-plan-go');
   assert.equal(await page.$('[data-prep-item="phaseClamp"]'), null);
   await click('#btn-plan-go');
@@ -122,7 +122,7 @@ try {
   await click('#btn-start-action');
   await click('[data-loot]');
   if (await page.$('[data-hold]')) await click('[data-hold]');
-  await click('#screen-home.active #btn-deploy');
+  await click('#screen-home.active #btn-adjust-prep');
   await click('#btn-plan-go');
   await click('[data-prep-item="quietBell"]');
   await click('[data-prep-item="phaseClamp"]');

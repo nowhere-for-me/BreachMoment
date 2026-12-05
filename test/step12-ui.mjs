@@ -126,7 +126,7 @@ try {
   await page.reload({ waitUntil: 'load' });
   await click('#btn-start-action');
   await click('[data-difficulty="standard"]');
-  await click('#screen-home.active #btn-deploy');
+  await click('#screen-home.active #btn-adjust-prep');
   await page.waitForSelector('[data-content-brief]', { visible: true });
   assert.equal(await page.$eval('[data-content-brief]', el => el.innerText), brief);
   assert.equal(await page.$('[data-content-brief] b'), null);

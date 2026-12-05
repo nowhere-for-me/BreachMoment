@@ -9,6 +9,7 @@
   var commonJS = typeof module === 'object' && module.exports;
   var RUN = commonJS ? require('./run.js') : root.CQBRun;
   var CHARS = commonJS ? require('./characters.js') : root.CQBChars;
+  var SEVERE_INJURY = 3;
   var STEPS = ['squad', 'gear', 'tactics', 'confirm'];
   var own = Object.prototype.hasOwnProperty;
 
@@ -70,7 +71,7 @@
     if (object(source.specials)) Object.keys(source.specials).forEach(function (id) {
       put(specials, id, source.specials[id]);
     });
-    return {
+    var draft = {
       key: source.key,
       step: source.step,
       selectedIds: source.selectedIds.slice(),
@@ -78,6 +79,8 @@
       posture: source.posture,
       completed: source.completed
     };
+    if (source.edited === true) draft.edited = true;
+    return draft;
   }
 
   function recommendRoster(meta, run) {
@@ -121,6 +124,20 @@
       put(specials, id, item);
     });
     return { key: key, step: 0, selectedIds: selected, specials: specials, posture: 'stealth', completed: 0 };
+  }
+
+  // Display and confirmation share the same threshold. Injuries are stored on a 0–6 scale.
+  function injuryOf(meta, run, id) {
+    var st = state(run, id) || character(meta, id);
+    return Math.max(0, Number(st && st.injury) || 0);
+  }
+
+  function deploymentRisks(draft, meta, run) {
+    var count = draft.selectedIds.length;
+    return {
+      missing: Math.max(0, 4 - count),
+      severe: draft.selectedIds.filter(function (id) { return injuryOf(meta, run, id) >= SEVERE_INJURY; })
+    };
   }
 
   function failure(error) { return { ok: false, error: error }; }
@@ -225,6 +242,9 @@
     STEPS: STEPS,
     create: create,
     availableItems: availableItems,
+    SEVERE_INJURY: SEVERE_INJURY,
+    injuryOf: injuryOf,
+    deploymentRisks: deploymentRisks,
     toggleMember: toggleMember,
     assign: assign,
     validate: validate,

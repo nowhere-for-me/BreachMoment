@@ -62,9 +62,10 @@ try {
   await page.goto(url, { waitUntil: 'load' });
   const click = selector => page.locator(selector).setTimeout(15000).click();
   await click('#btn-start-action');
+  await click('#screen-home.active .lop-recon summary');
   await page.waitForSelector('#screen-home.active .svg-brief-area', { visible: true });
   assert.equal(await page.$('#screen-home.active .svg-hostage'), null, 'briefing must not reveal exact position');
-  await click('#screen-home.active #btn-deploy');
+  await click('#screen-home.active #btn-adjust-prep');
   assert.equal(await page.$$eval('.prep-member.selected', els => els.length), 4);
   for (let i = 0; i < 2; i++) await click('#btn-plan-go');
   assert.equal(await page.$$eval('.prep-directions li', els => els.length), 2);

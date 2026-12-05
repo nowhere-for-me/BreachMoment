@@ -41,7 +41,7 @@ try {
   await click('.modal-actions [data-close]');
   await click('[data-overlay-back="roster"]');
   await page.waitForSelector('#screen-home.active');
-  await click('#screen-home.active #btn-deploy');
+  await click('#screen-home.active #btn-adjust-prep');
   await page.waitForSelector('#screen-plan.active');
   for (let i = 0; i < 3; i++) await click('#btn-plan-go');
   await click('[data-prep-launch]');

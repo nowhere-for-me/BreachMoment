@@ -5365,7 +5365,7 @@ html[data-theme="light"] .prep-slot { color: var(--panel); background: var(--amb
 @media (max-height: 340px) {
   #screen-plan .topbar { padding-top: var(--safe-t); padding-bottom: 0; }
   #screen-plan .sticky-cta { padding-top: 2px; padding-bottom: calc(2px + var(--safe-b)); }
-  #screen-plan #plan-body { padding-left: calc(8px + var(--safe-l)); padding-right: calc(8px + var(--safe-r)); gap: 5px; }
+  #screen-plan #plan-body { padding: 3px calc(8px + var(--safe-r)) 3px calc(8px + var(--safe-l)); gap: 5px; }
   .prep-items { row-gap: 4px; }
   .prep-step, .prep-list-head, .prep-stock .prep-none, .prep-pages button { min-height: 32px; }
   .prep-member { padding: 3px; }
@@ -5400,3 +5400,10 @@ html[data-theme="light"] .prep-slot { color: var(--panel); background: var(--amb
 .prep-confirm-list span { color: var(--ink-dim); }
 .prep-confirm-modal .modal-actions { margin-top: 6px; }
 .prep-confirm-modal .modal-actions .btn { min-height: 44px; }
+
+.prep-confirm-risk { margin: 8px 0 0; padding: 6px 8px; border: 1px solid var(--amber); }
+.prep-confirm-risk ul { margin: 3px 0; padding-inline-start: 20px; }
+.prep-confirm-risk label { display: flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.prep-confirm-risk input { inline-size: 18px; block-size: 18px; accent-color: var(--amber); }
+.prep-confirm-modal [data-prep-launch-feedback]:not([hidden]) { padding: 4px 0; color: var(--amber); }
+.prep-confirm-modal .modal-actions { flex-wrap: wrap; }

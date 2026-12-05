@@ -372,3 +372,7 @@ html[data-theme="light"] #screen-home {
 
 /* 底图超出裁切区是漂移动画所需，不让它参与滚动范围。 */
 @supports (overflow: clip) { .title-screen { overflow: clip; } }
+
+#btn-adjust-prep { flex: 0 0 auto; }
+#btn-adjust-prep[hidden] { display: none; }
+.lop-recon summary { color: var(--ts-muted); font-size: 11px; cursor: pointer; }

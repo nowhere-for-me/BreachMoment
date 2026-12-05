@@ -452,9 +452,22 @@
       var body = document.querySelector('#screen-' + name + ' .scroll-body');
       if (body) body.scrollTop = 0;
     }
-    /* 引导开着时切屏，目标元素换了位置，等一帧再量 */
+    /* 转场动画实际完成后再校正引导框。低帧率下定时器可能先于动画完成。 */
     if (window.CQBTour && window.CQBTour.active()) {
-      setTimeout(function () { window.CQBTour.refresh(); }, 60);
+      var screen = $('screen-' + name);
+      var refreshTour = function () {
+        if (currentScreen() === name) window.CQBTour.refresh();
+      };
+      if (screen) {
+        var refreshAfterAnimation = function (event) {
+          if (event.target !== screen || event.animationName !== 'screenIn') return;
+          screen.removeEventListener('animationend', refreshAfterAnimation);
+          refreshTour();
+        };
+        screen.addEventListener('animationend', refreshAfterAnimation);
+        setTimeout(function () { screen.removeEventListener('animationend', refreshAfterAnimation); }, 5000);
+      }
+      setTimeout(refreshTour, 300);
     }
   }
 
@@ -603,27 +616,24 @@
     if (!run || !run.single) { showLanding(); return; }
     var m = run.mission || {};
     var diff = RUN.difficultyById(run.difficulty);
-    // 大厅同时显示已编入但暂不能出击的干员，不改实际出击名单。
-    var squadIds = meta.squadIds || [];
-    var roster = squadIds.length
-      ? squadIds.map(findMetaChar).filter(Boolean).slice(0, 4).map(characterToOperative)
-      : (state.roster || buildRoster());
     var squadName = (state.settings.roster && state.settings.roster.squadName) || 'BR-04';
     var active = run.status === 'active';
-    var canDeploy = meta.characters.some(function (c) { return deployableChar(c) && !RUN.isSupportChar(c); });
-
-    $('lobby-squad-name').textContent = squadName;
-    var ready = 0;
+    var draft = active ? PREP.create(meta, run, preparationKey(run), { recommend: true }) : null;
+    var roster = draft ? rosterForDraft(draft) : buildRoster();
+    var rosterCheck = draft && PREP.validate({ selectedIds: draft.selectedIds, specials: {}, posture: 'stealth' }, meta, run);
+    var canDeploy = active ? draft.selectedIds.length > 0 : meta.characters.some(function (c) {
+      return deployableChar(c) && !RUN.isSupportChar(c);
+    });
+    var edited = draft && run.preparation && run.preparation.key === draft.key && run.preparation.edited;
+    $('lobby-squad-name').textContent = squadName + (active ? (edited ? ' · 本场编成' : ' · 推荐出击') : '');
     var cards = roster.map(function (o) {
-      var status = (active && run.squad && run.squad[o.id] && run.squad[o.id].status) || o.status || 'ok';
-      if (status === 'ok') ready++;
-      return lobbyCardHTML(o, active && run.squad ? run.squad[o.id] || o : o, status);
+      var st = run.squad && run.squad[o.id] || o;
+      var status = st.status && st.status !== 'ok' ? st.status : o.status || 'ok';
+      return lobbyCardHTML(o, st, status, PREP.injuryOf(meta, run, o.id));
     }).join('');
-    for (var i = roster.length; i < 4; i++) {
-      cards += '<div class="lobby-card empty">缺员</div>';
-    }
+    for (var i = roster.length; i < 4; i++) cards += '<div class="lobby-card empty">缺员</div>';
     $('lobby-cards').innerHTML = cards;
-    $('lobby-squad-stats').textContent = '可出击 ' + ready + '/4';
+    $('lobby-squad-stats').textContent = '已选 ' + roster.length + '/4';
     $('lobby-aux').innerHTML = lobbySniperHTML(meta);
     $('lobby-loot').innerHTML = run.pendingLoot
       ? '<button class="pending-loot" data-pending-loot>领取战利品</button>'
@@ -638,26 +648,30 @@
 
     var deploy = $('btn-deploy');
     deploy.disabled = !canDeploy;
-    deploy.textContent = active ? '战前整备' : '新的行动';
+    deploy.textContent = active ? '出击' : '新的行动';
+    $('btn-adjust-prep').hidden = !active;
     var note = $('lobby-note');
-    note.hidden = canDeploy;
-    note.textContent = canDeploy ? '' : '没有可部署的队员，请休整或招募。';
+    var issue = rosterCheck && !rosterCheck.ok ? '确认前请调整整备：' + rosterCheck.errors[0] : '';
+    if (!canDeploy && !issue) issue = '没有可部署的队员，请休整或招募。';
+    note.hidden = !issue;
+    note.textContent = issue;
   }
 
-  function lobbyCardHTML(o, st, status) {
+  function lobbyCardHTML(o, st, status, injury) {
     var label = ROLE_LABEL[status] || status;
-    var hpMax = DATA.operatorMaxHp(o, st.injury || 0);
+    var hpMax = DATA.operatorMaxHp(o, injury);
     // 入场即满血，旧伤只扣上限。
     var hp = status === 'kia' ? 0 : hpMax;
     var hpPct = Math.round(hp / Math.max(1, hpMax) * 100);
     var pol = Math.min(100, st.pollution || 0);
     var name = esc(o.codename || o.name || o.callsign);
     var hpText = DATA.hpText(hp, hpMax);
-    return '<div class="lobby-card ' + status + '">' +
+    return '<div class="lobby-card ' + status + '" data-lobby-member="' + esc(o.id) + '">' +
       '<img src="' + portraitSrc(o) + '" alt=""' + portraitStyle(o) + '>' +
       '<div class="lc-body">' +
         '<span class="lc-name" title="' + name + ' · ' + esc(o.role) + '">' + name + '</span>' +
-        (status !== 'ok' ? '<span class="lc-state ' + status + '">' + esc(label) + '</span>' : '') +
+        (status !== 'ok' ? '<span class="lc-state ' + status + '">' + esc(label) + '</span>' :
+          (injury ? '<span class="lc-state">' + (injury >= PREP.SEVERE_INJURY ? '重伤 ' : '旧伤 ') + injury + '/6</span>' : '')) +
         '<div class="lc-bars">' +
           '<span class="lc-hp-line" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="' + hpMax + '" aria-valuenow="' + hp + '" aria-valuetext="' + hpText + '"><span class="lc-bar hp' + (hpPct <= 34 ? ' low' : '') + '" aria-hidden="true"><i style="width:' + hpPct + '%"></i></span>' +
           '<span class="hp-value lc-hp-value" aria-hidden="true">' + hpText + '</span></span>' +
@@ -684,7 +698,7 @@
     var objective = (m.typeLabel || '异常收容').replace(/^异常收容 · /, '');
     return '<h2 class="lop-op-name">' + esc(m.op || '随机行动') + '</h2>' +
       (active ? '' : '<div class="ts-op-complete">已结束</div>') +
-      '<div class="lop-thumb"><div class="recon-stack">' + renderReconPreview(m) + '</div></div>' +
+      '<details class="lop-recon"><summary>查看楼层简报</summary><div class="lop-thumb"><div class="recon-stack">' + renderReconPreview(m) + '</div></div></details>' +
       '<div class="lop-facts">' +
         questFact('目标', objective, '') +
         questFact('威胁', threat + ' / 5', threat >= 4 ? 'hot' : 'warm') +
@@ -714,10 +728,13 @@
     if (resetPosture) state.plan.posture = state.posture;
   }
 
-  /* 出击前最后一步：生成任务副本、代拟方案，随后直接突入 */
-  function openNodeMission(node) {
+  function preparationKey(run) {
+    return String(run.id) + '|' + (run.node ? run.node.id : 'OP-' + run.id + '-1');
+  }
+
+  function openNodeMission(node, review) {
     var run = state.run;
-    if (!run) return;
+    if (!run || state.ordering) return;
     node = node || run.node;
     if (!node) {
       node = { id: 'OP-' + run.id + '-1', layer: 0, index: 0, kind: 'battle', tier: 2, gen: true, status: 'active', completed: false, lootTier: 2, mods: { label: '随机行动', desc: '' } };
@@ -742,12 +759,13 @@
     if (restIfStuck(state.meta, run)) toast('全员停职中，小队休整了一段时间');
     state.node = node;
     state.mission = m;
-    state.prepDraft = PREP.create(state.meta, run, String(run.id) + '|' + node.id, { recommend: true });
+    state.prepDraft = PREP.create(state.meta, run, preparationKey(run), { recommend: true });
     state.prepDraft.step = 0;
     state.prepDraft.completed = 0;
     state.prepPages = [0, 0];
     state.sim = null;
-    openPlan();
+    if (review) openDeploymentReview();
+    else openPlan();
   }
 
   /* 程序化侦察预览（步骤 5 · 决策 #15）：逐层平面 + 入口 / 楼梯井 / 暗区 / 敌情区间。
@@ -1089,12 +1107,14 @@
     renderPlanBody();
   }
 
-  function draftRoster() {
-    return (state.prepDraft ? state.prepDraft.selectedIds : []).map(function (id, i) {
+  function rosterForDraft(draft) {
+    return (draft ? draft.selectedIds : []).map(function (id, i) {
       var c = findMetaChar(id);
       return c ? characterToOperative(c, i) : null;
     }).filter(Boolean);
   }
+
+  function draftRoster() { return rosterForDraft(state.prepDraft); }
 
   function savePreparation() {
     if (!state.run || !state.prepDraft) return;
@@ -1228,10 +1248,16 @@
     host.scrollTop = 0;
     prepNotice(validation.ok ? '' : validation.errors[0]);
     $('btn-plan-back').setAttribute('aria-label', d.step ? '上一步' : '返回大厅');
-    $('btn-plan-cancel').textContent = d.step ? '上一步' : '返回大厅';
+    $('btn-plan-cancel').textContent = '返回大厅';
     $('btn-plan-go').textContent = d.step === 2 ? '确认方案' : '下一步';
     $('btn-plan-go').disabled = !validation.ok || state.ordering;
     savePreparation();
+  }
+
+  function leavePreparation() {
+    if (state.ordering) return;
+    savePreparation();
+    goLobby();
   }
 
   function preparationBack() {
@@ -1240,8 +1266,7 @@
       state.prepDraft.step--;
       renderPreparation();
     } else {
-      savePreparation();
-      goLobby();
+      leavePreparation();
     }
   }
 
@@ -1255,23 +1280,88 @@
       renderPreparation();
       return;
     }
+    openDeploymentReview();
+  }
+
+  function deploymentCheck() {
+    var run = state.run, node = state.node, draft = state.prepDraft;
+    if (!run || run.status !== 'active' || run.pendingLoot || !node || !run.node ||
+        node.id !== run.node.id || node.completed || (run.records && run.records[node.id]) ||
+        !state.mission || !draft || draft.key !== preparationKey(run)) return '行动已失效，请返回大厅。';
+    var validation = PREP.validate(draft, state.meta, run);
+    if (!validation.ok) return validation.errors[0];
     prepPreview();
-    var v = ENGINE.validatePlan(state.mission, state.plan, state.loadout, { realtime: true });
-    if (!v.ok) { prepNotice(v.errors[0] || '自动方案生成失败，请返回调整队员。'); return; }
+    var planCheck = ENGINE.validatePlan(state.mission, state.plan, state.loadout, { realtime: true });
+    return planCheck.ok ? '' : planCheck.errors[0] || '自动方案生成失败。';
+  }
+
+  function openDeploymentReview() {
+    var origin = currentScreen();
+    if (state.ordering || (origin !== 'home' && origin !== 'plan')) return;
     var d = state.prepDraft;
-    openModal('<div class="prep-confirm-body"><h3>出击确认</h3><p>方针：<b>' + esc(RUN.postureById(d.posture).name) + '</b></p><ul class="prep-confirm-list">' + draftRoster().map(function (o) {
-      return '<li><strong>' + esc(o.callsign + ' · ' + o.codename) + '</strong><span>' + (d.specials[o.id] ? esc(RUN.specialLabel(d.specials[o.id])) : '无异常装备') + '</span></li>';
-    }).join('') + '</ul></div><div class="modal-actions"><button class="btn ghost" data-prep-review>返回修改</button><button class="btn primary" data-prep-launch>确认出击</button></div>', function (modal) {
+    var issue = deploymentCheck();
+    var roster = draftRoster();
+    var risks = PREP.deploymentRisks(d, state.meta, state.run);
+    var alerts = [];
+    if (risks.missing && roster.length) alerts.push('缺员 ' + risks.missing + ' 人，本场仅有 ' + roster.length + ' 人出击。');
+    if (risks.severe.length) alerts.push('重伤队员出击：' + roster.filter(function (o) {
+      return risks.severe.indexOf(o.id) >= 0;
+    }).map(function (o) { return o.codename || o.name || o.callsign; }).join('、') + '。');
+    var riskBox = !issue && alerts.length ? '<div class="prep-confirm-risk"><strong>出击风险</strong><ul>' + alerts.map(function (alert) {
+      return '<li>' + esc(alert) + '</li>';
+    }).join('') + '</ul><label><input type="checkbox" data-prep-risk> 我已确认上述风险</label></div>' : '';
+    var mission = state.mission;
+    var objective = mission.objective && mission.objective.title || mission.typeLabel || mission.op || '现场行动';
+    var gear = ['方案待调整'];
+    if (!issue) {
+      var tool = ENGINE.getTool(state.loadout.breachTool);
+      gear = tool ? [tool.name] : [];
+      ARSENAL.gear.forEach(function (g) { if (state.loadout.gear[g.id]) gear.push(g.name); });
+      Object.keys(state.loadout.throwables).forEach(function (id) {
+        var count = state.loadout.throwables[id], item = ENGINE.getThrowable(id);
+        if (count > 0 && item) gear.push(item.name + ' ×' + count);
+      });
+    }
+    var rows = roster.map(function (o) {
+      var itemId = d.specials[o.id];
+      var item = itemId && RUN.specialById(itemId);
+      var injury = PREP.injuryOf(state.meta, state.run, o.id);
+      return '<li data-confirm-member="' + esc(o.id) + '"><strong>' + esc(o.codename || o.name || o.callsign) + '</strong><span>' +
+        (injury ? (injury >= PREP.SEVERE_INJURY ? '重伤 ' : '旧伤 ') + injury + '/6 · ' : '') + esc(item ? item.name : '无异常装备') + '</span></li>';
+    }).join('');
+    openModal('<div class="prep-confirm-body"><h3 id="prep-confirm-title">出击确认</h3>' +
+      '<p><strong>任务目标</strong> · ' + esc(objective) + '</p><p><strong>出击名单</strong> · ' + roster.length + '/4</p>' +
+      (rows ? '<ul class="prep-confirm-list">' + rows + '</ul>' : '') +
+      '<p><strong>自动配发</strong> · ' + esc(gear.join(' / ')) + '</p>' + riskBox +
+      '<p class="prep-feedback" role="status" data-prep-launch-feedback' + (issue ? '' : ' hidden') + '>' + esc(issue) + '</p></div>' +
+      '<div class="modal-actions"><button type="button" class="btn ghost" data-prep-review>' +
+      (origin === 'home' ? '返回大厅' : '返回整备') + '</button>' +
+      (origin === 'home' ? '<button type="button" class="btn ghost" data-review-adjust>调整整备</button>' : '') +
+      '<button type="button" class="btn primary" data-prep-launch' + (issue || alerts.length ? ' disabled' : '') + '>确认出击</button></div>', function (modal) {
       modal.classList.add('prep-confirm-modal');
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', '出击确认');
+      modal.setAttribute('aria-labelledby', 'prep-confirm-title');
       modal.querySelector('[data-prep-review]').onclick = closeModal;
-      modal.querySelector('[data-prep-launch]').onclick = function () {
-        if (state.ordering) return;
-        closeModal();
-        confirmExecution();
+      var adjust = modal.querySelector('[data-review-adjust]');
+      if (adjust) adjust.onclick = function () { closeModal(); openPlan(); };
+      var launch = modal.querySelector('[data-prep-launch]');
+      var risk = modal.querySelector('[data-prep-risk]');
+      var riskKey = JSON.stringify(risks);
+      if (risk) risk.onchange = function () { launch.disabled = !risk.checked; };
+      launch.onclick = function () {
+        if (!modal.parentNode || !modal.parentNode.classList.contains('open') || launch.disabled ||
+            state.ordering || currentScreen() !== origin || state.prepDraft !== d) return;
+        var currentRisks = PREP.deploymentRisks(d, state.meta, state.run);
+        if (JSON.stringify(currentRisks) !== riskKey || (risk && !risk.checked)) { openDeploymentReview(); return; }
+        var error = confirmExecution();
+        if (error) {
+          var feedback = modal.querySelector('[data-prep-launch-feedback]');
+          feedback.hidden = false;
+          feedback.textContent = error;
+        }
       };
+      modal.querySelector('[data-prep-review]').focus();
     });
   }
 
@@ -1317,24 +1407,14 @@
   }
 
   function confirmExecution() {
+    var error = deploymentCheck();
+    if (error) return error;
     var m = state.mission;
-    if (!state.run || state.run.status !== 'active' || state.run.pendingLoot || !state.node || state.node.completed || !m || !state.prepDraft || state.prepDraft.key !== String(state.run.id) + '|' + state.node.id) return;
-    if (currentScreen() !== 'plan' || !state.prepDraft || state.prepDraft.expired || state.prepDraft.step !== 2 || state.prepDraft.completed < 2) return;
-    var preparationCheck = PREP.validate(state.prepDraft, state.meta, state.run);
-    if (!preparationCheck.ok) { prepNotice(preparationCheck.errors[0]); return; }
-    prepPreview();
-    /* 下达序列还在跑：忽略重复点击，否则会开两局 */
-    if (state.ordering) return;
-    var v = ENGINE.validatePlan(m, state.plan, state.loadout, { realtime: true });
-    if (!v.ok) {
-      toast(v.errors[0] || '方案不完整');
-      return;
-    }
 
     var previousMeta = JSON.parse(JSON.stringify(state.meta));
     var previousRun = JSON.parse(JSON.stringify(state.run));
     var committed = PREP.commit(state.prepDraft, state.meta, state.run);
-    if (!committed.ok) { prepNotice(committed.error || committed.errors[0]); return; }
+    if (!committed.ok) return committed.error || committed.errors[0];
     state.roster = buildRoster();
     syncRunSquad(state.run, state.roster);
     state.deployRoster = RUN.deployRoster(state.roster, state.run);
@@ -1356,14 +1436,14 @@
     } catch (e) {
       state.meta = previousMeta;
       state.run = previousRun;
-      prepNotice('暂时无法开始战斗，本次编成未提交，请重试。');
-      return;
+      state.roster = buildRoster();
+      return '暂时无法开始战斗，请重试。';
     }
     if (!sim.valid) {
       state.meta = previousMeta;
       state.run = previousRun;
-      toast((sim.errors && sim.errors[0]) || '推演失败');
-      return;
+      state.roster = buildRoster();
+      return (sim.errors && sim.errors[0]) || '推演失败';
     }
 
     state.prepDraft.expired = true;
@@ -1387,6 +1467,7 @@
     });
 
     state.ordering = true;
+    closeModal();
     playOrderSequence(function () {
       state.ordering = false;
       orderSeqTimer = null;
@@ -4016,30 +4097,18 @@
         target: '#btn-deploy',
         side: ['left', 'up'],
         title: '情报卡与出击',
-        body: '左侧查看小队状态，右侧查看目标、楼层和特殊信号。点「战前整备」选择<b>队员、异常装备和作战方针</b>。',
+        body: '左侧显示本场推荐出击名单。点「出击」查看确认页。想换人或配装时，点「调整整备」。',
         nextDo: function () {
           var b = $('btn-deploy');
           if (b && !b.disabled) b.click();
         }
       },
       {
-        /* 计划屏整屏都是可点的，挖一个洞等于把整屏都挖掉；
-           高亮框会被裁到视口高度，反而不成形。用底部条讲，屏留给玩家自己看。 */
         noHole: true,
-        dock: 'bottom',
-        title: '三步完成战前整备',
-        body: '<b>全托管</b>：战中你不会再有操作机会，所以计划是唯一的输入。' +
-              '依次选择参战队员、异常装备和整体作战方针。装备可以不带，细节由小队自动配置。' +
-              '点击下一步继续；返回会保留选择，最后确认出击。',
+        dock: 'top',
+        title: '确认出击',
+        body: '确认任务、名单和装备后即可观战。出现缺员或重伤时，先确认风险。',
         pass: true,
-        enter: function (done) {
-          var tries = 0;
-          (function waitPlan() {
-            if (currentScreen() === 'plan') { done(); return; }
-            if (++tries > 30) { done(); return; }
-            setTimeout(waitPlan, 160);
-          })();
-        },
         waitFor: function () { return currentScreen() === 'tac'; }
       },
       {
@@ -4370,6 +4439,7 @@
         else if (ra === 'help') openHelp();
         return;
       }
+      if (e.target.closest('#btn-adjust-prep')) { AUDIO.click(); openPrep(); return; }
       if (e.target.closest('[data-lobby-recruit]')) { AUDIO.click(); openRecruit({}); return; }
       if (e.target.closest('[data-lobby-roster]')) { AUDIO.click(); openSquadManager(); return; }
       if (e.target.closest('[data-pending-loot]')) { AUDIO.click(); openLootModal(); return; }
@@ -4385,11 +4455,12 @@
             var run = createFreshRun(difficultyId, { keepState: true });
             if (!run) { toast('没有可部署的队员'); return; }
             state.run = run;
-            openNodeMission(run.node);
+            goLobby();
+            openNodeMission(run.node, true);
           });
           return;
         }
-        openNodeMission(state.run.node);
+        openNodeMission(state.run.node, true);
       });
     }
 
@@ -4656,13 +4727,8 @@
       applyPlanChip(chip.getAttribute('data-plan-key'), chip.getAttribute('data-plan-val'));
     });
 
-    [$('btn-plan-back'), $('btn-plan-cancel')].forEach(function (b) {
-      if (!b) return;
-      b.addEventListener('click', function () {
-        AUDIO.click();
-        preparationBack();
-      });
-    });
+    $('btn-plan-back').addEventListener('click', function () { AUDIO.click(); preparationBack(); });
+    $('btn-plan-cancel').addEventListener('click', function () { AUDIO.click(); leavePreparation(); });
 
     $('plan-body').addEventListener('click', function (e) {
       if (state.ordering || !state.prepDraft) return;
@@ -4681,6 +4747,7 @@
         if (step > d.step && !preparationValidation().ok) { prepNotice(preparationValidation().errors[0]); return; }
         d.step = step;
       } else return;
+      if ((!result || result.ok) && target.matches('[data-prep-member], [data-prep-item], [data-prep-clear], [data-prep-posture]')) d.edited = true;
       AUDIO.click();
       var pageDirection = target.getAttribute('data-prep-page');
       renderPreparation();

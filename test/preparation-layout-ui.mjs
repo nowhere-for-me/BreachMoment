@@ -67,7 +67,7 @@ try {
     }
     if (await page.$('.tb-skip')) await click('.tb-skip');
     await click('#btn-start-action');
-    await page.locator('#screen-home.active #btn-deploy').setTimeout(5000).click();
+    await page.locator('#screen-home.active #btn-adjust-prep').setTimeout(5000).click();
     await page.waitForSelector('#screen-plan.active .prep-member');
     await fits('#screen-plan', 'roster');
     assert.deepEqual(await page.$$eval('.prep-slot', slots => slots.map(slot => slot.textContent)), ['1', '2', '3', '4']);

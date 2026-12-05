@@ -21,7 +21,7 @@ function ok(cond, label, extra) {
 }
 
 const browser = await puppeteer.launch({
-  executablePath: '/usr/bin/google-chrome',
+  executablePath: process.env.BM_CHROMIUM || '/usr/bin/google-chrome',
   headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
 });
@@ -77,7 +77,7 @@ async function holeCovers(page, selector, label) {
   ok(okBox, label + ' 高亮框覆盖目标', JSON.stringify(r));
 }
 
-for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'port', w: 412, h: 915 }]) {
+for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'small-land', w: 568, h: 320 }]) {
   console.log('\n=== ' + vp.tag + ' ' + vp.w + 'x' + vp.h + ' ===');
   const page = await freshPage(vp);
 
@@ -129,16 +129,19 @@ for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'port', w: 412, h: 915
   await holeCovers(page, '#btn-deploy', '第 4 步');
   if (SHOTS) await page.screenshot({ path: OUT + '/tour-4-lobby-' + vp.tag + '.png' });
 
-  /* 5. 下一步 → 出击 → 战前计划屏（v3.10.0 新增一步） */
+  /* 5. 下一步打开出击确认页 */
   await page.evaluate(() => document.querySelector('.tb-next').click());
   await sleep(2400);
   st = await tourState(page);
-  ok(st.screen === 'plan', '出击后先到战前计划屏', st.screen);
-  ok(/手感/.test(st.title), '第 5 步讲战前计划', st.title);
+  ok(st.screen === 'home' && !!await page.$('#modal-root.open .prep-confirm-modal'), '出击后打开确认页', st.screen);
+  ok(/确认出击/.test(st.title), '第 5 步讲确认出击', st.title);
   if (SHOTS) await page.screenshot({ path: OUT + '/tour-5-plan-' + vp.tag + '.png' });
 
-  /* 6. 下一步 → 执行计划 → 战术屏自动暂停 */
-  await page.evaluate(() => document.querySelector('.tb-next').click());
+  /* 6. 确认出击后自动进入观战指引 */
+  const launch = page.locator('#modal-root.open [data-prep-launch]').setTimeout(8000);
+  const risk = await page.$('#modal-root.open [data-prep-risk]');
+  if (risk) await risk.click();
+  await launch.click();
   await sleep(2800);
   st = await tourState(page);
   ok(st.screen === 'tac', '执行计划后进入战术屏', st.screen);
@@ -234,7 +237,8 @@ for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'port', w: 412, h: 915
     const x = b.getBoundingClientRect();
     return { l: x.left, t: x.top, r: x.right, b: x.bottom, vw: window.innerWidth, vh: window.innerHeight };
   });
-  ok(!!r && r.l >= 0 && r.t >= 0 && r.r <= r.vw + 1 && r.b <= r.vh + 1, '旋转后气泡仍在视口内', JSON.stringify(r));
+  const rotatePrompt = await page.$eval('#landscape-required', el => getComputedStyle(el).display !== 'none');
+  ok(rotatePrompt && !!r && r.l >= 0 && r.t >= 0 && r.r <= r.vw + 1 && r.b <= r.vh + 1, '竖屏提示旋转且引导位置仍在视口内', JSON.stringify(r));
   await page.setViewport({ width: 915, height: 412, deviceScaleFactor: 2 });
   await sleep(500);
   const r2 = await page.evaluate(() => {

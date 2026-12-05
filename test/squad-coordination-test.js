@@ -79,6 +79,7 @@ function setup(id = 'drydock') {
 {
   const { h, worker, victim, sp } = setup();
   const target = h.enemies[0];
+  h.commands.posture = 'balanced';
   Object.assign(victim, { status: 'downed', bleedOut: 30 });
   Object.assign(target, { x: 30, y: 20, status: 'active', hp: 60, hidden: false, stun: 0, suppressed: 0 });
   sp.coverSpots = () => [{ x: 20, y: 24 }];
@@ -108,25 +109,70 @@ function setup(id = 'drydock') {
 }
 
 {
-  const { d, h, worker, victim: mover } = setup();
-  const [target, ...others] = h.enemies;
-  for (const [i,e] of h.enemies.entries()) {
-    Object.assign(e, { x: 31 + i * 2, y: 20, status: 'active', hp: 60, hidden: false, stun: 0 });
-  }
-  assert(others.length >= 3);
+  const { h, worker: mover, victim: cover, sp } = setup();
+  const foe = h.enemies[0];
+  Object.assign(foe, { x: 31, y: 20, status: 'active', hp: 60, hidden: false, stun: 0 });
+  h.ops.slice(2).forEach(o => { o.entered = false; });
+  Object.assign(cover, { x: 20, y: 16 });
+  sp.coverSpots = () => [{ x: 24, y: 23 }];
+  sp.coverAt = (x, y) => x >= 24 && y >= 23 ? 0.55 : 0;
   h.commands.posture = 'balanced';
-  h.commands.focusId = target.id;
-  h.beat(1);
-  mover.route = [{ x: 25, y: 20 }];
-  mover.routeReason = 'advance';
-  h.move(worker);
-  assert.equal(worker.boundRole, 'cover', '推进组已有路线时留一名队员掩护');
-  for (let i = 0; i < 12 && !(target.suppressed > 0); i++) h.shoot(worker);
-  assert(target.suppressed > 0, '掩护组开火实际增加压制');
-  d.clear();
-  mover.reloadT = 1;
-  worker.boundRole = null;
-  h.move(worker);
-  assert(!d.records.some(r => r.reason === 'bounding_cover'), '推进组换弹且无人推进时不空等');
+  h.move(mover);
+  assert.equal(mover.routeReason, 'advance');
+  assert.equal(mover.boundCoverId, cover.id);
+  assert.equal(cover.boundRole, 'cover');
+  h.move(cover);
+  assert(!cover.route, '掩护手保持有射界的位置');
+  for (let i = 0; i < 12 && !(foe.suppressed > 0); i++) h.shoot(cover);
+  assert(foe.suppressed > 0, '掩护火力实际压住威胁');
 }
-console.log('PASS rescue reachability, bleed budget, continuous drag, interruption, and bounding suppression');
+
+{
+  const { h, worker, victim, sp } = setup();
+  const foe = h.enemies[0];
+  Object.assign(foe, { x: 31, y: 20, status: 'active', hp: 60, hidden: false, stun: 0 });
+  h.ops.slice(2).forEach(o => { o.entered = false; });
+  Object.assign(victim, { x: 23, y: 20 });
+  h.commands.posture = 'cautious';
+  h.move(worker);
+  assert.equal(worker.routeReason, 'los', '门口射界被队友堵住时主动短横移');
+  assert.notEqual(worker.route.at(-1).y, 20);
+
+  worker.route = [{ x: 27, y: 20 }];
+  worker.routeReason = 'push';
+  worker.suppressed = 0.8;
+  sp.coverSpots = () => [{ x: 19, y: 24 }];
+  sp.coverAt = (_x, y) => y >= 24 ? 0.55 : 0;
+  h.commands.retreat = true;
+  h.move(worker);
+  assert.equal(worker.routeReason, 'takeCover', '强压制下允许暂缓指令先躲进近处掩体');
+  const route = worker.route;
+  h.move(worker);
+  assert.equal(worker.route, route, '撤离指令不取消自保的短路线');
+  h.advanceRoute(worker, 1);
+  worker.suppressed = 0;
+  h.move(worker);
+  assert.equal(worker.routeReason, 'retreat', '进掩体后接回撤离指令');
+}
+
+{
+  const { h, worker, victim } = setup();
+  const foe = h.enemies[0];
+  const cover = h.ops[2];
+  h.ops.slice(3).forEach(o => { o.entered = false; });
+  Object.assign(foe, { x: 30, y: 20, status: 'active', hp: 60, hidden: false, stun: 0 });
+  Object.assign(victim, { x: 26, y: 20, status: 'downed', bleedOut: 30 });
+  Object.assign(cover, { x: 26, y: 17 });
+  for (const posture of ['cautious', 'assault']) {
+    h.commands.posture = posture;
+    h.move(worker);
+    assert(!victim.treatBy, '潜行和强攻暂不接近仍暴露的伤员');
+    worker.route = null;
+  }
+  h.commands.posture = 'balanced';
+  h.move(worker);
+  assert.equal(worker.routeReason, 'rescue');
+  assert.equal(worker.boundCoverId, cover.id);
+  assert(h.rescueThreat(cover, foe), '救援方针在接近期间即组织掩护');
+}
+console.log('PASS covered advance, blocked doorway, emergency cover and rescue postures');

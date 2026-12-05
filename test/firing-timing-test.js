@@ -14,7 +14,7 @@ function setup(id = 'belfry', diag = load()) {
   const space = hooks.spOf(op);
   s.setContain(null);
   for (const e of others) Object.assign(e, { status: 'down', hp: 0 });
-  for (const mate of mates) Object.assign(mate, { fireCd: 100, route: null });
+  for (const mate of mates) Object.assign(mate, { fireCd: 100, route: null, entered: false });
   Object.assign(op, {
     entered: true, outside: false, status: 'ok', route: null, reloadT: 0,
     roundsInMag: op.magSize, spareMags: 2, fireCd: 0, busy: null, jammed: true,

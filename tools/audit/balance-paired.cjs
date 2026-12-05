@@ -9,6 +9,7 @@ const { readEngine, compileEngine } = require('./frozen-replay.cjs');
 
 const { values } = parseArgs({ options: {
   n: { type: 'string', default: '30' },
+  baseline: { type: 'string', default: 'b30707d' },
   posture: { type: 'string', default: defaults.posture },
   diffs: { type: 'string', default: defaults.difficulties },
   sniper: { type: 'string', default: defaults.sniper },
@@ -22,7 +23,7 @@ assert(difficulties.every(d => defaults.difficulties.split(',').includes(d)) && 
   '--diffs must list unique supported difficulties');
 assert(['none', 'always', 'mix40'].includes(sniper), '--sniper must be none, always, or mix40');
 
-const baselineCommit = 'b30707d';
+const baselineCommit = values.baseline;
 const baselineSource = readEngine(baselineCommit);
 const currentSource = fs.readFileSync(require.resolve('../../app/src/js/engine'), 'utf8');
 const beforeEngine = compileEngine(baselineSource);
@@ -35,7 +36,12 @@ function outcome(result) {
   const standing = state.operators.filter(o => o.status === 'ok' && o.entered && !o.outside);
   return {
     win: stats.success, timeout: /超时/.test(stats.reason), reason: stats.reason, time: stats.time,
-    hpLost: stats.hpLost, contained: stats.contained,
+    hpLost: stats.hpLost, contained: stats.contained, downed: stats.downed, kia: stats.kia,
+    coveredAdvances: events.filter(e => e.kind === 'coverAssigned' && e.reason === 'advance').length,
+    rescueCover: events.filter(e => e.kind === 'coverAssigned' && e.reason === 'rescue').length,
+    coverSignals: events.filter(e => e.kind === 'bound' && e.cover.length > 0).length,
+    emergencyMoves: events.filter(e => e.kind === 'move' && e.reason === 'takeCover').length,
+    enemyFlanks: events.filter(e => e.kind === 'move' && e.side === 'enemy' && /^(flank|pincer)$/.test(e.reason)).length,
     floorsAtEnd: {
       standingOps: floorList(standing), activeEnemies: floorList(active),
       visibleEnemies: floorList(active.filter(e => !e.hidden)),
@@ -61,6 +67,13 @@ function summarize(cases) {
     const times = results.map(result => result.time).sort((a, b) => a - b);
     const percentile = p => times[Math.floor(p * times.length)];
     return { wins, winRate: pct(wins), timeouts, timeoutRate: pct(timeouts),
+      coverSignals: results.reduce((n, r) => n + r.coverSignals, 0),
+      coveredAdvances: results.reduce((n, r) => n + r.coveredAdvances, 0),
+      rescueCover: results.reduce((n, r) => n + r.rescueCover, 0),
+      emergencyMoves: results.reduce((n, r) => n + r.emergencyMoves, 0),
+      enemyFlanks: results.reduce((n, r) => n + r.enemyFlanks, 0),
+      downed: results.reduce((n, r) => n + (r.downed || 0), 0),
+      kia: results.reduce((n, r) => n + (r.kia || 0), 0),
       timeP10: percentile(0.1), timeP50: percentile(0.5), timeP90: percentile(0.9) };
   };
   return {
@@ -74,6 +87,7 @@ function summarize(cases) {
 function printSummary(label, { n, before, after, newTimeouts, resolvedTimeouts, persistentTimeouts }) {
   console.log(`${label} (${n} pairs) — wins ${before.wins} → ${after.wins} (${before.winRate}% → ${after.winRate}%), ` +
     `timeouts ${before.timeouts} → ${after.timeouts} (${before.timeoutRate}% → ${after.timeoutRate}%), ` +
+    `downs ${before.downed} → ${after.downed}, KIA ${before.kia} → ${after.kia}, ` +
     `${newTimeouts.length} new, ${resolvedTimeouts.length} resolved, ${persistentTimeouts.length} persistent`);
 }
 

@@ -20,7 +20,8 @@ function scene(id = 'drydock', configure = () => {}) {
   for (const o of h.ops) Object.assign(o, { status: 'ok', entered: false, outside: false, floor: 0 });
   function place(e, state = {}) {
     Object.assign(e, { status: 'active', hp: 10, hpMax: 10, floor: 0, x: 30, y: 20,
-      faceShow: 0, facing: 0, stun: 0, suppressed: 0, hesitated: false }, state);
+      homeX: 30, homeY: 20, homeFloor: 0, faceShow: 0, facing: 0,
+      stun: 0, suppressed: 0, hesitated: false, peekOn: false, feint: false }, state);
   }
   place(en);
   Object.assign(foe, { entered: true, x: 43, y: 20 });
@@ -125,39 +126,58 @@ function end(move) { return move.path.at(-1); }
 
 {
   const { h, en, mate, foe, place, sp, move } = scene();
-  place(mate, { x: 38, y: 24, faceShow: Math.PI });
+  place(mate, { x: 39, y: 20 });
+  Object.assign(en, { x: 36, y: 23, homeX: 36, homeY: 23 });
   h.setAiCfg({ flankGate: 1 });
-  sp.nearestFree = (x, y) => ({ x, y });
-  assert.notEqual(move(undefined, 7)?.reason, 'flank', '只有邻近但看不见目标的队友时不发起协同');
-  en.route = null;
-  mate.faceShow = Math.atan2(foe.y - mate.y, foe.x - mate.x);
-  assert.equal(move(undefined, 7)?.reason, 'flank', '队友可见同一目标时发起协同');
+  assert.equal(move(undefined, 7), undefined, '仅看得见目标不代表正在掩护');
+  h.setRng(() => 0.99);
+  h.enemyShoot(mate, 7);
+  assert.equal(mate.coverShotId, foe.id, '实际开火即使未命中也能提供压制');
+  const originalPath = sp.findPath;
+  h.setRng(() => 0);
+  sp.findPath = () => null;
+  assert.equal(move(undefined, 7), undefined, '没有可达路线不能包抄');
+  sp.findPath = (_x, _y, x, y) => [{ x: 39, y: 20 }, { x, y }];
+  assert.equal(move(undefined, 7), undefined, '经过掩护者位置的路线不能包抄');
+  sp.findPath = originalPath;
+  mate.route = [{ x: 38, y: 20 }];
+  assert.equal(move(undefined, 7), undefined, '已开始移动的同伴不能继续担任掩护');
+  mate.route = null;
+  assert.equal(move(undefined, 7)?.reason, 'flank', '有近期火力及独立侧路时允许包抄');
+  const other = h.enemies[2];
+  place(other, { x: 35, y: 25 });
+  assert.notEqual(move(other, 7)?.reason, 'flank', '同层已有包抄者时其他人不同时包抄');
+  mate.stun = 1;
+  h.enemyCheckFlank(en);
+  assert.equal(en.route, null, '掩护中断后停止执行包抄路线');
+  mate.stun = 0;
+  h.setElapsed(14);
+  assert.notEqual(move(undefined, 7)?.reason, 'flank', '过期的开火不能担任掩护');
 }
 
 {
-  const { h, en, mate, foe, place, move } = scene();
-  const flanker = h.enemies[2];
-  assert(flanker);
-  place(mate, { x: 39, y: 20 });
-  place(flanker, { x: 43, y: 30, flankAt: 9, flankTarget: 'other-contact', faceShow: -Math.PI / 2 });
-  h.setAiCfg({ flankGate: 1, pincer: true });
-  assert.equal(move(undefined, 7).reason, 'flank', '别处的历史包抄不能当成本目标的夹击');
-  en.route = null;
-  flanker.flankTarget = foe.id;
-  assert.equal(move(undefined, 7).reason, 'pincer', '同一接触点的近期侧翼可以配对');
+  const { h, en, mate, foe, sp, place, move } = scene();
+  place(mate, { x: 34, y: 24 });
+  sp.sight = (x, y) => x === en.x && y === en.y;
+  move();
+  h.setElapsed(11);
+  h.tickReports();
+  assert(mate.sense.suspect > 0, '同伴示警仍提高警觉');
+  assert.equal(mate.sense.known, null, '同伴示警不能变成自己的搜索坐标');
+  assert.equal(move(mate), undefined);
 }
 
-for (const reason of ['flank', 'pincer']) {
+{
   const { h, en, foe, move, sp } = scene();
   foe.entered = false;
-  en.routeReason = reason;
+  en.routeReason = 'flank';
   en.route = [{ x: 31, y: 20 }];
   en.routeIdx = 0;
   en.routeSpeed = 10;
   h.hearNoise(43, 20, 0, 40, true);
   h.setElapsed(10.2);
   h.tickReports();
-  assert.equal(en.sense?.known ?? null, null, '进行中的协同路线避免因通报改线');
+  assert.equal(en.sense?.known ?? null, null, '进行中的协同路线避免因噪音改线');
   h.advanceRoute(en, 2);
   assert.equal(en.route, null);
   h.hearNoise(43, 20, 0, 40, true);
@@ -165,16 +185,21 @@ for (const reason of ['flank', 'pincer']) {
   assert.equal(en.sense?.known ?? null, null, '同层枪声保留传播延迟');
   h.setElapsed(10.4);
   h.tickReports();
-  assert.notEqual(Math.hypot(en.sense.known.x - 43, en.sense.known.y - 20), 0, '通报只能提供带偏差的位置');
-  const reported = en.sense.known;
+  const heard = en.sense.known;
+  assert.notEqual(Math.hypot(heard.x - 43, heard.y - 20), 0, '听觉只提供粗略位置');
   Object.assign(foe, { entered: true, x: 50 });
   sp.sight = () => false;
   const search = move();
   assert.equal(search.reason, 'alert');
-  assert.deepEqual(end(search), { x: reported.x, y: reported.y }, '失去视线后只查已知点');
-  en.route = null;
-  h.setElapsed(17);
-  assert.equal(move(), undefined, '过期的二手情报不再触发搜索');
+  assert.deepEqual(end(search), { x: heard.x, y: heard.y }, '失去视线后只查已知点');
+  Object.assign(en, { x: heard.x, y: heard.y, route: null });
+  h.setElapsed(12);
+  assert.equal(move(), undefined, '到达后先短暂扫视');
+  assert.equal(en.sense.known, null);
+  h.setElapsed(15);
+  const home = move();
+  assert.equal(home.reason, 'returnPost');
+  assert.deepEqual(end(home), { x: en.homeX, y: en.homeY });
 }
 
 {
@@ -245,6 +270,51 @@ for (const reason of ['flank', 'pincer']) {
 }
 
 {
+  const { h, en, foe, sp, move } = scene('multi-1');
+  const stair = sp.stairs.find(s => s.toFloors.includes(1));
+  const sx = stair.x + stair.w / 2, sy = stair.y + stair.h / 2;
+  Object.assign(en, { x: sx - 5, y: sy, homeX: sx - 5, homeY: sy });
+  Object.assign(foe, { x: sx, y: sy, stairTarget: 1, route: null });
+  h.rtTickStairs(foe, 1);
+  assert.equal(en.sense?.stair ?? null, null, '登楼意图不构成目击证据');
+  sp.sight = () => false;
+  h.rtTickStairs(foe, 3);
+  assert.equal(foe.floor, 1);
+  assert.equal(move(), undefined, '隔墙的楼梯穿越不会泄露楼层');
+  Object.assign(foe, { floor: 0, x: sx, y: sy, stairTarget: 1, route: null });
+  sp.sight = () => true;
+  h.rtTickStairs(foe, 4);
+  assert.equal(foe.floor, 1);
+  foe.x += 8;
+  foe.entered = false;
+  const hunt = move();
+  assert.equal(hunt.reason, 'stair');
+  assert.deepEqual(end(hunt), { x: sx, y: sy }, '目击后只追踪用过的楼梯入口');
+  Object.assign(en, { x: sx, y: sy, route: null });
+  h.enemyTickStairs(en, 4);
+  assert.equal(en.floor, 1);
+  assert.equal(en.sense.stair, null);
+  assert.equal(en.sense.known, null, '不会继承另一层的目标坐标');
+  h.setElapsed(13);
+  move();
+  assert.equal(en.stairTarget, 0, '搜索结束后沿原路返回布防层');
+  h.enemyTickStairs(en, 4);
+  assert.equal(en.floor, 0);
+  assert.equal(move()?.reason, 'returnPost');
+}
+
+{
+  const reaction = ['standard', 'high', 'containment'].map(id => {
+    const { h, en, move } = scene();
+    h.setAiCfg({ flankGate: 1 }, id);
+    move();
+    return en.sense.react;
+  });
+  assert(reaction[0] > reaction[1] && reaction[1] > reaction[2] && reaction[2] > 0,
+    '较高难度以更短的反应延迟使用同一套感知行为');
+}
+
+{
   const { h, en, foe, sp } = scene('multi-2', f => {
     assert(f.mission.hvt);
     f.mission.hvt.floor = 0;
@@ -292,7 +362,7 @@ for (const reason of ['flank', 'pincer']) {
   assert(move(undefined, 7), '独自存活的看护可以迎敌');
 }
 
-console.log('PASS enemy survival, role differences, bounded retreats, reports, and same-floor perception');
+console.log('PASS enemy cover, bounded retreats, personal search, stair evidence, and coordinated flank');
 
 {
   function chance(affected) {

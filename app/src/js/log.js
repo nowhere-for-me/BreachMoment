@@ -524,6 +524,18 @@
           system(lines, t, '人质威胁：剩余一回合。', 'bad');
           break;
 
+        case 'hostageFound':
+          prose(lines, t, '小队在 F' + (e.floor + 1) + ' 发现人质。', true);
+          break;
+
+        case 'hostageEscort':
+          prose(lines, t, '小队开始护送人质。', true);
+          break;
+
+        case 'hostageExtracted':
+          system(lines, t, '人质已安全撤出。', 'good');
+          break;
+
         case 'hostageDown':
           radio(lines, t, C.csRole('尖兵'), '人质中弹。', true);
           prose(lines, t, e.cause === 'frag'

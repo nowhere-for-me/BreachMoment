@@ -12,6 +12,9 @@
   var GEN = (typeof module === 'object' && module.exports)
     ? require('./generator.js')
     : (root.CQBGen || {});
+  var TAC = (typeof module === 'object' && module.exports)
+    ? require('./tactics.js')
+    : root.CQBTactics;
   var SQUAD = DATA.SQUAD || [];
   var MISSIONS = DATA.MISSIONS || [];
   var ARSENAL = DATA.ARSENAL || { breachTools: [], gear: [], throwables: [] };
@@ -1556,7 +1559,33 @@
       ' 个信号、' + covers.length + ' 处临时掩体；障碍与敌方站位每次行动不同。');
   }
 
-  function missionForNode(run, node) {
+  /* 生成任务的简报只发布目标楼层和较可信的半层区域。规划器只读发布后的区域。 */
+  function prepareAutonomousMission(m) {
+    if (!m || (m.type || (m.objective && m.objective.kind)) !== 'rescue') return m;
+    var areas = m.briefingAreas;
+    if (!areas || !areas.length) {
+      if (!m.gen || !m.floors || !Array.isArray(m.briefing)) return m;
+      var floor = -1;
+      m.briefing.some(function (line) {
+        var match = typeof line === 'string' && /^侦察确认目标位于 F(\d+) 层/.exec(line);
+        if (!match) return false;
+        floor = Number(match[1]) - 1;
+        return true;
+      });
+      var layer = m.floors[floor];
+      var room = layer && layer.layout && layer.layout.room;
+      if (!room) return m;
+      var mid = room.x + room.w / 2;
+      var lead = m.hostage && Number.isFinite(m.hostage.x) ? (m.hostage.x < mid ? 'west' : 'east') : null;
+      areas = [
+        { id: 'west', label: 'F' + (floor + 1) + ' 西区', floor: floor, x: room.x, y: room.y, w: room.w / 2, h: room.h, lead: lead === 'west' },
+        { id: 'east', label: 'F' + (floor + 1) + ' 东区', floor: floor, x: mid, y: room.y, w: room.w / 2, h: room.h, lead: lead === 'east' }
+      ];
+    }
+    return Object.assign({}, m, { rescueObjective: true, briefingAreas: areas });
+  }
+
+  function missionForNode(run, node, opts) {
     /* v3.0 单场行动：任务在 createRun 时已生成，出击时深拷贝一份交给引擎
        （引擎会改写 hostage/hvt 状态，不能污染 run.mission 本体） */
     if (node && node.gen && run && run.mission) {
@@ -1565,7 +1594,7 @@
       gm.nodeType = node.kind;
       gm.nodeTier = node.tier;
       gm.nodeLabel = node.mods && node.mods.label;
-      return gm;
+      return opts && opts.autonomy ? prepareAutonomousMission(gm) : gm;
     }
     if (!node || !node.missionId) return null;
     var base = missionById(node.missionId);
@@ -1613,7 +1642,7 @@
     m.intel.notes.unshift('【' + mods.label + '】' + mods.desc);
     m.intel.notes.unshift('【难度 · ' + diff.name + '】' + diff.desc);
     m.intel.notes.push('当前区域警戒等级：' + (run.alert || 0) + '。异常装备的代价会实时改变这个数字。');
-    return m;
+    return opts && opts.autonomy ? prepareAutonomousMission(m) : m;
   }
 
   function addExtraEnemy(m, i, node) {
@@ -1723,7 +1752,7 @@
     var loadout = { breachTool: tool, gear: {}, throwables: { flash: 0, smoke: 0, frag: 0 } };
     var budget = typeof m.budget === 'number' ? m.budget : 9;
     var notes = [];
-    var hasLurker = (m.enemies || []).some(function (e) {
+    var hasLurker = m.rescueObjective === true ? !!(m.intel && m.intel.lurkerRisk) : (m.enemies || []).some(function (e) {
       return e.traits && e.traits.indexOf('lurker') >= 0;
     });
     var reserveType = posture === 'stealth' ? 'smoke' : (m.escape ? 'emp' : 'flash');
@@ -1807,7 +1836,7 @@
       if (e.door === 'steel' && tool === 'explosive') score += 1.8;
       if (e.type === 'wall' && tool === 'explosive') score += 1.2;
     } else {
-      var target = m.hostage || m.hvt;
+      var target = m.rescueObjective === true ? null : (m.hostage || m.hvt);
       if (target && (e.zones || []).indexOf(target.depth) >= 0) score += 3.2;
       if (e.id === 'main') score -= 0.8;
       if (m.escape && (e.id === m.escape.entryId || e.id === m.escape.altEntryId)) score += 2.2;
@@ -1825,16 +1854,74 @@
     return best;
   }
 
-  function autoPlan(m, posture, loadout, deployed) {
+  function rescueDirections(m, posture, loadout) {
+    if (m.rescueObjective !== true || !Array.isArray(m.briefingAreas) || !loadout) return [];
+    var floors = m.floors && m.floors.length ? m.floors : [{ layout: m.layout || m.tactical }];
+    var tactics = TAC || root.CQBTactics;
+    if (!tactics) return [];
+    var nav = floors.map(function (f) { return tactics.createSpace(f.layout); });
+    var entries = (m.entries || []).filter(function (e) { return !e.disabled && compatible(e, loadout.breachTool); });
+
+    function travel(from, to, level, dest) {
+      var sp = nav[level];
+      if (!sp) return Infinity;
+      function distance(point) {
+        var path = sp.findPath(from.x, from.y, point.x, point.y);
+        if (!path) return Infinity;
+        var last = from;
+        return path.reduce(function (sum, step) {
+          var length = tactics.dist(last.x, last.y, step.x, step.y);
+          last = step;
+          return sum + length;
+        }, 0);
+      }
+      if (level === dest) return distance(to);
+      var next = level + (dest > level ? 1 : -1);
+      return (floors[level].stairs || []).reduce(function (best, stair) {
+        if ((stair.toFloors || []).indexOf(next) < 0) return best;
+        var point = { x: stair.x + stair.w / 2, y: stair.y + stair.h / 2 };
+        var approach = distance(point);
+        return Number.isFinite(approach) ? Math.min(best, approach + 15 + travel(point, to, next, dest)) : best;
+      }, Infinity);
+    }
+
+    return m.briefingAreas.map(function (area) {
+      if (!area || !area.id || !nav[area.floor] || !(area.w > 0 && area.h > 0)) return null;
+      var center = { x: area.x + area.w / 2, y: area.y + area.h / 2 };
+      var choices = entries.map(function (entry) {
+        var distance = travel(entry, center, entry.floor || 0, area.floor);
+        return { entry: entry, distance: distance, score: distance - 2 * entryScore(m, entry, posture, loadout.breachTool) };
+      }).filter(function (choice) { return Number.isFinite(choice.distance); });
+      choices.sort(function (a, b) { return a.score - b.score; });
+      var first = choices[0];
+      if (!first) return null;
+      return {
+        id: area.id, label: area.label || area.id, floor: area.floor,
+        primaryEntry: first.entry.id,
+        secondaryEntry: choices[1] ? choices[1].entry.id : null,
+        distance: Math.round(first.distance), exposed: !!first.entry.exposed, lead: area.lead === true,
+        // A published lead is worth a modest detour. Players can still choose the alternative.
+        score: Math.round(first.score - (area.lead === true ? 40 : 0))
+      };
+    }).filter(Boolean).slice(0, 2);
+  }
+
+  function autoPlan(m, posture, loadout, deployed, directionId) {
     var tool = loadout.breachTool;
-    var primary = chooseEntry(m, posture, tool, null);
+    var directions = rescueDirections(m, posture, loadout);
+    var direction = directions.find(function (d) { return d.id === directionId; }) || directions.reduce(function (best, d) {
+      return !best || d.score < best.score ? d : best;
+    }, null);
+    var primary = direction ? (m.entries || []).find(function (e) { return e.id === direction.primaryEntry; }) :
+      chooseEntry(m, posture, tool, null);
     if (!primary && m.entries && m.entries.length) primary = m.entries[0];
     var secondary = null;
     var reasons = [];
 
     var canSupport = (deployed || []).length >= 3 && (m.entries || []).length >= 2;
     if (canSupport && posture !== 'stealth') {
-      secondary = chooseEntry(m, posture, tool, primary ? primary.id : null);
+      secondary = direction ? (m.entries || []).find(function (e) { return e.id === direction.secondaryEntry; }) :
+        chooseEntry(m, posture, tool, primary ? primary.id : null);
       if (secondary && entryScore(m, secondary, posture, tool) < -100) secondary = null;
     }
 
@@ -1861,7 +1948,8 @@
     }
 
     if (primary) {
-      if (posture === 'stealth') reasons.push('选择 ' + primary.code + ' ' + primary.label + '：避开正面射界，优先静音进入。');
+      if (direction) reasons.push('从 ' + primary.code + ' ' + primary.label + ' 前往简报疑似区域「' + direction.label + '」，沿途确认情况。');
+      else if (posture === 'stealth') reasons.push('选择 ' + primary.code + ' ' + primary.label + '：避开正面射界，优先静音进入。');
       else if (posture === 'assault') reasons.push('选择 ' + primary.code + ' ' + primary.label + '：主入口距离威胁最近，适合快速压制。');
       else reasons.push('选择 ' + primary.code + ' ' + primary.label + '：更靠近人质/目标，便于建立保护面。');
     }
@@ -1873,7 +1961,7 @@
     if (sniper) reasons.push('观察手提供外部射界，优先压制暴露目标。');
     if (suppression) reasons.push('机枪手在门外建立短点压制，掩护第一波进入。');
 
-    return {
+    var proposal = {
       plan: {
         primaryEntry: primary ? primary.id : null,
         secondaryEntry: secondary ? secondary.id : null,
@@ -1886,6 +1974,12 @@
       },
       reasons: reasons
     };
+    if (direction) {
+      proposal.plan.rescueObjective = true;
+      proposal.plan.rescueDirection = direction.id;
+      proposal.rescueDirections = directions;
+    }
+    return proposal;
   }
 
   function toolName(id) {
@@ -1901,6 +1995,7 @@
   /* 投掷物的合理落点由保护对象位置决定。
      否决后重新选择时必须复用同一规则，否则玩家点回原选项会得到不同方案。 */
   function throwableDepthFor(m, type) {
+    if (m && m.rescueObjective === true) return 'near';
     var target = m && (m.hostage || m.hvt);
     if (!target) return 'near';
     if (type === 'emp') return target.depth;
@@ -2922,6 +3017,8 @@
     specialLabel: specialLabel,
     autoLoadout: autoLoadout,
     autoPlan: autoPlan,
+    prepareAutonomousMission: prepareAutonomousMission,
+    rescueDirections: rescueDirections,
     applyEntryVeto: applyEntryVeto,
     applyThrowableVeto: applyThrowableVeto,
     canIssueThrowable: canIssueThrowable,

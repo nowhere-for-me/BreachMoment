@@ -243,3 +243,12 @@ body[data-screen="tac"] .battle-op-modal .op-sheet-img {
 body[data-screen="tac"] .battle-op-modal .op-sheet-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body[data-screen="tac"] .battle-op-modal .modal-actions { margin-top: 6px; }
 body[data-screen="tac"] .battle-op-modal .modal-actions .btn { min-height: 34px; }
+
+/* 4.0 · 观战结果与简报区域 */
+.svg-brief-area { fill: rgba(124, 183, 194, 0.1); stroke: currentColor; stroke-width: 0.35; stroke-dasharray: 1 1; }
+.prep-directions { display: grid; gap: 3px; padding: 0; margin: 4px 0; list-style: none; }
+.prep-directions li { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; }
+.prep-directions li.chosen { font-weight: 700; }
+.result-outcomes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; }
+.result-outcomes > div > span { font-size: 0.8em; opacity: 0.8; }
+.result-outcomes .result-personnel { font-weight: 700; margin: 2px 0 3px; }

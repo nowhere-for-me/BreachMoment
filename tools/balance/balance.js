@@ -27,14 +27,14 @@ function balanceSeed(diffId, i, posture, withSniper) {
   return 'bal-' + diffId + '-' + posture + (withSniper ? '-sn' : '') + '-' + i;
 }
 
-function runOne(engine, diffId, i, posture, withSniper) {
+function runOne(engine, diffId, i, posture, withSniper, options) {
   const diff = RUN.difficultyById(diffId);
   const seed = balanceSeed(diffId, i, posture, withSniper);
   const m0 = RUN.makeRunMission(seed, diff);
   if (!m0) return null;
   const node = RUN.makeRunNode(m0, diff, seed);
   const run = { single: true, mission: m0, node: node, difficulty: diffId, alert: 0, squad: squad, inventory: [] };
-  const m = RUN.missionForNode(run, node);
+  const m = RUN.missionForNode(run, node, options);
   const auto = RUN.autoLoadout(m, posture, roster);
   const p = RUN.autoPlan(m, posture, auto.loadout, roster);
   const r = engine.simulate(m, p.plan, auto.loadout, seed, roster, {

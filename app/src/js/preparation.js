@@ -80,16 +80,37 @@
     };
   }
 
-  function create(meta, run, key) {
+  function recommendRoster(meta, run) {
+    var previous = meta && Array.isArray(meta.squadIds) ? meta.squadIds : [];
+    var characters = meta && Array.isArray(meta.characters) ? meta.characters : [];
+    var eligible = [];
+    characters.forEach(function (c, index) {
+      if (!c || memberError(meta, c.id, run) || eligible.some(function (row) { return row.id === c.id; })) return;
+      var st = state(run, c.id) || c;
+      var injury = Math.max(0, Number(st.injury) || 0);
+      var pollution = Math.max(0, Number(st.pollution) || 0);
+      var slot = previous.indexOf(c.id);
+      eligible.push({ id: c.id, slot: slot, index: index,
+        score: injury * 12 + pollution * 0.16 - (slot < 0 ? 0 : 16) });
+    });
+    eligible.sort(function (a, b) { return a.score - b.score || a.index - b.index; });
+    return eligible.slice(0, 4).sort(function (a, b) {
+      return (a.slot < 0 ? 100 + a.index : a.slot) - (b.slot < 0 ? 100 + b.index : b.slot);
+    }).map(function (row) { return row.id; });
+  }
+
+  function create(meta, run, key, options) {
     var saved = run && run.preparation;
     if (object(saved) && saved.key === key && !saved.expired &&
         Array.isArray(saved.selectedIds) && object(saved.specials)) {
       return copyDraft(saved);
     }
-    var selected = [];
-    (meta && Array.isArray(meta.squadIds) ? meta.squadIds : []).forEach(function (id) {
-      if (selected.length < 4 && selected.indexOf(id) < 0 && !memberError(meta, id, run)) selected.push(id);
-    });
+    var selected = options && options.recommend ? recommendRoster(meta, run) : [];
+    if (!(options && options.recommend)) {
+      (meta && Array.isArray(meta.squadIds) ? meta.squadIds : []).forEach(function (id) {
+        if (selected.length < 4 && selected.indexOf(id) < 0 && !memberError(meta, id, run)) selected.push(id);
+      });
+    }
     var specials = {};
     var assigned = [];
     selected.forEach(function (id) {

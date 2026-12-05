@@ -8,7 +8,7 @@ if [[ ! -f "$ROOT/package.json" || ! -d "$ROOT/app/src/js" ]]; then
   printf '%s\n' 'NOT READY: Game source directory is incomplete.' >&2
   exit 2
 fi
-node -e 'const p=require(process.argv[1]); if(p.version!=="3.18.0") {console.error("Unexpected version:",p.version);process.exit(1)}' "$ROOT/package.json"
+node -e 'const p=require(process.argv[1]); if(p.version!=="4.0.0") {console.error("Unexpected version:",p.version);process.exit(1)}' "$ROOT/package.json"
 KEY="$ROOT/.signing/debug.keystore"
 if [[ ! -f "$KEY" ]]; then
   printf '%s\n' 'NOT READY: project-local handoff signing key is missing; do not use global debug key.' >&2

@@ -63,6 +63,21 @@ test('create yields specified shape and independent arrays; fresh posture is ste
   sameSources(before, meta, run);
 });
 
+test('autonomous recommendation benches the least fit member without rewriting a saved manual draft', () => {
+  const { meta, run } = fixture();
+  meta.characters[4].injury = 0;
+  meta.characters[4].pollution = 0;
+  const before = clone({ meta, run });
+  const draft = PREP.create(meta, run, 'observer', { recommend: true });
+  assert.deepEqual(draft.selectedIds, ['C2', 'C3', 'C4', 'C5']);
+  assert(PREP.validate(draft, meta, run).ok);
+  sameSources(before, meta, run);
+  assert(PREP.toggleMember(draft, meta, 'C5').ok);
+  assert(PREP.toggleMember(draft, meta, 'C1').ok);
+  run.preparation = clone(draft);
+  assert.deepEqual(PREP.create(meta, run, 'observer', { recommend: true }), draft);
+});
+
 test('fresh selection filters absent, duplicate, support and both meta/run disabled members without autofill', () => {
   const { meta, run } = fixture();
   meta.characters[1].status = 'wia'; run.squad.C3.status = 'kia';

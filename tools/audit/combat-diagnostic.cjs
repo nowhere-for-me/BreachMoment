@@ -25,7 +25,8 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step10 = engineSource !== undefined && digest === '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4';
   const step11 = digest === '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0';
   const sacrifice = digest === '7f7fca2cf9207d2794ba99a793ff1f0716300169312aba243486e012dc950159';
-  const aiPlaytest = digest === '7e640f9c17868ed7f5f79cf8d600bd2200040d699eb8d616c93b23b27a21329c';
+  const autonomy = digest === '427aaa79aa8119d2b5ee2d7dcc3b40cd2dbe4b83336160f3adaa75fdd514fc36';
+  const aiPlaytest = autonomy || digest === '7e640f9c17868ed7f5f79cf8d600bd2200040d699eb8d616c93b23b27a21329c';
   const teamAI = digest === '697d1cf78cd56e31f129382df521e783d46dcc1ee0878dfde6d50b65d3b09290' || aiPlaytest;
   if (current && !teamAI && !step6 && !step7 && !step8 && !step10 && !step11 && !sacrifice) throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
@@ -57,7 +58,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   }
   tagReturns('opMove',teamAI ? 'retreatGain' : 'routSpot', teamAI ? [
     'contain_or_rescue_busy','reload_wait','emergency_route','dragging_route','route_in_progress','inactive_or_not_entered',
-    'emergency_cover','retreat_delegate','assigned_cover','rescue_handled',...(aiPlaytest ? ['doorway_recovery'] : []),'stair_wait','stair_route','stair_no_path','stair_edge_wait',
+    'emergency_cover','retreat_delegate','assigned_cover',...(autonomy ? ['doorway_recovery','objective_delegate'] : ['rescue_handled',...(aiPlaytest ? ['doorway_recovery'] : [])]),'stair_wait','stair_route','stair_no_path','stair_edge_wait',
     'no_local_goal','no_foe','rescue_handled','clear_lane_step',...(aiPlaytest ? ['hold_for_shot'] : []),'cautious_cover','covered_advance','safe_reposition','hold_in_contact','hunt_route',
     'cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path'
   ] : [historical ? 'contain_busy' : 'contain_or_rescue_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate',...(historical ? [] : ['rescue_handled']),'stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
@@ -72,7 +73,10 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
         return sb - sa;
       });
       var target = null,`);
-    replace('      if (!target) return false;\n      /* v3.10.0 诊断', `      if (!target) return false;
+    const selectedTarget = autonomy
+      ? '      if (RT_MODE && (op.roundsInMag > 0 || op.spareMags > 0)) rtSetNoFire(op, null);'
+      : '      if (!target) return false;';
+    replace(selectedTarget + '\n      /* v3.10.0 诊断', `${selectedTarget}
       dd('target',{op:op.id,target:target.id,rawBest:rawBest,pool:pool.map(function(e){return e.id;}),ordered:targets.map(function(e){return e.id;})});
       /* v3.10.0 诊断`);
   } else {
@@ -136,7 +140,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
          aim:function(o){rtAimTick(o,0.4,true);},autoContain:planContainCheck,setTimers:function(g,e){rtGuardSec=g;rtEscapeSec=e;}${legacy ? '' : ',search:searchContact'}${historical ? '' : ',rescueTick:rtRescue,beat:function(n){rtBeat=n;},rescueThreat:rtRescueThreat'}${current ? `,
          enemyStep:enemyStep,enemyShoot:enemyShoot,hearNoise:hearNoise,tickReports:tickReports,
          setElapsed:function(t){rtElapsed=t;},setAiCfg:function(a,id){aiCfg=buildAiCfg({ai:a,id:id});},setRng:function(fn){rng=fn;},
-         rtEnemyThrows:rtEnemyThrows,rtTickStairs:rtTickStairs,planFloorCheck:planFloorCheck${teamAI ? ',enemyTickStairs:enemyTickStairs,enemyCheckFlank:enemyCheckFlank' : ''}${step6 || step7 || step8 || step10 ? '' : ',containTick:rtContain'}` : ''}};
+         rtEnemyThrows:rtEnemyThrows,rtTickStairs:rtTickStairs,planFloorCheck:planFloorCheck${teamAI ? ',enemyTickStairs:enemyTickStairs,enemyCheckFlank:enemyCheckFlank' : ''}${aiPlaytest ? ',decideCasualty:rtCasualtyDecision' : ''}${step6 || step7 || step8 || step10 ? '' : ',containTick:rtContain'}` : ''}};
 `);
   tagShoot();
   if (step5 || current) replace('      noteCrossfire(target, enemy);', `      noteCrossfire(target, enemy);

@@ -633,7 +633,7 @@
     var hasEcho = active && m.echoFloor != null;
     signal.hidden = !hasEcho;
     signal.textContent = hasEcho ? 'F' + (m.echoFloor + 1) + ' · 回声壳信号' : '';
-    $('lobby-op-card').innerHTML = lobbyOpHTML(m, active);
+    $('lobby-op-card').innerHTML = lobbyOpHTML(RUN.prepareAutonomousMission(m), active);
     $('lobby-diff').textContent = diff.name + ' · 警戒 ' + (run.alert || 0);
 
     var deploy = $('btn-deploy');
@@ -710,6 +710,7 @@
     var p = RUN.autoPlan(state.mission, state.posture, state.loadout, state.deployRoster);
     state.plan = p.plan;
     state.autoReasons = p.reasons;
+    state.rescueDirections = p.rescueDirections || [];
     if (resetPosture) state.plan.posture = state.posture;
   }
 
@@ -736,12 +737,12 @@
       toast('该节点无需战前整备');
       return;
     }
-    var m = RUN.missionForNode(run, node);
+    var m = RUN.missionForNode(run, node, { autonomy: true });
     if (!m) { toast('无法生成任务'); return; }
     if (restIfStuck(state.meta, run)) toast('全员停职中，小队休整了一段时间');
     state.node = node;
     state.mission = m;
-    state.prepDraft = PREP.create(state.meta, run, String(run.id) + '|' + node.id);
+    state.prepDraft = PREP.create(state.meta, run, String(run.id) + '|' + node.id, { recommend: true });
     state.prepDraft.step = 0;
     state.prepDraft.completed = 0;
     state.prepPages = [0, 0];
@@ -758,7 +759,7 @@
     }
     var armedMin = (m.intel && m.intel.armedMin) || (m.enemies || []).length;
     var marks = [];
-    if (m.hostage) marks.push({ x: m.hostage.x, y: m.hostage.y, floor: m.hostage.floor || 0, text: 'H', label: '人质' });
+    if (m.hostage && !m.rescueObjective) marks.push({ x: m.hostage.x, y: m.hostage.y, floor: m.hostage.floor || 0, text: 'H', label: '人质' });
     if (m.hvt) marks.push({ x: m.hvt.x, y: m.hvt.y, floor: m.hvt.floor || 0, text: 'T', label: '目标' });
     if (m.case) marks.push({ x: m.case.x, y: m.case.y, floor: m.case.floor || 0, text: 'C', label: '样本' });
     if (m.sabotageInfo) marks.push({ x: m.sabotageInfo.x, y: m.sabotageInfo.y, floor: m.sabotageInfo.floor || 0, text: 'D', label: '设备' });
@@ -792,7 +793,14 @@
         svg += '<text class="svg-label small" x="' + fmt1(px(st.x + st.w / 2)) + '" y="' + fmt1(py(st.y + st.h / 2) + 1) + '" text-anchor="middle">梯</text>';
       });
 
-      var enemies = (m.enemies || []).filter(function (e) { return (e.floor || 0) === fi; });
+      if (m.rescueObjective) (m.briefingAreas || []).forEach(function (area) {
+        if (area.floor !== fi) return;
+        svg += '<rect class="svg-brief-area" x="' + fmt1(px(area.x)) + '" y="' + fmt1(py(area.y)) +
+          '" width="' + fmt1(area.w * sx) + '" height="' + fmt1(area.h * sy) + '"/>';
+        svg += '<text class="svg-label" text-anchor="middle" x="' + fmt1(px(area.x + area.w / 2)) +
+          '" y="' + fmt1(py(area.y + area.h / 2)) + '">' + esc(area.label) + '</text>';
+      });
+      var enemies = m.rescueObjective ? [] : (m.enemies || []).filter(function (e) { return (e.floor || 0) === fi; });
       enemies.forEach(function (e, ei) {
         var faint = ei >= armedMin;
         svg += '<polygon class="svg-intel ' + (faint ? 'faint' : '') + '" points="' +
@@ -1163,7 +1171,7 @@
     }).join('') + '</div>';
     $('prep-context').textContent = RUN.difficultyById(state.run.difficulty).name + ' · ' + ((state.mission.floors || []).length || 1) + ' 层';
     if (d.step === 0) {
-      var notes = '';
+      var notes = '<p class="prep-note">新行动按队员伤势和污染预选编成，可手动调整。</p>';
       if (state.mission.contentBrief) notes += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
       if (state.mission.echoFloor != null) notes += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       var sniper = RUN.sniperOf(state.meta);
@@ -1198,15 +1206,23 @@
       html += '</div></div>';
     } else {
       prepPreview();
-      var preview = ENGINE.validatePlan(state.mission, state.plan, state.loadout);
+      var preview = ENGINE.validatePlan(state.mission, state.plan, state.loadout, { realtime: true });
       var summary = planSummaryRows().filter(function (row) { return row.k === '随身装备'; })[0];
       var tool = ENGINE.getTool(state.loadout.breachTool);
       var entry = ENGINE.findEntry(state.mission, state.plan.primaryEntry);
       var budget = typeof state.mission.budget === 'number' ? state.mission.budget : 9;
       var toolText = entry && entry.type === 'window' ? '从窗口进入' : tool.name + ' · ' + tool.short;
+      var directions = state.rescueDirections.map(function (dir) {
+        var start = ENGINE.findEntry(state.mission, dir.primaryEntry);
+        var selected = dir.id === state.plan.rescueDirection;
+        var label = dir.label + (start ? ' · ' + start.code + ' ' + start.label : '');
+        return '<li' + (selected ? ' class="chosen"' : '') + '><span>' + esc(label) + '</span>' +
+          '<span>' + (dir.lead ? '简报线索 · ' : '') + (selected ? '<strong>小队首选</strong>' : '备选') + '</span></li>';
+      }).join('');
+      var routeBrief = directions ? '<ul class="prep-directions" aria-label="进场方向">' + directions + '</ul>' : '';
       html += '<div class="prep-postures">' + RUN.POSTURES.map(function (p) {
         return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
-      }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p><p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
+      }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p>' + routeBrief + '<p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
     }
     host.innerHTML = html;
     host.scrollTop = 0;
@@ -1240,7 +1256,7 @@
       return;
     }
     prepPreview();
-    var v = ENGINE.validatePlan(state.mission, state.plan, state.loadout);
+    var v = ENGINE.validatePlan(state.mission, state.plan, state.loadout, { realtime: true });
     if (!v.ok) { prepNotice(v.errors[0] || '自动方案生成失败，请返回调整队员。'); return; }
     var d = state.prepDraft;
     openModal('<div class="prep-confirm-body"><h3>出击确认</h3><p>方针：<b>' + esc(RUN.postureById(d.posture).name) + '</b></p><ul class="prep-confirm-list">' + draftRoster().map(function (o) {
@@ -1309,7 +1325,7 @@
     prepPreview();
     /* 下达序列还在跑：忽略重复点击，否则会开两局 */
     if (state.ordering) return;
-    var v = ENGINE.validatePlan(m, state.plan, state.loadout);
+    var v = ENGINE.validatePlan(m, state.plan, state.loadout, { realtime: true });
     if (!v.ok) {
       toast(v.errors[0] || '方案不完整');
       return;
@@ -1471,6 +1487,26 @@
     } else if (event.kind === 'revive') {
       text = (event.victimCallsign || '队员') + ' 已救起 · ' + event.hp + '/' + event.hpMax;
       tone = 'good';
+    } else if (event.kind === 'coverHandoff' || event.kind === 'casualtyReassigned') {
+      var receiver = (state.deployRoster || state.roster || []).find(function (o) { return o.id === event.opId; });
+      var duty = event.kind === 'coverHandoff' ? '掩护' : (event.mode === 'aid' ? '救治' : '后送');
+      text = (receiver && receiver.callsign || '队友') + ' 接手' + duty;
+    } else if (event.kind === 'hostageFound') {
+      text = '发现人质';
+      tone = 'good';
+    } else if (event.kind === 'hostageEscort') {
+      text = '小队开始护送人质';
+    } else if (event.kind === 'rescueSearchArea') {
+      text = '小队转向另一搜索区域';
+    } else if (event.kind === 'hostageExitChanged') {
+      var exit = ENGINE.findEntry(state.mission, event.entryId);
+      text = '护送出口' + (exit ? ' · ' + exit.code + ' ' + exit.label : '已选定');
+    } else if (event.kind === 'hostageEscortLost') {
+      text = '人质护送中断';
+      tone = 'alert';
+    } else if (event.kind === 'hostageExtracted') {
+      text = '人质已安全撤出';
+      tone = 'good';
     } else if (event.kind === 'casualtyEvacuated') {
       text = (event.callsign || '队员') + ' 已后送 · 重伤';
       tone = 'good';
@@ -1558,7 +1594,7 @@
         hpMax: DATA.operatorMaxHp(o, pre ? (pre.injury || 0) : 0)
       };
     });
-    state.playback = { rt: true, speed: 1, done: false, paused: false, lastTs: 0, hudAcc: 0, rafId: null };
+    state.playback = { rt: true, speed: 1, done: false, paused: false, lastTs: 0, hudAcc: 0, rafId: null, cameraAt: -Infinity };
     /* 宏观指令 UI 态（步骤 5）：与引擎 rtCmd 同步 */
     var cmds = sim.commands ? sim.commands() : null;
     state.cmdUi = {
@@ -1578,7 +1614,7 @@
       $('tac-op').textContent = m.op || m.codename || '行动';
       $('tac-op').title = [m.op, m.codename].filter(Boolean).join(' · ');
     }
-    renderTacStatus('实时', 'live');
+    renderTacStatus('观战', 'live');
     if ($('tac-clock')) $('tac-clock').textContent = '00:00';
     if ($('tac-floor')) $('tac-floor').textContent = 'F1/' + (((m.floors || []).length) || 1);
     if ($('tac-progress-fill')) $('tac-progress-fill').style.width = '0%';
@@ -1775,9 +1811,32 @@
     pb.rafId = requestAnimationFrame(rtFrame);
   }
 
+  function observeTransition(event) {
+    var key = event.kind;
+    var retreat = key === 'cmd' && event.what === 'autoRetreat';
+    if (key !== 'downed' && key !== 'hostageFound' && key !== 'hostageEscortLost' &&
+        key !== 'hostageExtracted' && !retreat) return;
+    var tac = state.tac, pb = state.playback, session = state.rtSession;
+    if (!tac || !tac.setViewFloor || !pb || !session) return;
+    var now = session.elapsed();
+    if (now < pb.cameraAt + 3) return;
+    var floor = event.floor;
+    if (!Number.isInteger(floor) && event.opId) {
+      var actor = session.snapshot().operators.find(function (o) { return o.id === event.opId; });
+      if (actor) floor = actor.floor;
+    }
+    if (!Number.isInteger(floor)) return;
+    var view = tac.getView();
+    if (view && view.floor !== floor) {
+      tac.setViewFloor(floor);
+      pb.cameraAt = now;
+    }
+  }
+
   /* 单事件 → 特效 + HUD + 音效（实时链路的每拍派发） */
   function rtDeliver(e) {
     if (!e) return;
+    observeTransition(e);
     if (state.tac) {
       state.tacEvent = e;
       state.tac.handleEvent(e);
@@ -1789,10 +1848,6 @@
     updateTacBanner(e);
     updateHudFromEvent(e);
     playLineSound({ event: e, kind: e.kind === 'radio' ? 'radio' : 'prose', important: false });
-    /* 我方跨层时切到目的楼层全景，楼层按钮仍可随时查看。 */
-    if (e.kind === 'floorChange' && e.side === 'op' && state.tac && state.tac.setViewFloor) {
-      state.tac.setViewFloor(e.floor);
-    }
   }
 
   /* ---------- 指挥舱（v3.9.0） ----------
@@ -1833,7 +1888,7 @@
       pb.paused = false;
       pb.lastTs = rtNow();   /* 恢复时重置帧基线，避免暂停时长计入 dt */
       $('btn-pause').textContent = '暂停';
-      renderTacStatus('实时', 'live');
+      renderTacStatus('观战', 'live');
     } else {
       pb.paused = true;
       $('btn-pause').textContent = '继续';
@@ -2503,7 +2558,11 @@
     var diff = RUN.difficultyById(state.run.difficulty);
     var success = !!stats.success;
     var grade = stats.grade || (success ? 'B' : 'F');
-    var statusLabel = success ? '行动成功' : '行动失败';
+    var statusLabel = success ? '任务完成' : '任务未完成';
+    var kiaCount = stats.kia || 0, downedCount = stats.downed || 0;
+    var personnel = kiaCount || downedCount ?
+      [kiaCount ? kiaCount + ' 人阵亡' : '', downedCount ? downedCount + ' 人倒地' : ''].filter(Boolean).join(' · ') : '全员返回';
+    if (stats.casualtyEvacuated) personnel += ' · ' + stats.casualtyEvacuated + ' 人重伤撤出';
 
     var primaryStats =
       statCell('用时', fmtClock(stats.time)) +
@@ -2520,7 +2579,7 @@
     if (stats.casualtyEvacuated) statsHtml += statCell('重伤撤出', stats.casualtyEvacuated + ' <small>人</small>');
     if (stats.kia) statsHtml += statCell('阵亡', stats.kia + ' <small>人</small>');
 
-    if (stats.hostage) statsHtml += statCell('人质', stats.hostage === 'safe' ? '安全' : '死亡');
+    if (stats.hostage) statsHtml += statCell('人质', ({ safe: '安全', extracted: '已撤出', dead: '死亡' })[stats.hostage] || '未撤出');
     if (stats.hvt) {
       var hvtText = stats.hvt === 'captured' ? '已控制' : stats.hvt === 'killed' ? '死亡' : stats.hvt === 'escaped' ? '逃脱' : '—';
       statsHtml += statCell('载体状态', hvtText);
@@ -2601,7 +2660,8 @@
           '<div class="grade-box"><span class="g">' + esc(grade) + '</span><span class="g-label">评级</span></div>' +
           '<div class="result-info">' +
             '<div class="result-kicker">' + esc(m.op || node.title || '行动') + ' · ' + esc(diff.name) + '</div>' +
-            '<h2 class="result-title">' + statusLabel + '</h2>' +
+            '<div class="result-outcomes"><div><span>任务结果</span><h2 class="result-title">' + statusLabel + '</h2></div>' +
+              '<div><span>人员结果</span><p class="result-personnel">' + esc(personnel) + '</p></div></div>' +
             '<p class="result-reason">' + esc(reportReason(stats.reason)) + '</p>' +
           '</div>' +
         '</div>' +
@@ -4372,7 +4432,12 @@
       var t;
       if ((t = e.target.closest('[data-op-sheet]'))) {
         AUDIO.click();
-        openOpSheet(t.getAttribute('data-op-sheet'));
+        var opId = t.getAttribute('data-op-sheet');
+        if (state.rtSession && state.tac && state.tac.setViewFloor) {
+          var op = state.rtSession.snapshot().operators.find(function (unit) { return unit.id === opId; });
+          if (op && op.entered && !op.outside) state.tac.setViewFloor(op.floor || 0);
+        }
+        openOpSheet(opId);
         return;
       }
       if ((t = e.target.closest('[data-cmd-posture]'))) {

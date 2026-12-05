@@ -393,6 +393,11 @@
       else u.g.setAttribute('style', 'opacity:' + (on ? '1' : '0'));
     }
 
+    var noFireLabel = {
+      blocked: '射界受阻', noLineOfSight: '未发现目标', reloading: '换弹中',
+      recovering: '受压恢复', lowChance: '射击机会差', outOfAmmo: '弹药耗尽'
+    };
+
     function syncState(snap) {
       if (!snap || !RT_SESSION || !unitsLayer) return;
       /* 事件使用最近一次实时快照。 */
@@ -464,7 +469,8 @@
           if (o.say) {
             if (u.intentEl) clearIntent(u.id);
           } else {
-            syncOpIntent(u, o.intent);
+            var reasonText = o.status === 'ok' && o.noFireReason && noFireLabel[o.noFireReason];
+            syncOpIntent(u, reasonText ? { t: reasonText, k: 'info', hold: true } : o.intent);
           }
           syncSay(u, o.say);
         } else {
@@ -527,13 +533,15 @@
         if (snap.hvt.status === 'killed') markDown('HVT');
         setUnitVisible(hu, (!MULTI || hu.floor === viewFloor));
       }
-      if (snap.hostage && units.HOSTAGE) {
-        var ho = units.HOSTAGE;
+      if (snap.hostage) {
+        var ho = units.HOSTAGE || addUnit('HOSTAGE', 'hostage', snap.hostage.x, snap.hostage.y, 'H', 1.82);
         var hoFl = ho.floor !== (snap.hostage.floor || 0);
         ho.floor = snap.hostage.floor || 0;
         setPos(ho, snap.hostage.x, snap.hostage.y, hoFl);
-        if (snap.hostage.status !== 'safe') markDown('HOSTAGE');
-        setUnitVisible(ho, onViewFloor(ho));
+        if (snap.hostage.status === 'dead') markDown('HOSTAGE');
+        setUnitVisible(ho, snap.hostage.status !== 'extracted' && onViewFloor(ho));
+      } else if (units.HOSTAGE) {
+        setUnitVisible(units.HOSTAGE, false);
       }
       if (units.CASE) setUnitVisible(units.CASE, onViewFloor(units.CASE));
 
@@ -2690,6 +2698,13 @@
         return;
       }
 
+      if (e.kind === 'hostageFound') {
+        var found = units.HOSTAGE || addUnit('HOSTAGE', 'hostage', e.x, e.y, 'H', 1.82);
+        found.floor = e.floor || 0;
+        setUnitVisible(found, onViewFloor(found));
+        return;
+      }
+
       if (e.kind === 'guardThreat') {
         if (onViewFloor(units.HOSTAGE)) pulse('HOSTAGE', 'threat', 1200);
         return;
@@ -2811,7 +2826,7 @@
           if (u) escapeUnit(en.id);
         }
       });
-      if (finalState.hostage && finalState.hostage.status !== 'safe') markDown('HOSTAGE');
+      if (finalState.hostage && finalState.hostage.status === 'dead') markDown('HOSTAGE');
       if (finalState.hvt) {
         if (finalState.hvt.status === 'captured') {
           var hu = units.HVT;

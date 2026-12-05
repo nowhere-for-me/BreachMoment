@@ -14,7 +14,8 @@ const { values } = parseArgs({ options: {
   posture: { type: 'string', default: defaults.posture },
   diffs: { type: 'string', default: defaults.difficulties },
   sniper: { type: 'string', default: defaults.sniper },
-  out: { type: 'string' }
+  out: { type: 'string' },
+  autonomy: { type: 'boolean', default: false }
 } });
 const n = Number(values.n);
 const start = Number(values.start);
@@ -39,6 +40,11 @@ function outcome(result) {
   const active = state.enemies.filter(e => e.status === 'active' && e.hp > 0);
   const standing = state.operators.filter(o => o.status === 'ok' && o.entered && !o.outside);
   return {
+    extraction: stats.hostage === 'extracted',
+    hostageBroughtOut: events.filter(e => e.kind === 'hostageExtracted').map(({ t, entryId, opId }) => ({ t, entryId, opId })),
+    autonomyEvents: Object.fromEntries(['hostageFound', 'hostageEscort', 'hostageEscortLost', 'rescueSearchArea',
+      'hostageExitChanged', 'coverAssigned', 'coverHandoff', 'casualtyAssigned', 'casualtyReassigned', 'revive']
+      .map(kind => [kind, events.filter(e => e.kind === kind).length])),
     win: stats.success, timeout: /超时/.test(stats.reason), reason: stats.reason, time: stats.time,
     hpLost: stats.hpLost, contained: stats.contained,
     downed: events.filter(e => e.kind === 'downed').length,
@@ -77,7 +83,9 @@ function summarize(cases) {
     const timeouts = results.filter(result => result.timeout).length;
     const times = results.map(result => result.time).sort((a, b) => a - b);
     const percentile = p => times[Math.floor(p * times.length)];
-    return { wins, winRate: pct(wins), timeouts, timeoutRate: pct(timeouts),
+    return { wins, extractedHostages: results.filter(result => result.extraction).length, winRate: pct(wins), timeouts, timeoutRate: pct(timeouts),
+      autonomyEvents: Object.fromEntries(Object.keys(results[0].autonomyEvents).map(kind =>
+        [kind, results.reduce((total, result) => total + result.autonomyEvents[kind], 0)])),
       casualtiesEvacuated: results.reduce((n, r) => n + r.casualtiesEvacuated, 0),
       casualtyRetreats: results.filter(r => r.casualtyRetreat).length,
       doorwayRecovery: Object.fromEntries(['alternate', 'advance', 'regroup', 'wait'].map(action =>
@@ -115,7 +123,7 @@ const tiers = difficulties.map(difficulty => {
     const withSniper = usesSniper(sniper, index);
     const seed = balanceSeed(difficulty, index, posture, withSniper);
     const before = runOne(beforeEngine, difficulty, index, posture, withSniper);
-    const after = runOne(afterEngine, difficulty, index, posture, withSniper);
+    const after = runOne(afterEngine, difficulty, index, posture, withSniper, { autonomy: values.autonomy });
     assert(before?.valid && after?.valid, `${seed}: invalid replay`);
     assert.equal(after.mission.id, before.mission.id, `${seed}: mission changed`);
     return { seed, index, withSniper, missionType: before.stats.__type, floorCount: before.mission.floors?.length || 1,
@@ -135,7 +143,7 @@ const tiers = difficulties.map(difficulty => {
 const total = summarize(tiers.flatMap(tier => tier.cases));
 printSummary('All difficulties', total);
 const report = {
-  schema: 2, node: process.version, baselineCommit, baselineEngineHash: hash(baselineSource), engineHash: hash(currentSource),
-  configuration: { n, start, posture, sniper, difficulties }, tiers, total
+  schema: 3, node: process.version, baselineCommit, baselineEngineHash: hash(baselineSource), engineHash: hash(currentSource),
+  configuration: { n, start, posture, sniper, difficulties, autonomy: values.autonomy }, tiers, total
 };
 if (values.out) fs.writeFileSync(values.out, JSON.stringify(report, null, 2) + '\n');

@@ -107,6 +107,15 @@ try {
             frames: frames.length, childChanges, attributeWrites, gameSeconds: +(session.elapsed() - elapsed).toFixed(2), done: session.done() };
         });
         assert(!stats.done && stats.gameSeconds > 5, 'Battle must advance throughout the sample');
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        await click('#btn-pause');
+        const pausedClock = await page.evaluate(() => window.CQB_RT.session.elapsed());
+        const nextFloor = '.tac-floor-btn:not(.on)';
+        const label = await page.$eval(nextFloor, button => button.getAttribute('aria-label'));
+        const floorButton = `.tac-floor-btn[aria-label="${label}"]`;
+        await click(floorButton);
+        assert.equal(await page.$eval(floorButton, button => button.getAttribute('aria-pressed')), 'true');
+        assert.equal(await page.evaluate(() => window.CQB_RT.session.elapsed()), pausedClock);
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ cwd, round, rate, ...stats }));
       } finally {

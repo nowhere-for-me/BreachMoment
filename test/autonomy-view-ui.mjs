@@ -81,7 +81,7 @@ try {
   await click('#btn-pause');
   assert.equal(await page.$eval('#btn-pause', el => el.textContent), '继续');
   const pausedAt = await page.evaluate(() => window.CQB_RT.session.elapsed());
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction(from => performance.now() - from > 250, {}, await page.evaluate(() => performance.now()));
   assert.equal(await page.evaluate(() => window.CQB_RT.session.elapsed()), pausedAt);
   await page.evaluate(() => { window.observerFast = true; });
   await click('#btn-pause');

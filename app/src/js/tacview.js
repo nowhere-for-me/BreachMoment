@@ -71,7 +71,6 @@
     var fogDirty = true;
     var lastFog = 0;
     var lastConeAt = 0;
-    var lastVisionPose = null;
     var visionNodes = Object.create(null);
     var fogMemoryDirty = true;
     var fogTimer = null;
@@ -79,6 +78,11 @@
     var VISION_HALF = 0.78;
     var VISION_RAYS = 18;
     var VISION_GRID = 3;
+    var visionRays = [];
+    for (var ray = 0; ray <= VISION_RAYS; ray++) {
+      var angle = -VISION_HALF + (VISION_HALF * 2) * ray / VISION_RAYS;
+      visionRays.push({ x: Math.cos(angle), y: Math.sin(angle) });
+    }
     var FOG_ID = 'tacFogMask';
     var reduceMotion = false;
     try {
@@ -214,15 +218,15 @@
     }
     switchExplored();
 
-    function visionReach(ox, oy, dx, dy) {
+    function visionReach(ox, oy, dx, dy, rm, wl) {
       var t = VISION_R;
       var pad = 0.4;
-      var rm = getRoom();
+      rm = rm || getRoom();
       if (dx > 1e-6) t = Math.min(t, (rm.x + rm.w - pad - ox) / dx);
       else if (dx < -1e-6) t = Math.min(t, (rm.x + pad - ox) / dx);
       if (dy > 1e-6) t = Math.min(t, (rm.y + rm.h - pad - oy) / dy);
       else if (dy < -1e-6) t = Math.min(t, (rm.y + pad - oy) / dy);
-      var wl = getWalls();
+      wl = wl || getWalls();
       for (var i = 0; i < wl.length; i++) {
         var hit = rayRect(ox, oy, dx, dy, wl[i]);
         if (hit !== null && hit > 0.05 && hit < t) t = hit;
@@ -230,40 +234,49 @@
       return Math.max(0, t);
     }
 
-    function visionPoints(unit) {
-      var pts = [[unit.x, unit.y]];
-      var base = unit.facing || 0;
-      for (var i = 0; i <= VISION_RAYS; i++) {
-        var a = base - VISION_HALF + (VISION_HALF * 2) * i / VISION_RAYS;
-        var dx = Math.cos(a);
-        var dy = Math.sin(a);
-        var d = visionReach(unit.x, unit.y, dx, dy);
-        pts.push([unit.x + dx * d, unit.y + dy * d]);
+    function visionPoints(x, y, facing) {
+      var pts = [x + ',' + y];
+      var rm = getRoom();
+      var wl = getWalls().filter(function (wall) {
+        return wall.x < x + VISION_R && wall.x + wall.w > x - VISION_R &&
+          wall.y < y + VISION_R && wall.y + wall.h > y - VISION_R;
+      });
+      var cos = Math.cos(facing), sin = Math.sin(facing);
+      for (var i = 0; i < visionRays.length; i++) {
+        var ray = visionRays[i];
+        var dx = cos * ray.x - sin * ray.y;
+        var dy = sin * ray.x + cos * ray.y;
+        var d = visionReach(x, y, dx, dy, rm, wl);
+        pts.push((x + dx * d).toFixed(2) + ',' + (y + dy * d).toFixed(2));
       }
-      return pts;
+      return pts.join(' ');
     }
 
     function visibleOps() {
       return Object.keys(units).map(function (id) { return units[id]; }).filter(function (u) {
         return u && u.type === 'op' &&
           (!MULTI || u.floor === viewFloor) &&
-          !u.g.classList.contains('kia') && !u.g.classList.contains('wia');
+          !u.g.classList.contains('kia') && !u.g.classList.contains('wia') &&
+          !u.g.classList.contains('downed');
       });
     }
 
     function pointVisibleWith(ops, x, y) {
       for (var i = 0; i < ops.length; i++) {
         var u = ops[i];
-        var dx = x - u.x;
-        var dy = y - u.y;
+        var ox = interpolatedRT && u.drawX != null ? u.drawX : u.x;
+        var oy = interpolatedRT && u.drawY != null ? u.drawY : u.y;
+        var dx = x - ox;
+        var dy = y - oy;
         var d = Math.sqrt(dx * dx + dy * dy);
         if (d > VISION_R || d < 1e-4) {
           if (d < 1e-4) return true;
           continue;
         }
         var angle = Math.atan2(dy, dx);
-        if (Math.abs(normAngle(angle - (u.facing || 0))) > VISION_HALF) continue;
-        if (visionReach(u.x, u.y, dx / d, dy / d) >= d - 0.2) return true;
+        var facing = interpolatedRT ? displayAngle(u) * Math.PI / 180 : u.facing || 0;
+        if (Math.abs(normAngle(angle - facing)) > VISION_HALF) continue;
+        if (visionReach(ox, oy, dx / d, dy / d) >= d - 0.2) return true;
       }
       return false;
     }
@@ -311,7 +324,8 @@
     /* 两个视锥图层共用同一份几何，留住节点，只更新变化的坐标。 */
     function updateVisionCones(ops) {
       if (!fogVisionGroup && !visionLayer) return;
-      lastConeAt = now();
+      if (!interpolatedRT) lastConeAt = now();
+      var changed = false;
       var count = ops.length;
       for (var i = 0; i < count; i++) {
         var u = ops[i];
@@ -320,24 +334,28 @@
           nodes = visionNodes[u.id] = {};
           if (fogVisionGroup) {
             nodes.mask = document.createElementNS(NS, 'polygon');
+            nodes.mask.setAttribute('data-id', u.id);
             fogVisionGroup.appendChild(nodes.mask);
           }
           if (visionLayer) {
             nodes.cone = document.createElementNS(NS, 'polygon');
             nodes.cone.setAttribute('class', 'tac-vision-cone');
+            nodes.cone.setAttribute('data-id', u.id);
             visionLayer.appendChild(nodes.cone);
           }
         }
-        if (nodes.floor === viewFloor && nodes.x === u.x && nodes.y === u.y && nodes.facing === u.facing) continue;
+        var x = u.visible && u.drawX != null ? u.drawX : u.x;
+        var y = u.visible && u.drawY != null ? u.drawY : u.y;
+        var facing = displayAngle(u) * Math.PI / 180;
+        if (nodes.floor === viewFloor && nodes.x === x && nodes.y === y && nodes.facing === facing) continue;
         nodes.floor = viewFloor;
-        nodes.x = u.x;
-        nodes.y = u.y;
-        nodes.facing = u.facing;
-        var points = visionPoints(u).map(function (p) {
-          return p[0].toFixed(2) + ',' + p[1].toFixed(2);
-        }).join(' ');
+        nodes.x = x;
+        nodes.y = y;
+        nodes.facing = facing;
+        var points = visionPoints(x, y, facing);
         if (points === nodes.points) continue;
         nodes.points = points;
+        changed = true;
         if (nodes.mask) nodes.mask.setAttribute('points', points);
         if (nodes.cone) nodes.cone.setAttribute('points', points);
       }
@@ -346,7 +364,9 @@
         removeNode(visionNodes[id].mask);
         removeNode(visionNodes[id].cone);
         delete visionNodes[id];
+        changed = true;
       });
+      return changed;
     }
 
     function updateFog(force, ops) {
@@ -357,7 +377,7 @@
       lastFog = ts;
 
       ops = ops || visibleOps();
-      updateVisionCones(ops);
+      if (!interpolatedRT) updateVisionCones(ops);
 
       var rm = getRoom();
       var cols = Math.ceil(rm.w / VISION_GRID);
@@ -383,8 +403,8 @@
           }
         }
       }
-      if (fogMemoryPath && fogMemoryDirty) {
-        fogMemoryPath.setAttribute('d', exploredPath());
+      if (fogMemoryDirty) {
+        if (fogMemoryPath) fogMemoryPath.setAttribute('d', exploredPath());
         fogMemoryDirty = false;
       }
 
@@ -436,8 +456,8 @@
         applyPos(u);
         applyFacing(u);
       }
-      if (u.g.style) u.g.style.opacity = on ? '' : '0';
-      else u.g.setAttribute('style', 'opacity:' + (on ? '1' : '0'));
+      u.g.style.opacity = on ? '' : '0';
+      u.g.style.pointerEvents = on ? '' : 'none';
     }
 
     var noFireLabel = {
@@ -449,8 +469,6 @@
       if (!snap || !RT_SESSION || !unitsLayer) return;
       /* 事件使用最近一次实时快照。 */
       state = snap;
-
-      var ops = visibleOps();
 
       /* 先把「谁在说话」扫一遍再画：放在同一个循环里会出现顺序依赖——
          排在说话者前面的单位先建了标签，等轮到说话者时已经来不及拦。 */
@@ -527,6 +545,7 @@
         }
       });
 
+      var ops = visibleOps();
       snap.enemies.forEach(function (e) {
         var u = units[e.id];
         if (!u) return;
@@ -910,7 +929,7 @@
       poseLayer.querySelectorAll('.tac-pose-sweep').forEach(removeNode);
       Object.keys(units).forEach(function (id) {
         var u = units[id];
-        if (u.shotAngle == null) return;
+        if (!u.g.classList.contains('firing')) return;
         u.shotToken++;
         u.shotAngle = null;
         u.g.classList.remove('firing');
@@ -936,12 +955,12 @@
         node.setAttribute('height', rm.h);
       });
       switchExplored();
-      lastVisionPose = null;
       if (RT_SESSION) {
         if (interpolatedRT) syncRenderPoses(false);
         syncState(interpolatedRT ? session.snapshot() : state);
       }
-      updateFog(true);
+      if (interpolatedRT) syncRenderVision(now(), true);
+      else updateFog(true);
       floorBtns.forEach(function (b, i) {
         if (b.classList) b.classList.toggle('on', i === fi);
         else b.className = 'tac-floor-btn' + (i === fi ? ' on' : '');
@@ -960,10 +979,14 @@
       unit.g.style.transform = 'translate(' + unit.drawX + 'px, ' + unit.drawY + 'px)';
     }
 
+    function displayAngle(unit) {
+      var angle = unit.shotAngle == null ? unit.facing || 0 : unit.shotAngle;
+      return Math.round(angle * 1800 / Math.PI) / 10;
+    }
+
     function applyFacing(unit) {
       if (!unit.weapon) return;
-      var angle = unit.shotAngle == null ? unit.facing || 0 : unit.shotAngle;
-      var d = Math.round(angle * 1800 / Math.PI) / 10;
+      var d = displayAngle(unit);
       if (unit._deg === d) return;
       unit._deg = d;
       unit.weapon.setAttribute('transform', 'rotate(' + d + ')');
@@ -971,7 +994,7 @@
 
     function showShotPose(unit, angle) {
       if (!unit.weapon) return;
-      unit.shotAngle = angle;
+      if (!interpolatedRT || unit.type !== 'op') unit.shotAngle = angle;
       applyFacing(unit);
       var token = (unit.shotToken || 0) + 1;
       unit.shotToken = token;
@@ -1043,31 +1066,35 @@
         unit.moveDy = y - unit.y;
       }
       unit.floor = floor;
+      var onFloor = onViewFloor(unit);
+      if (unit.onRenderFloor !== onFloor) {
+        unit.onRenderFloor = onFloor;
+        unit.g.style.visibility = onFloor ? '' : 'hidden';
+      }
       unit.x = x;
       unit.y = y;
       unit.facing = facing;
-      if (unit.visible && onViewFloor(unit)) applyFacing(unit);
+      if (unit.type === 'op') setUnitVisible(unit, onFloor);
+      if (unit.visible && onFloor) applyFacing(unit);
     }
 
     function syncRenderPoses(exact) {
       if (!interpolatedRT) return;
       session.renderPoses(readRenderPose, exact);
-      applySeparation();
       Object.keys(units).forEach(function (id) {
         var unit = units[id];
-        if (unit.visible && onViewFloor(unit) && unit.sayEl) moveSay(unit);
+        if (!unit.visible || !onViewFloor(unit)) return;
+        applyPos(unit);
+        if (unit.sayEl) moveSay(unit);
       });
     }
 
-    function syncRenderVision(ts) {
-      if (!interpolatedRT || ts - lastFog < 115) return;
+    function syncRenderVision(ts, force) {
+      if (!interpolatedRT) return;
       var ops = visibleOps();
-      var key = ops.map(function (u) {
-        return [u.id, u.x.toFixed(1), u.y.toFixed(1), (u.facing || 0).toFixed(2)].join(',');
-      }).join(';');
-      if (key === lastVisionPose) return;
-      lastVisionPose = key;
-      updateFog(true, ops);
+      var geometryChanged = updateVisionCones(ops);
+      if (geometryChanged) fogDirty = true;
+      if (force || (!intentFrozen && fogDirty && ts - lastFog >= 115)) updateFog(true, ops);
     }
 
     function tick(ts) {
@@ -1484,6 +1511,7 @@
        房间四壁也算墙：真实战术里贴外墙 sweep 是最常见的动作，
        只认内部隔断的话，开局那 40 秒一条都画不出来。 */
     function wallHugAt(x, y, near) {
+      var room = getRoom(), walls = getWalls();
       near = near || 1.6;
       var best = null, bestD = 1e9;
 
@@ -2030,7 +2058,7 @@
       caseMarker.floor = mission.case.floor || 0;
     }
 
-    updateFog(true);
+    if (!RT_SESSION) updateFog(true);
 
     /* ---------- 效果 ---------- */
     function fxRoom(n) {
@@ -2056,8 +2084,9 @@
       var length = Math.sqrt(dx * dx + dy * dy);
       if (length < 0.05 || !fxRoom(1)) return;
       var start = muzzle ? Math.min(from.weapon ? 3.35 : 1.2, length * 0.55) : 0;
-      var x = from.x + dx / length * start;
-      var y = from.y + dy / length * start;
+      var heading = from.heading == null ? Math.atan2(dy, dx) : from.heading;
+      var x = from.x + Math.cos(heading) * start;
+      var y = from.y + Math.sin(heading) * start;
       var shot = document.createElementNS(NS, 'g');
       shot.setAttribute('class', 'tac-shot');
       shot.setAttribute('pointer-events', 'none');
@@ -2105,7 +2134,10 @@
         aim.x = from.x + (aim.x - from.x) * path / length;
         aim.y = from.y + (aim.y - from.y) * path / length;
       }
-      if (seen) showShotPose(shooter, Math.atan2(aim.y - from.y, aim.x - from.x));
+      if (seen) {
+        showShotPose(shooter, Math.atan2(aim.y - from.y, aim.x - from.x));
+        if (shooter.weapon) from.heading = displayAngle(shooter) * Math.PI / 180;
+      }
       drawShot(from, aim, side, result, seen);
       shotImpact(aim, result);
       return true;
@@ -2879,7 +2911,7 @@
         syncRenderPoses(true);
         syncState(finalState);
       }
-      snapAll();
+      if (!interpolatedRT) snapAll();
       hitStopUntil = 0;
       var success = stats && stats.success;
       container.classList.add('ended');
@@ -2898,6 +2930,7 @@
           if (u) escapeUnit(en.id);
         }
       });
+      if (interpolatedRT) syncRenderVision(now(), true);
       if (finalState.hostage && finalState.hostage.status === 'dead') markDown('HOSTAGE');
       if (finalState.hvt) {
         if (finalState.hvt.status === 'captured') {
@@ -2941,7 +2974,8 @@
     if (RT_SESSION) {
       syncRenderPoses(true);
       syncState(state);
-      updateFog(true);
+      if (interpolatedRT) syncRenderVision(now(), true);
+      else updateFog(true);
     }
 
     return {

@@ -390,4 +390,56 @@ try {
 assert.equal(container.childElementCount, 0, 'destroy removes the SVG');
 assert.equal(wrap.querySelectorAll('.tac-floor-btn').length, 0, 'destroy removes the floor rail');
 assert.equal(browser.pending(), 0, 'destroy cancels outstanding frames and effect timers');
-console.log('PASS tacview overview, floor selection and transient shot feedback');
+// Keep the complete snapshot fixed while the render clock advances. This catches
+// regressions where polygons follow the slower snapshot instead of each pose.
+const liveBrowser = makeBrowser();
+const liveWrap = new Element('div');
+const liveContainer = liveWrap.appendChild(new Element('div'));
+let livePose = [0, 26, 36, 0];
+const liveSnap = { ...snap, operators: [op('alpha', 26, 36, 0)] };
+const liveView = liveBrowser.tac.create(liveContainer, {
+  hold: true,
+  snapshot: () => liveSnap,
+  renderPoses(visit) {
+    visit('alpha', ...livePose);
+    for (const e of liveSnap.enemies) visit(e.id, e.floor, e.x, e.y, e.facing);
+  }
+}, { primaryEntry: entry.id }, mission);
+try {
+  const marker = liveContainer.querySelector('.tac-unit.op');
+  const weapon = marker.querySelector('.tac-weapon');
+  const fogMask = liveContainer.querySelector('.tac-fog-vision');
+  for (let i = 1; i <= 8; i++) {
+    livePose = [0, 26 + i / 4, 36, i * 0.04];
+    liveBrowser.advance(16);
+    liveView.syncRenderPoses(false);
+    liveView.syncRenderVision(1000 + i * 16);
+    const points = liveContainer.querySelector('.tac-vision-cone').getAttribute('points');
+    assert.equal(marker.style.transform, `translate(${livePose[1]}px, 36px)`);
+    assert.equal(points.split(' ')[0], `${livePose[1]},36`);
+    assert.equal(points, fogMask.querySelector('polygon').getAttribute('points'));
+    const [x, y] = points.split(' ')[10].split(',').map(Number);
+    const deg = Number(weapon.getAttribute('transform').slice(7, -1));
+    assert(Math.abs(Math.atan2(y - 36, x - livePose[1]) * 180 / Math.PI - deg) < 0.1);
+  }
+  const aimAtPause = weapon.getAttribute('transform');
+  liveView.handleEvent({ kind: 'engage', opId: 'alpha', targetId: 'guard', shots: 1, result: 'hit' });
+  liveView.setFrozen(true);
+  assert.equal(weapon.getAttribute('transform'), aimAtPause, 'shot playback keeps the operator aim from the interpolated pose');
+  liveBrowser.advance(200);
+  liveView.syncRenderVision(1328);
+  assert.equal(weapon.getAttribute('transform'), aimAtPause);
+  liveView.setFrozen(false);
+  livePose = [1, 42, 44, 0];
+  liveView.syncRenderPoses(false);
+  liveView.syncRenderVision(1344);
+  assert.equal(marker.style.visibility, 'hidden', 'departed floor marker vanishes before the next snapshot');
+  assert.equal(liveContainer.querySelector('.tac-vision-cone'), null);
+  liveSnap.operators[0] = op('alpha', 42, 44, 1);
+  liveView.setViewFloor(1);
+  assert.equal(marker.style.visibility, '');
+  assert.equal(marker.style.transform, 'translate(42px, 44px)');
+} finally {
+  liveView.destroy();
+}
+console.log('PASS tacview overview, interpolated vision, floor selection and transient shot feedback');

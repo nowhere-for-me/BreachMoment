@@ -1865,10 +1865,11 @@
   function rtFrame(ts) {
     var pb = state.playback;
     if (!pb || !pb.rt || pb.done) return;
-    var dt = (ts - pb.lastTs) / 1000;
+    var dt = pb.lastTs ? (ts - pb.lastTs) / 1000 : 0;
     pb.lastTs = ts;
-    if (!(dt > 0)) dt = 0;
-    if (dt > 0.3) dt = 0.05;   /* 后台切回/断帧保护，防大步跳变 */
+    // Keep ordinary 30/60/120 Hz stepping. Discard the excess after long stalls
+    // so one delayed frame cannot dump a long segment of movement and effects.
+    dt = Math.max(0, Math.min(dt, 0.05));
 
     var ses = state.rtSession;
     var tac = state.tac;
@@ -1898,8 +1899,8 @@
           }
         });
         renderSkillRail();
+        renderHud();
       }
-      renderHud();
       if (tac && tac.syncState && snapNow) {
         tac.syncState(snapNow);
         /* 收容指令以引擎为准：目标被打死/站起来时引擎自己撤销，界面跟着撤；

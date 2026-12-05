@@ -103,11 +103,17 @@ try {
             const { session } = window.CQB_RT;
             const map = document.querySelector('#tac-view');
             const ops = [...map.querySelectorAll('.tac-unit.op')];
+            const weapons = new Map(ops.map(op => [op, op.querySelector('.tac-weapon')]));
+            const readPoint = value => (value.match(/-?\d+(?:\.\d+)?/g) || []).slice(0, 2).map(Number);
             let childChanges = 0;
             let attributeWrites = 0;
             let movingFrames = 0;
             let stalledBetweenMoves = 0;
             let priorPose = [];
+            let matchedCones = 0, mismatchedCones = 0, mismatchedMasks = 0;
+            const masks = new Map();
+            let maxConeGap = 0, maxConeAngle = 0;
+            const jumps = [];
             const moved = ops.map(() => [false, false]);
             const observer = new MutationObserver(records => {
               for (const record of records) {
@@ -123,7 +129,8 @@ try {
               let start, last;
               const sample = ts => {
                 if (start === undefined) start = ts;
-                if (last !== undefined) times.push(ts - last);
+                const delta = ts - last;
+                if (last !== undefined) times.push(delta);
                 last = ts;
                 const pose = ops.map(op => op.style.opacity === '0' ? '' : op.style.transform);
                 for (let i = 0; i < pose.length; i++) {
@@ -132,6 +139,41 @@ try {
                   if (changed && !moved[i][0] && moved[i][1]) stalledBetweenMoves++;
                   moved[i][1] = moved[i][0];
                   moved[i][0] = changed;
+                }
+                for (let i = 0; i < pose.length; i++) {
+                  if (!pose[i] || !priorPose[i] || pose[i] === priorPose[i]) continue;
+                  const [x, y] = readPoint(pose[i]);
+                  const [px, py] = readPoint(priorPose[i]);
+                  jumps.push(Math.hypot(x - px, y - py));
+                }
+                const unmatched = new Set(ops.filter(op => op.style.opacity !== '0'));
+                masks.clear();
+                for (const mask of map.querySelectorAll('.tac-fog-vision polygon[data-id]')) {
+                  masks.set(mask.getAttribute('data-id'), mask.getAttribute('points'));
+                }
+                for (const cone of map.querySelectorAll('.tac-vision-cone')) {
+                  const pts = cone.getAttribute('points').split(' ');
+                  const [x, y] = pts[0].split(',').map(Number);
+                  const direction = pts[10]?.split(',').map(Number);
+                  const id = cone.getAttribute('data-id');
+                  if (id && masks.get(id) !== cone.getAttribute('points')) mismatchedMasks++;
+                  let best, gap = Infinity;
+                  for (const op of unmatched) {
+                    if (id && id !== op.getAttribute('data-id')) continue;
+                    const [ox, oy] = readPoint(op.style.transform);
+                    const d = Math.hypot(x - ox, y - oy);
+                    if (d < gap) { best = op; gap = d; }
+                  }
+                  if (!best) continue;
+                  unmatched.delete(best);
+                  matchedCones++;
+                  maxConeGap = Math.max(maxConeGap, gap);
+                  if (gap > 0.025) mismatchedCones++;
+                  if (direction && Math.hypot(direction[0] - x, direction[1] - y) > 0.2) {
+                    const angle = Number(weapons.get(best).getAttribute('transform').slice(7, -1));
+                    const centerAngle = Math.atan2(direction[1] - y, direction[0] - x) * 180 / Math.PI;
+                    maxConeAngle = Math.max(maxConeAngle, Math.abs(((angle - centerAngle + 540) % 360) - 180));
+                  }
                 }
                 priorPose = pose;
                 if (ts - start < duration) requestAnimationFrame(sample);
@@ -142,7 +184,10 @@ try {
             observer.disconnect();
             frames.sort((a, b) => a - b);
             const at = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(1));
-            return { p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), delayedFrames: frames.filter(t => t > 25).length,
+            jumps.sort((a, b) => a - b);
+            const jump95 = Number((jumps[Math.ceil(jumps.length * .95) - 1] || 0).toFixed(3));
+            return { jump95, matchedCones, mismatchedCones, mismatchedMasks,
+              maxConeGap: +maxConeGap.toFixed(3), maxConeAngle: +maxConeAngle.toFixed(1), p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), delayedFrames: frames.filter(t => t > 25).length,
               frames: frames.length, movingFrames, stalledBetweenMoves, childChanges, attributeWrites,
               fireEvents: window.benchFireEvents - fireAtStart, gameSeconds: +(session.elapsed() - elapsed).toFixed(2), done: session.done() };
           }, duration);

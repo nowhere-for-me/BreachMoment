@@ -1635,7 +1635,9 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .tac-view > .tac-map-svg,
 .tac-view > .tac-fog-svg { will-change: transform; }
 .tac-live-svg .tac-unit { pointer-events: auto; }
-#screen-tac .tac-wrap::after { display: none; }
+.tac-live-svg .tac-unit.op { transition: none; }
+#screen-tac .tac-wrap::after,
+body[data-screen="tac"] .grain { display: none; }
 
 /* 画幅暗角：不动地图本身，只在容器上压一层，避免 SVG 里多几十个节点 */
 .tac-view::after {
@@ -3894,10 +3896,9 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 .sv em { font-style: normal; color: var(--ink-dim); }/* ---------- 实时视野与战争迷雾 ---------- */
 .tac-fog,
 .tac-vision { pointer-events: none; }
-.tac-vision { opacity: 0.78; }
 .tac-vision-cone {
-  fill: rgba(230, 196, 127, 0.048);
-  stroke: rgba(230, 196, 127, 0.22);
+  fill: rgba(230, 196, 127, 0.038);
+  stroke: rgba(230, 196, 127, 0.172);
   stroke-width: 0.15;
   stroke-dasharray: 1.2 1.2;
 }

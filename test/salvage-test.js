@@ -73,7 +73,8 @@ const rrSniper = RUN.rerollRecruitBatch(m2, 'B4');
 check('狙击支援刷新仍保留同职业与批次类型', rrSniper.batch.sniper && !rrSniper.batch.elite &&
   rrSniper.batch.candidates.every(c => c.cls === 'sniper'));
 m2.intel = 0;
-const rr4 = RUN.rerollRecruitBatch(m2, 'B1');
+// B1 can randomly become an elite batch on reroll; B4 is always non-elite.
+const rr4 = RUN.rerollRecruitBatch(m2, 'B4');
 check('情报点不足拒绝', !!rr4 && rr4.error === 'intel');
 check('失败不扣点', m2.intel === 0);
 

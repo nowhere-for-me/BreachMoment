@@ -135,7 +135,7 @@ try {
     await click('[data-prep-posture="rescue"]');
     await click('#btn-plan-cancel');
     await page.waitForSelector('#screen-home.active');
-    assert.match(await page.$eval('#lobby-squad-name', e => e.innerText), /本场编成/);
+    assert.match(await page.$eval('#lobby-squad-name', e => e.textContent), /本场编成/);
     assert.deepEqual(await lobbyIds(), ['test-2', 'test-3', 'test-4', 'test-0']);
     await page.setViewport({ width: 568, height: 320, isMobile: true, hasTouch: true });
     await confirm();

@@ -56,8 +56,18 @@ try {
   await page.waitForSelector('#screen-home.active');
   await click('#screen-home.active #btn-adjust-prep');
   await page.waitForSelector('#screen-plan.active');
-  for (let i = 0; i < 3; i++) await click('#btn-plan-go');
-  await click('[data-prep-launch]');
+  async function currentPrepStep() {
+    return page.$eval('#prep-progress [aria-current="step"] span', el => el.textContent);
+  }
+  for (const step of ['队伍', '配装', '战术计划']) {
+    assert.equal(await currentPrepStep(), step);
+    await click('#screen-plan.active #btn-plan-go');
+  }
+  assert.equal(await currentPrepStep(), '确认出击');
+  await click('#btn-prep-prev');
+  assert.equal(await currentPrepStep(), '战术计划');
+  await click('#screen-plan.active #btn-plan-go');
+  await click('#screen-plan.active [data-prep-launch]');
   await page.waitForFunction(() => window.CQB_RT);
   // Exercise the live engine and normal AAR without waiting at playback speed.
   await page.evaluate(() => {

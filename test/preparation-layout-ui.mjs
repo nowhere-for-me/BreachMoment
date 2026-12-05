@@ -57,12 +57,14 @@ try {
         const bounds = el.getBoundingClientRect();
         return [el, ...el.querySelectorAll('*')].filter(item => {
           const r = item.getBoundingClientRect();
+          const collapsed = item.closest('details:not([open])');
+          if (collapsed && item !== collapsed && !item.closest('summary')) return false;
           return r.width && r.height && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1 ||
             r.left < bounds.left - 1 || r.right > bounds.right + 1 || item.scrollHeight - item.clientHeight > 1 ||
             item.scrollWidth - item.clientWidth > 1);
-        }).map(item => [item.className || item.id, item.scrollHeight, item.clientHeight]);
+        }).map(item => [item.className || item.id || item.tagName, item.scrollHeight, item.clientHeight]);
       });
-      if (overflow.length) console.error(await page.$$eval('.prep-member-grid, .prep-notes, .prep-list-head, .prep-postures, .prep-mission, .prep-gear-layout', els => els.filter(el => el.getBoundingClientRect().height).map(el => [el.className, el.getBoundingClientRect().height])));
+      if (overflow.length) console.error(await page.$$eval('.prep-member-grid, .prep-notes, .prep-list-head, .prep-postures, .prep-mission, .prep-gear-layout, .prep-wearers, .prep-stock', els => els.filter(el => el.getBoundingClientRect().height).map(el => [el.className, el.getBoundingClientRect().height])));
       assert.deepEqual(overflow, [], `${width}×${height} ${label}: ${JSON.stringify(overflow)}`);
     }
     if (await page.$('.tb-skip')) await click('.tb-skip');
@@ -102,9 +104,9 @@ try {
     await click('[data-prep-posture="rescue"]');
     await fits('#screen-plan', 'postures');
     await click('#btn-plan-go');
-    await page.waitForSelector('.prep-confirm-modal', { visible: true });
-    await fits('.prep-confirm-modal', 'confirmation');
-    await click('[data-prep-review]');
+    await page.waitForSelector('#screen-plan.active .prep-confirm-body', { visible: true });
+    await fits('#screen-plan', 'confirmation');
+    await click('#btn-prep-prev');
     await click('[data-prep-step="1"]');
     assert.equal(await page.$eval(`[data-prep-item="${item}"]`, el => el.getAttribute('aria-pressed')), 'true');
     await click('[data-prep-clear]');

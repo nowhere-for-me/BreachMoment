@@ -107,7 +107,7 @@
           </nav>
           <div id="lobby-loot" class="ts-loot"></div>
           <button id="btn-adjust-prep" class="ts-tab" type="button">调整整备</button>
-          <button id="btn-deploy" class="btn primary ts-cta" aria-describedby="lobby-note">出击</button>
+          <button id="btn-deploy" class="btn primary ts-cta" aria-describedby="lobby-note">准备出击</button>
         </div>
         <p id="lobby-note" role="status" hidden></p>
       </footer>
@@ -124,11 +124,13 @@
           <button class="icon-btn theme-btn" data-theme-toggle aria-label="切换浅色模式" aria-pressed="false" title="切换浅色模式"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="th-sun"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7M3.2 3.2l1.2 1.2M11.6 11.6l1.2 1.2M12.8 3.2l-1.2 1.2M4.4 11.6l-1.2 1.2"/></g><path class="th-moon" d="M10.9 2.3a5.7 5.7 0 1 0 2.8 9.9 6.3 6.3 0 0 1-2.8-9.9z"/></svg></button>
         </div>
       </header>
+      <nav id="prep-progress" class="prep-progress" aria-label="战前整备步骤"></nav>
       <div id="plan-body"></div>
       <div class="sticky-cta">
-        <button id="btn-plan-cancel" class="btn ghost">返回大厅</button>
+        <button id="btn-plan-cancel" class="btn ghost" type="button">返回大厅</button>
+        <button id="btn-prep-prev" class="btn ghost" type="button" hidden>上一步</button>
         <p id="prep-feedback" class="prep-feedback" role="status" aria-live="polite"></p>
-        <button id="btn-plan-go" class="btn primary">下一步</button>
+        <button id="btn-plan-go" class="btn primary" type="button">下一步</button>
       </div>
     </section>
 

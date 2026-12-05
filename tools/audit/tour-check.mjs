@@ -134,17 +134,20 @@ for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'small-land', w: 568, 
   await holeCovers(page, '#btn-deploy', '第 4 步');
   if (SHOTS) await page.screenshot({ path: OUT + '/tour-4-lobby-' + vp.tag + '.png' });
 
-  /* 5. 下一步打开出击确认页 */
+  /* 5. 下一步打开队伍页，依次确认战前整备 */
   await page.evaluate(() => document.querySelector('.tb-next').click());
   await sleep(2400);
   st = await tourState(page);
-  ok(st.screen === 'home' && !!await page.$('#modal-root.open .prep-confirm-modal'), '出击后打开确认页', st.screen);
+  ok(st.screen === 'plan' && !!await page.$('[data-prep-step="0"][aria-current="step"]'), '准备出击打开队伍页', st.screen);
   ok(/确认出击/.test(st.title), '第 5 步讲确认出击', st.title);
+  for (let step = 0; step < 3; step++) {
+    await page.locator('#screen-plan.active #btn-plan-go').setTimeout(8000).click();
+  }
   if (SHOTS) await page.screenshot({ path: OUT + '/tour-5-plan-' + vp.tag + '.png' });
 
   /* 6. 确认出击后自动进入观战指引 */
-  const launch = page.locator('#modal-root.open [data-prep-launch]').setTimeout(8000);
-  const risk = await page.$('#modal-root.open [data-prep-risk]');
+  const launch = page.locator('#screen-plan.active [data-prep-launch]').setTimeout(8000);
+  const risk = await page.$('#screen-plan.active [data-prep-risk]');
   if (risk) await risk.click();
   await launch.click();
   await sleep(2800);

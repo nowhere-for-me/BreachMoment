@@ -590,7 +590,7 @@
 
   /* ---------- 行动大厅 ---------- */
   /* v3.0（步骤 5）：路线图废弃。一次行动 = 一场随机多层战斗，
-     大厅只呈现「当前行动 + 出击小队」，出击即进战斗。 */
+     大厅呈现当前行动和推荐小队，从战前整备确认后进战斗。 */
   function ensureLobbyRun() {
     if (state.run && state.run.status === 'active' && state.run.single) return state.run;
     /* 旧 6 层路线存档不兼容 v3.0 主流程：作废行动，保留角色池/情报/蓝图 */
@@ -652,7 +652,7 @@
 
     var deploy = $('btn-deploy');
     deploy.disabled = !canDeploy;
-    deploy.textContent = active ? '出击' : '新的行动';
+    deploy.textContent = active ? '准备出击' : '新的行动';
     $('btn-adjust-prep').hidden = !active;
     var note = $('lobby-note');
     var issue = rosterCheck && !rosterCheck.ok ? '确认前请调整整备：' + rosterCheck.errors[0] : '';
@@ -736,7 +736,7 @@
     return String(run.id) + '|' + (run.node ? run.node.id : 'OP-' + run.id + '-1');
   }
 
-  function openNodeMission(node, review) {
+  function openNodeMission(node) {
     var run = state.run;
     if (!run || state.ordering) return;
     node = node || run.node;
@@ -767,9 +767,9 @@
     state.prepDraft.step = 0;
     state.prepDraft.completed = 0;
     state.prepPages = [0, 0];
+    state.prepOpId = null;
     state.sim = null;
-    if (review) openDeploymentReview();
-    else openPlan();
+    openPlan();
   }
 
   /* 程序化侦察预览（步骤 5 · 决策 #15）：逐层平面 + 入口 / 楼梯井 / 暗区 / 敌情区间。
@@ -1151,23 +1151,24 @@
     var hp = DATA.operatorMaxHp(c, injury);
     var reason = picked && blocked ? '移除失效队员' : support ? '场外支援' : blocked ? (c.status === 'kia' ? '已阵亡' : '不可出战') : '';
     return '<button class="prep-member' + (picked ? ' selected' : '') + '" data-prep-member="' + esc(c.id) + '" aria-pressed="' + picked + '"' + (blocked && !picked ? ' disabled' : '') + '>' +
-      '<img src="' + portraitSrc(c) + '" alt=""' + portraitStyle(c) + '>' +
+      '<span class="prep-member-portrait"><img src="' + portraitSrc(c) + '" alt=""' + portraitStyle(c) + '>' +
+      (picked && !blocked ? '<span class="prep-slot" aria-label="顺位 ' + (slot + 1) + '">' + (slot + 1) + '</span>' : '') + '</span>' +
       '<span class="prep-member-body"><strong>' + esc(c.codename || c.name) + (c.elite ? ' <small class="prep-elite">精英</small>' : '') + '</strong>' +
       '<span>' + esc(c.role) + ' · Lv.' + (c.level || 1) + '</span>' +
       '<span class="prep-member-vitals">生命 ' + hp + (injury ? ' · 旧伤 ' + injury : '') + '</span>' +
-      (reason ? '<span class="prep-selection">' + reason + '</span>' : '') + '</span>' +
-      (picked && !blocked ? '<span class="prep-slot" aria-label="顺位 ' + (slot + 1) + '">' + (slot + 1) + '</span>' : '') + '</button>';
+      (reason ? '<span class="prep-selection">' + reason + '</span>' : '') + '</span></button>';
   }
 
-  function preparationValidation() {
+  var PREP_TITLES = ['队伍', '配装', '战术计划', '确认出击'];
+  var PREP_REVIEW = PREP_TITLES.length - 1;
+
+  function preparationValidation(step) {
     var d = state.prepDraft;
-    if (!d) return { ok: false, errors: ['准备草稿无效'] };
-    // 第一页只验证选人，库存变动时仍能进入装备页修正。
-    if (d.step === 0) {
-      var rosterOnly = JSON.parse(JSON.stringify(d));
-      rosterOnly.specials = {};
-      rosterOnly.posture = 'stealth';
-      return PREP.validate(rosterOnly, state.meta, state.run);
+    // 队伍和配装只验证当前选择，允许在战术页修正旧草稿中的方针。
+    if (step < 2) {
+      var draft = Object.assign({}, d, { posture: 'stealth' });
+      if (step === 0) draft.specials = {};
+      return PREP.validate(draft, state.meta, state.run);
     }
     return PREP.validate(d, state.meta, state.run);
   }
@@ -1185,18 +1186,25 @@
     };
   }
 
-  function renderPreparation() {
+  function renderPreparation(options) {
     var d = state.prepDraft, host = $('plan-body');
     if (!d || !host || !state.mission) return;
-    var titles = ['参战队员', '异常装备', '作战方针'];
-    var validation = preparationValidation();
-    var html = '<div class="prep-progress" aria-label="战前整备步骤">' + titles.map(function (title, i) {
-      return '<button class="prep-step' + (d.step === i ? ' current' : '') + (i < d.step ? ' done' : '') + '" data-prep-step="' + i + '"' + (i > d.completed ? ' disabled' : '') + (d.step === i ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b><span>' + title + '</span></button>';
-    }).join('') + '</div>';
+    options = options || {};
+    var validation = preparationValidation(d.step);
+    var review;
+    var html = '';
+    $('prep-progress').innerHTML = PREP_TITLES.map(function (title, i) {
+      return '<button type="button" class="prep-step' + (d.step === i ? ' current' : '') + (i < d.step ? ' done' : '') +
+        '" data-prep-step="' + i + '"' + (i > d.completed ? ' disabled' : '') +
+        (d.step === i ? ' aria-current="step"' : '') + '><b aria-hidden="true">' + (i + 1) + '</b><span>' + title + '</span></button>';
+    }).join('');
     $('prep-context').textContent = RUN.difficultyById(state.run.difficulty).name + ' · ' + ((state.mission.floors || []).length || 1) + ' 层';
     if (d.step === 0) {
       var notes = '<p class="prep-note">新行动按队员伤势和污染预选编成，可手动调整。</p>';
-      if (state.mission.contentBrief) notes += '<p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p>';
+      if (state.mission.contentBrief) {
+        var briefOpen = options.keepScroll && host.querySelector('.prep-brief[open]');
+        notes += '<details class="prep-brief"' + (briefOpen ? ' open' : '') + '><summary>任务简报</summary><p class="prep-note" data-content-brief>' + esc(state.mission.contentBrief) + '</p></details>';
+      }
       if (state.mission.echoFloor != null) notes += '<p class="prep-note">' + esc('F' + (state.mission.echoFloor + 1) + ' · 回声壳信号。' + RUN.ECHO.hint) + '</p>';
       var sniper = RUN.sniperOf(state.meta);
       if (sniper) notes += '<p class="prep-note">场外狙击 · ' + esc(sniper.codename || sniper.name) + '</p>';
@@ -1228,7 +1236,7 @@
         '" data-prep-item="" aria-pressed="' + !d.specials[selectedOp] + '">不携带</button>' + gearPage.nav + '</div>';
       html += items.length ? '<div class="prep-items">' + gearPage.cards + '</div>' : '<p class="prep-empty">暂无异常装备，可直接进入下一步。</p>';
       html += '</div></div>';
-    } else {
+    } else if (d.step === 2) {
       prepPreview();
       var preview = ENGINE.validatePlan(state.mission, state.plan, state.loadout, { realtime: true });
       var summary = planSummaryRows().filter(function (row) { return row.k === '随身装备'; })[0];
@@ -1247,14 +1255,28 @@
       html += '<div class="prep-postures">' + RUN.POSTURES.map(function (p) {
         return '<button class="prep-posture' + (d.posture === p.id ? ' selected' : '') + '" data-prep-posture="' + p.id + '" aria-pressed="' + (d.posture === p.id) + '"><strong>' + esc(p.name) + '</strong><span>' + esc(p.desc) + '</span><em>' + esc(p.detail) + '</em></button>';
       }).join('') + '</div><div class="prep-mission"><strong>任务：' + esc(state.mission.objective ? state.mission.objective.title : state.mission.op || '现场行动') + '</strong><p>' + esc(toolText) + '</p>' + routeBrief + '<p>' + esc(summary.v) + ' · 装备点 ' + RUN.costOf(state.loadout) + ' / ' + budget + '</p>' + (!preview.ok ? '<p>' + esc(preview.errors[0]) + '</p>' : '') + '</div>';
+    } else {
+      review = preparationReview();
+      html = review.html;
     }
+
+    var previousScroll = host.scrollTop;
     host.innerHTML = html;
-    host.scrollTop = 0;
-    prepNotice(validation.ok ? '' : validation.errors[0]);
+    host.scrollTop = options.keepScroll ? previousScroll : 0;
+    prepNotice(review ? review.issue : (validation.ok ? '' : validation.errors[0]));
     $('btn-plan-back').setAttribute('aria-label', d.step ? '上一步' : '返回大厅');
-    $('btn-plan-cancel').textContent = '返回大厅';
-    $('btn-plan-go').textContent = d.step === 2 ? '确认方案' : '下一步';
-    $('btn-plan-go').disabled = !validation.ok || state.ordering;
+    $('btn-prep-prev').hidden = d.step === 0;
+    var go = $('btn-plan-go');
+    go.textContent = review ? '确认出击' : '下一步';
+    go.toggleAttribute('data-prep-launch', !!review);
+    go.disabled = state.ordering || (review ? !!review.issue || review.alerts.length > 0 : !validation.ok);
+    if (review) bindPreparationReview(host, go, review);
+    else go.onclick = function () { AUDIO.click(); goToPreparationStep(d.step + 1); };
+    if (options.focus) {
+      var focus = $(options.focus === 'step' ? 'prep-progress' : 'plan-body').querySelector(
+        options.focus === 'step' ? '[aria-current="step"]' : options.focus);
+      if (focus) focus.focus({ preventScroll: true });
+    }
     savePreparation();
   }
 
@@ -1267,24 +1289,27 @@
   function preparationBack() {
     if (state.ordering) return;
     if (state.prepDraft && state.prepDraft.step > 0) {
-      state.prepDraft.step--;
-      renderPreparation();
+      goToPreparationStep(state.prepDraft.step - 1);
     } else {
       leavePreparation();
     }
   }
 
-  function preparationNext() {
-    if (state.ordering || !state.prepDraft) return;
-    var validation = preparationValidation();
-    if (!validation.ok) { prepNotice(validation.errors[0]); return; }
-    if (state.prepDraft.step < 2) {
-      state.prepDraft.step++;
-      state.prepDraft.completed = Math.max(state.prepDraft.completed, state.prepDraft.step);
-      renderPreparation();
-      return;
+  function goToPreparationStep(step) {
+    var d = state.prepDraft;
+    if (state.ordering || !d || step < 0 || step > PREP_REVIEW || step === d.step) return;
+    // A direct jump after editing must still validate every intervening page.
+    for (var i = d.step; i < step; i++) {
+      var validation = preparationValidation(i);
+      if (!validation.ok) {
+        if (i !== d.step) goToPreparationStep(i);
+        prepNotice(validation.errors[0]);
+        return;
+      }
     }
-    openDeploymentReview();
+    d.step = step;
+    d.completed = Math.max(d.completed, step);
+    renderPreparation({ focus: 'step' });
   }
 
   function deploymentCheck() {
@@ -1299,9 +1324,7 @@
     return planCheck.ok ? '' : planCheck.errors[0] || '自动方案生成失败。';
   }
 
-  function openDeploymentReview(focusDifficulty) {
-    var origin = currentScreen();
-    if (state.ordering || (origin !== 'home' && origin !== 'plan')) return;
+  function preparationReview() {
     var d = state.prepDraft;
     var issue = deploymentCheck();
     var roster = draftRoster();
@@ -1338,71 +1361,52 @@
       return '<button type="button" class="btn ghost" data-review-difficulty="' + esc(difficulty.id) +
         '" aria-pressed="' + (difficulty.id === currentDifficulty) + '" title="' + esc(difficulty.desc) + '">' + esc(difficulty.name) + '</button>';
     }).join('');
-    openModal('<div class="prep-confirm-body"><h3 id="prep-confirm-title">出击确认</h3>' +
+    var html = '<div class="prep-confirm-body">' +
       '<div class="prep-confirm-difficulty" role="group" aria-label="行动难度"><strong>行动难度</strong>' + difficultyButtons + '</div>' +
-      '<p><strong>任务目标</strong> · ' + esc(objective) + '</p><p><strong>出击名单</strong> · ' + roster.length + '/4</p>' +
-      (rows ? '<ul class="prep-confirm-list">' + rows + '</ul>' : '') +
-      '<p><strong>自动配发</strong> · ' + esc(gear.join(' / ')) + '</p>' + riskBox +
-      '<p class="prep-feedback" role="status" data-prep-launch-feedback' + (issue ? '' : ' hidden') + '>' + esc(issue) + '</p></div>' +
-      '<div class="modal-actions"><button type="button" class="btn ghost" data-prep-review>' +
-      (origin === 'home' ? '返回大厅' : '返回整备') + '</button>' +
-      (origin === 'home' ? '<button type="button" class="btn ghost" data-review-adjust>调整整备</button>' : '') +
-      '<button type="button" class="btn primary" data-prep-launch' + (issue || alerts.length ? ' disabled' : '') + '>确认出击</button></div>', function (modal) {
-      modal.classList.add('prep-confirm-modal');
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-labelledby', 'prep-confirm-title');
-      modal.querySelector('[data-prep-review]').onclick = closeModal;
-      var adjust = modal.querySelector('[data-review-adjust]');
-      if (adjust) adjust.onclick = function () { closeModal(); openPlan(); };
-      var launch = modal.querySelector('[data-prep-launch]');
-      var risk = modal.querySelector('[data-prep-risk]');
-      var riskKey = JSON.stringify(risks);
-      modal.querySelectorAll('[data-review-difficulty]').forEach(function (button) {
-        var id = button.getAttribute('data-review-difficulty');
-        button.onclick = function () {
-          if (!modal.isConnected || !modal.parentNode.classList.contains('open') ||
-              state.ordering || currentScreen() !== origin || state.prepDraft !== d || id === currentDifficulty) return;
-          AUDIO.click();
-          if (!RUN.changeRunDifficulty(state.run, id, contentUpdates.content())) {
-            var feedback = modal.querySelector('[data-prep-launch-feedback]');
-            feedback.hidden = false;
-            feedback.textContent = '暂时无法切换难度，请重试。';
-            return;
-          }
-          state.node = state.run.node;
-          state.mission = RUN.missionForNode(state.run, state.node, { autonomy: true });
-          state.settings.difficulty = id;
-          saveSettings();
-          savePreparation();
-          renderLobby();
-          if (origin === 'plan') renderPreparation();
-          openDeploymentReview(true);
-        };
-      });
-      if (risk) risk.onchange = function () { launch.disabled = !risk.checked; };
-      launch.onclick = function () {
-        if (!modal.parentNode || !modal.parentNode.classList.contains('open') || launch.disabled ||
-            state.ordering || currentScreen() !== origin || state.prepDraft !== d) return;
-        var currentRisks = PREP.deploymentRisks(d, state.meta, state.run);
-        if (JSON.stringify(currentRisks) !== riskKey || (risk && !risk.checked)) { openDeploymentReview(); return; }
-        var error = confirmExecution();
-        if (error) {
-          var feedback = modal.querySelector('[data-prep-launch-feedback]');
-          feedback.hidden = false;
-          feedback.textContent = error;
-        }
-      };
-      var focus = focusDifficulty ? '[data-review-difficulty][aria-pressed="true"]' : '[data-prep-review]';
-      modal.querySelector(focus).focus();
-    });
+      '<div class="prep-confirm-grid"><div class="prep-confirm-card"><strong>出击名单 · ' + roster.length + '/4</strong>' +
+      (rows ? '<ul class="prep-confirm-list">' + rows + '</ul>' : '') + '</div>' +
+      '<dl class="prep-confirm-card prep-confirm-intel">' +
+      '<dt>任务目标</dt><dd>' + esc(objective) + '</dd>' +
+      '<dt>作战方针</dt><dd>' + esc(RUN.postureById(d.posture).name) + '</dd>' +
+      '<dt>自动配发</dt><dd>' + esc(gear.join(' / ')) + '</dd></dl></div>' + riskBox + '</div>';
+    return { html: html, issue: issue, alerts: alerts, riskKey: JSON.stringify(risks) };
+  }
+
+  function bindPreparationReview(host, launch, review) {
+    var d = state.prepDraft;
+    var risk = host.querySelector('[data-prep-risk]');
+    if (risk) risk.onchange = function () { launch.disabled = !risk.checked; };
+    launch.onclick = function () {
+      if (launch.disabled || state.ordering || currentScreen() !== 'plan' || state.prepDraft !== d || d.step !== PREP_REVIEW) return;
+      var currentRisks = PREP.deploymentRisks(d, state.meta, state.run);
+      if (JSON.stringify(currentRisks) !== review.riskKey || (risk && !risk.checked)) {
+        renderPreparation({ focus: 'step' });
+        return;
+      }
+      AUDIO.click();
+      var error = confirmExecution();
+      if (error) prepNotice(error);
+    };
+  }
+
+  function changePreparationDifficulty(id) {
+    if (id === RUN.difficultyById(state.run.difficulty).id) return;
+    if (!RUN.changeRunDifficulty(state.run, id, contentUpdates.content())) {
+      prepNotice('暂时无法切换难度，请重试。');
+      return;
+    }
+    state.node = state.run.node;
+    state.mission = RUN.missionForNode(state.run, state.node, { autonomy: true });
+    state.settings.difficulty = id;
+    saveSettings();
+    renderPreparation({ keepScroll: true, focus: '[data-review-difficulty][aria-pressed="true"]' });
   }
 
   function openPlan() {
     if (!state.mission || !state.prepDraft) return;
     resetOrderSequence();
-    renderPreparation();
     showScreen('plan');
+    renderPreparation({ focus: 'step' });
   }
 
 
@@ -4245,7 +4249,7 @@
         target: '#btn-deploy',
         side: ['left', 'up'],
         title: '情报卡与出击',
-        body: '左侧显示本场推荐出击名单。点「出击」查看确认页。想换人或配装时，点「调整整备」。',
+        body: '左侧显示本场推荐出击名单。点「准备出击」进入战前整备，可保留推荐编成或手动调整。',
         nextDo: function () {
           var b = $('btn-deploy');
           if (b && !b.disabled) b.click();
@@ -4255,7 +4259,7 @@
         noHole: true,
         dock: 'top',
         title: '确认出击',
-        body: '确认任务、名单和装备后即可观战。出现缺员或重伤时，先确认风险。',
+        body: '依次检查队伍、配装和战术计划，再确认出击。出现缺员或重伤时，先确认风险。',
         pass: true,
         waitFor: function () { return currentScreen() === 'tac'; }
       },
@@ -4336,8 +4340,8 @@
         '</div>' +
         '<div class="help-section">' +
           '<h4>行动大厅</h4>' +
-          '<p>大厅预览当前编成。点「战前整备」，依次选择<b>参战队员 → 异常装备 → 作战方针</b>，最后确认出击。每次新战斗都要经过三步；同一场的楼层切换不重复整备。' +
-          '<em>每次「出击确认」都可切换行动难度：影响敌量、敌命中/伤害/射速/血量、暗区概率、增援强度，以及经验与回收。</em></p>' +
+          '<p>大厅预览当前编成。「准备出击」与「调整整备」都会打开<b>队伍 → 配装 → 战术计划 → 确认出击</b>。同一场的楼层切换不重复整备。' +
+          '<em>「确认出击」页可切换本场难度：影响敌量、敌命中/伤害/射速/血量、暗区概率、增援强度，以及经验与回收。</em></p>' +
         '</div>' +
         '<div class="help-section">' +
           '<h4>全托管：只在战前说话</h4>' +
@@ -4569,8 +4573,7 @@
     if (state.ordering) return true;
     var modal = $('modal-root');
     if (modal && modal.getAttribute('aria-hidden') === 'false') {
-      var cancel = modal.querySelector('[data-prep-review]');
-      if (cancel || modal.querySelector('[data-close-settings]')) { closeModal(); return true; }
+      if (modal.querySelector('[data-close-settings]')) { closeModal(); return true; }
       if (currentScreen() === 'plan') { closeModal(); return true; }
       return false;
     }
@@ -4636,11 +4639,11 @@
             if (!run) { toast('没有可部署的队员'); return; }
             state.run = run;
             goLobby();
-            openNodeMission(run.node, true);
+            openNodeMission(run.node);
           });
           return;
         }
-        openNodeMission(state.run.node, true);
+        openNodeMission(state.run.node);
       });
     }
 
@@ -4908,10 +4911,18 @@
     });
 
     $('btn-plan-back').addEventListener('click', function () { AUDIO.click(); preparationBack(); });
+    $('btn-prep-prev').addEventListener('click', function () { AUDIO.click(); preparationBack(); });
     $('btn-plan-cancel').addEventListener('click', function () { AUDIO.click(); leavePreparation(); });
 
+    $('prep-progress').addEventListener('click', function (e) {
+      var target = e.target.closest('[data-prep-step]');
+      if (!target || target.disabled || currentScreen() !== 'plan') return;
+      AUDIO.click();
+      goToPreparationStep(Number(target.getAttribute('data-prep-step')));
+    });
+
     $('plan-body').addEventListener('click', function (e) {
-      if (state.ordering || !state.prepDraft) return;
+      if (state.ordering || !state.prepDraft || currentScreen() !== 'plan') return;
       var target = e.target.closest('button');
       if (!target || target.disabled) return;
       var d = state.prepDraft, result;
@@ -4921,28 +4932,21 @@
       else if (target.hasAttribute('data-prep-clear')) d.selectedIds.forEach(function (id) { d.specials[id] = null; });
       else if (target.hasAttribute('data-prep-posture')) d.posture = target.getAttribute('data-prep-posture');
       else if (target.hasAttribute('data-prep-page')) state.prepPages[d.step] += Number(target.getAttribute('data-prep-page'));
-      else if (target.hasAttribute('data-prep-step')) {
-        var step = Number(target.getAttribute('data-prep-step'));
-        if (step > d.completed) return;
-        if (step > d.step && !preparationValidation().ok) { prepNotice(preparationValidation().errors[0]); return; }
-        d.step = step;
+      else if (target.hasAttribute('data-review-difficulty')) {
+        AUDIO.click();
+        changePreparationDifficulty(target.getAttribute('data-review-difficulty'));
+        return;
       } else return;
       if ((!result || result.ok) && target.matches('[data-prep-member], [data-prep-item], [data-prep-clear], [data-prep-posture]')) d.edited = true;
       AUDIO.click();
       var pageDirection = target.getAttribute('data-prep-page');
-      renderPreparation();
+      renderPreparation({ keepScroll: pageDirection === null });
       if (pageDirection !== null) {
         var pages = $('plan-body').querySelector('.prep-pages');
         var next = pages && (pages.querySelector('[data-prep-page="' + pageDirection + '"]:enabled') || pages.querySelector('button:enabled'));
         if (next) next.focus();
       }
       if (result && !result.ok) prepNotice(result.error || (result.errors && result.errors[0]) || '无法完成选择');
-    });
-
-    var planGo = $('btn-plan-go');
-    if (planGo) planGo.addEventListener('click', function () {
-      AUDIO.click();
-      preparationNext();
     });
 
     document.addEventListener('pointerdown', function (e) {

@@ -52,6 +52,34 @@ function check(name, cond, detail) {
 /* ---------- 1. 单场跑通与事件完整性 ---------- */
 console.log('\n== 单场实时模拟 ==');
 const mission = getMission('belfry');
+// A display frame may arrive between fixed ticks. Rendering should advance without another game tick.
+const live = ENGINE.simulate(mission, plan(), loadout(), 'rt-render-1', roster, { realtime: true, hold: true });
+function renderPositions(exact) {
+  const positions = new Map();
+  live.renderPoses((id, floor, x, y) => positions.set(id, { floor, x, y }), exact);
+  return positions;
+}
+let interpolated = false;
+for (let i = 0; i < 500 && !interpolated && !live.done(); i++) {
+  live.step(0.02);
+  const prev = renderPositions(false);
+  const next = renderPositions(true);
+  const movers = [...next].filter(([id, pos]) => {
+    const old = prev.get(id);
+    return pos.floor === old.floor && Math.abs(pos.x - old.x) + Math.abs(pos.y - old.y) > 1e-5;
+  });
+  if (!movers.length) continue;
+  const clock = live.elapsed();
+  live.step(0.01);
+  const mid = renderPositions(false);
+  interpolated = live.elapsed() === clock && movers.every(([id, pos]) => {
+    const old = prev.get(id);
+    return Math.abs(mid.get(id).x - (old.x + pos.x) / 2) < 1e-6 &&
+      Math.abs(mid.get(id).y - (old.y + pos.y) / 2) < 1e-6;
+  });
+  break;
+}
+check('帧间位置插值不推进模拟时钟', interpolated);
 const rt = ENGINE.simulate(mission, plan(), loadout(), 'rt-single-1', roster, { realtime: true });
 check('simulate.valid', rt.valid === true, rt.valid ? '' : JSON.stringify(rt.errors));
 if (rt.valid) {

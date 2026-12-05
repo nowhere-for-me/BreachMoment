@@ -53,7 +53,7 @@ try {
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await page.setViewport({ width: 740, height: 360, isMobile: true, deviceScaleFactor: 2 });
+        await page.setViewport({ width: 740, height: 360, isMobile: true, deviceScaleFactor: Number(process.env.BENCH_DPR || 2) });
         await page.evaluateOnNewDocument((meta, run) => {
           localStorage.setItem('breachMoment.meta.v1', JSON.stringify(meta));
           localStorage.setItem('breachMoment.run.v2', JSON.stringify(run));
@@ -61,7 +61,22 @@ try {
           document.addEventListener('DOMContentLoaded', () => {
             const engine = window.CQBEngine;
             const simulate = engine.simulate;
-            engine.simulate = (mission, plan, loadout, seed, roster, opts) => simulate(mission, plan, loadout, run.seed, roster, opts);
+            engine.simulate = (mission, plan, loadout, seed, roster, opts) => {
+              const result = simulate(mission, plan, loadout, run.seed, roster, opts);
+              const drain = result.drain;
+              if (typeof drain === 'function') {
+                window.benchFireEvents = 0;
+                result.drain = () => {
+                  const events = drain();
+                  for (const event of events) {
+                    if ((event.kind === 'engage' && !['jam', 'dry'].includes(event.result)) ||
+                        event.kind === 'enemyShot' || event.kind === 'wound') window.benchFireEvents++;
+                  }
+                  return events;
+                };
+              }
+              return result;
+            };
           }, { once: true });
         }, meta, run);
         await page.goto(url, { waitUntil: 'load' });
@@ -72,41 +87,70 @@ try {
           for (let step = 0; step < 3; step++) await click('#screen-plan.active #btn-plan-go');
         }
         await click('[data-prep-launch]');
+        const phases = [
+          { phase: 'entry', startAt: 0, duration: 3500 },
+          { phase: 'engagement', startAt: 4, duration: 8000 }
+        ];
         const cdp = await page.createCDPSession();
         const rate = Number(process.env.BENCH_CPU || 6);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-        const stats = await page.evaluate(async () => {
-          const { session } = window.CQB_RT;
-          const map = document.querySelector('#tac-view');
-          let childChanges = 0;
-          let attributeWrites = 0;
-          const observer = new MutationObserver(records => {
-            for (const record of records) {
-              if (record.type === 'attributes') attributeWrites++;
-              else childChanges += record.addedNodes.length + record.removedNodes.length;
-            }
-          });
-          observer.observe(map, { subtree: true, childList: true, attributes: true });
-          const elapsed = session.elapsed();
-          const frames = await new Promise(resolve => {
-            const times = [];
-            let start, last;
-            const sample = ts => {
-              if (start === undefined) start = ts;
-              if (last !== undefined) times.push(ts - last);
-              last = ts;
-              if (ts - start < 8000) requestAnimationFrame(sample);
-              else resolve(times);
-            };
-            requestAnimationFrame(sample);
-          });
-          observer.disconnect();
-          frames.sort((a, b) => a - b);
-          const at = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(1));
-          return { p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), delayedFrames: frames.filter(t => t > 25).length,
-            frames: frames.length, childChanges, attributeWrites, gameSeconds: +(session.elapsed() - elapsed).toFixed(2), done: session.done() };
-        });
-        assert(!stats.done && stats.gameSeconds > 5, 'Battle must advance throughout the sample');
+        for (const { phase, startAt, duration } of phases) {
+          if (startAt) {
+            await page.waitForFunction(t => window.CQB_RT.session.elapsed() >= t,
+              { timeout: 45000, polling: 100 }, startAt);
+          }
+          const stats = await page.evaluate(async duration => {
+            const { session } = window.CQB_RT;
+            const map = document.querySelector('#tac-view');
+            const ops = [...map.querySelectorAll('.tac-unit.op')];
+            let childChanges = 0;
+            let attributeWrites = 0;
+            let movingFrames = 0;
+            let stalledBetweenMoves = 0;
+            let priorPose = [];
+            const moved = ops.map(() => [false, false]);
+            const observer = new MutationObserver(records => {
+              for (const record of records) {
+                if (record.type === 'attributes') attributeWrites++;
+                else childChanges += record.addedNodes.length + record.removedNodes.length;
+              }
+            });
+            observer.observe(map, { subtree: true, childList: true, attributes: true });
+            const elapsed = session.elapsed();
+            const fireAtStart = window.benchFireEvents;
+            const frames = await new Promise(resolve => {
+              const times = [];
+              let start, last;
+              const sample = ts => {
+                if (start === undefined) start = ts;
+                if (last !== undefined) times.push(ts - last);
+                last = ts;
+                const pose = ops.map(op => op.style.opacity === '0' ? '' : op.style.transform);
+                for (let i = 0; i < pose.length; i++) {
+                  const changed = !!pose[i] && !!priorPose[i] && pose[i] !== priorPose[i];
+                  if (changed) movingFrames++;
+                  if (changed && !moved[i][0] && moved[i][1]) stalledBetweenMoves++;
+                  moved[i][1] = moved[i][0];
+                  moved[i][0] = changed;
+                }
+                priorPose = pose;
+                if (ts - start < duration) requestAnimationFrame(sample);
+                else resolve(times);
+              };
+              requestAnimationFrame(sample);
+            });
+            observer.disconnect();
+            frames.sort((a, b) => a - b);
+            const at = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(1));
+            return { p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), delayedFrames: frames.filter(t => t > 25).length,
+              frames: frames.length, movingFrames, stalledBetweenMoves, childChanges, attributeWrites,
+              fireEvents: window.benchFireEvents - fireAtStart, gameSeconds: +(session.elapsed() - elapsed).toFixed(2), done: session.done() };
+          }, duration);
+          assert(!stats.done && stats.gameSeconds >= duration / 1000 - 0.25, 'Battle must advance throughout the sample');
+          if (phase === 'entry') assert(stats.movingFrames > 0, 'Entry sample must show movement');
+          else assert(stats.fireEvents > 0, 'Engagement sample must include active combat');
+          console.log(JSON.stringify({ cwd, round, rate, phase, ...stats }));
+        }
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         await click('#btn-pause');
         await page.waitForFunction(() => document.querySelector('#btn-pause').textContent === '继续');
@@ -119,7 +163,6 @@ try {
         assert.equal(await page.$eval(floorButton, button => button.getAttribute('aria-pressed')), 'true');
         assert.equal(await page.evaluate(() => window.CQB_RT.session.elapsed()), pausedClock);
         assert.deepEqual(errors, []);
-        console.log(JSON.stringify({ cwd, round, rate, ...stats }));
       } finally {
         await context.close();
       }

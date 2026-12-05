@@ -2064,7 +2064,6 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 }
 
 .tac-unit {
-  will-change: transform, opacity;
   transition: opacity 0.25s ease;
 }
 
@@ -2078,8 +2077,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   opacity: 0.55;
 }
 
-/* 掩护组：加粗虚线环 + 外圈光晕，一眼能分出「谁在压枪、谁在动」。
-   ring 半径只比核心大 0.95，会被核心吃掉，虚线要画在 halo 上。 */
+/* 掩护组保留静态虚线环，队员轮换移动时外圈不再闪烁。 */
 .tac-unit.op.covering .tac-op-ring {
   stroke-dasharray: 2 1.3;
   stroke-width: 0.62;
@@ -2091,13 +2089,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   stroke: #dbe8c8;
   stroke-width: 0.55;
   stroke-dasharray: 2 1.3;
-  opacity: 0.9;
-  animation: coverPulse 900ms steps(2) infinite;
-}
-
-@keyframes coverPulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.95; }
+  opacity: 0.65;
 }
 
 .tac-unit.op .tac-core { fill: #8aa473; stroke: #e2ecd7; }

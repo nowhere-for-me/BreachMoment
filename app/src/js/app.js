@@ -1871,25 +1871,20 @@
     if (dt > 0.3) dt = 0.05;   /* 后台切回/断帧保护，防大步跳变 */
 
     var ses = state.rtSession;
+    var tac = state.tac;
     if (ses && !pb.paused) {
-      /* 命中顿帧：渲染层给出剩余毫秒，期间冻结引擎推进。
-         旧版只冻结回放插值层，实时制每帧直驱位置，顿帧实际上没生效。 */
-      var frozen = (state.tac && state.tac.freezeRemaining) ? state.tac.freezeRemaining() : 0;
-      if (frozen <= 0) {
-        ses.step(dt * pb.speed);
-        var evts = ses.drain();
-        for (var i = 0; i < evts.length; i++) rtDeliver(evts[i]);
-      }
+      if (dt > 0) ses.step(dt * pb.speed);
+      if (tac && tac.syncRenderPoses) tac.syncRenderPoses(false);
+      var evts = ses.drain();
+      for (var i = 0; i < evts.length; i++) rtDeliver(evts[i]);
     }
 
     if (ses) pb.hudAcc += dt;
-    /* 逻辑按原步长推进。战术图接收约 30 次快照/秒，单位仍逐帧插值。
-       暂停时只低频同步指令标记与队员状态。 */
-    if (ses && (ts - pb.lastViewAt >= (pb.paused ? 100 : 32) || ses.done())) {
+    /* 地图单位逐帧更新，标签、血条和开火预备态走较低频率的完整快照。 */
+    if (ses && (ts - pb.lastViewAt >= (pb.paused ? 100 : 60) || ses.done())) {
       pb.lastViewAt = ts;
       state.hud.time = ses.elapsed();
       var hudDue = pb.hudAcc >= 0.4;
-      var tac = state.tac;
       var snapNow = hudDue || (tac && tac.syncState) ? ses.snapshot() : null;
       if (hudDue) {
         pb.hudAcc = 0;
@@ -1922,6 +1917,8 @@
         }
       }
     }
+
+    if (tac && tac.syncRenderVision) tac.syncRenderVision(ts);
 
     if (state.rtSession && state.rtSession.done()) {
       finishPlayback(false);

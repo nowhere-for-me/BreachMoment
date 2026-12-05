@@ -4921,6 +4921,32 @@
       enemies.forEach(function (e) { e.fireCd = 1.2 + rng() * 1.6; });
     }
 
+    /* 记录最后一个固定步之前的姿态，供画面按剩余时间插值。 */
+    function rememberRenderPose(unit) {
+      unit.renderX = unit.x;
+      unit.renderY = unit.y;
+      unit.renderFloor = unit.floor || 0;
+      unit.renderFacing = unit.faceShow == null ? (unit.facing || 0) : unit.faceShow;
+    }
+
+    function rtRenderPoses(visit, exact) {
+      var amount = exact || rtDone ? 1 : Math.min(1, rtAcc / RTC.STEP);
+      function render(unit, id) {
+        var floor = unit.floor || 0;
+        var facing = unit.faceShow == null ? (unit.facing || 0) : unit.faceShow;
+        var dx = unit.x - unit.renderX, dy = unit.y - unit.renderY;
+        var interpolate = amount < 1 && floor === unit.renderFloor && Math.abs(dx) + Math.abs(dy) <= 14;
+        visit(id, floor,
+          interpolate ? unit.renderX + dx * amount : unit.x,
+          interpolate ? unit.renderY + dy * amount : unit.y,
+          interpolate ? unit.renderFacing + TAC.normAngle(facing - unit.renderFacing) * amount : facing);
+      }
+      for (var i = 0; i < operators.length; i++) render(operators[i], operators[i].id);
+      for (var j = 0; j < enemies.length; j++) render(enemies[j], enemies[j].id);
+      if (hvt) render(hvt, 'HVT');
+      if (hostage) render(hostage, 'HOSTAGE');
+    }
+
     /* 推进 dt 秒（内部按固定步长切分）；终局条件到点即止 */
     function rtStepOnce(dt) {
       if (rtDone) return;
@@ -4928,6 +4954,10 @@
       var guard = 0;
       while (rtAcc >= RTC.STEP && !rtDone && guard++ < 240) {
         rtAcc -= RTC.STEP;
+        operators.forEach(rememberRenderPose);
+        enemies.forEach(rememberRenderPose);
+        if (hvt) rememberRenderPose(hvt);
+        if (hostage) rememberRenderPose(hostage);
         rtTick(RTC.STEP);
         if (failed && !rtHasCasualtyResponse(true)) { rtDone = true; break; }
         if (activeEnemies().length === 0) {
@@ -4992,6 +5022,7 @@
         },
         result: function () { if (!rtResult) rtFinish(); return rtResult; },
         snapshot: stateSnapshotNow,
+        renderPoses: rtRenderPoses,
         elapsed: function () { return rtElapsed; },
         timeLimit: function () { return rtTimeLimit; },
         guardSec: function () { return RESCUE_OBJECTIVE && !hostageFound && !rtWarnedG ? null : rtGuardSec; },

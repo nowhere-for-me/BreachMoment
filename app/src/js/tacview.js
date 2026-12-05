@@ -33,6 +33,7 @@
 
     /* v3.0 步骤 3：实时会话（hold 句柄）直接驱动；旧回放结构仍兼容 */
     var RT_SESSION = !!sim.hold;
+    var interpolatedRT = RT_SESSION && typeof sim.renderPoses === 'function';
     var session = sim;
     var state = RT_SESSION ? session.snapshot() : sim.state;
     if (!state) return emptyView();
@@ -70,6 +71,7 @@
     var fogDirty = true;
     var lastFog = 0;
     var lastConeAt = 0;
+    var lastVisionPose = null;
     var visionNodes = Object.create(null);
     var fogMemoryDirty = true;
     var fogTimer = null;
@@ -347,14 +349,14 @@
       });
     }
 
-    function updateFog(force) {
+    function updateFog(force, ops) {
       var ts = now();
       /* v3.12.0：90ms → 130ms。这个函数要遍历整个房间的视野网格，
          且每次都重设 fogMemoryPath 的 d——比看上去贵。 */
       if (!force && ts - lastFog < 130) return;
       lastFog = ts;
 
-      var ops = visibleOps();
+      ops = ops || visibleOps();
       updateVisionCones(ops);
 
       var rm = getRoom();
@@ -421,6 +423,10 @@
     function setUnitVisible(u, on) {
       if (u.visible === on) return;
       u.visible = on;
+      if (on && interpolatedRT) {
+        applyPos(u);
+        applyFacing(u);
+      }
       if (u.g.style) u.g.style.opacity = on ? '' : '0';
       else u.g.setAttribute('style', 'opacity:' + (on ? '1' : '0'));
     }
@@ -460,8 +466,10 @@
         var flCh = u.floor !== (o.floor || 0);
         var wasIn = u.inside;
         u.floor = o.floor || 0;
-        setPos(u, o.x, o.y, flCh);
-        setFacing(u, o.facing || 0);
+        if (!interpolatedRT) {
+          setPos(u, o.x, o.y, flCh);
+          setFacing(u, o.facing || 0);
+        }
         if (typeof o.hp === 'number') setHp(o.id, o.hp, o.hpMax || DATA.OP_HP);
         if (o.status === 'downed') setDowned(o.id, true);
         else if (o.status === 'kia') {
@@ -515,8 +523,10 @@
         if (!u) return;
         var flCh = u.floor !== (e.floor || 0);
         u.floor = e.floor || 0;
-        setPos(u, e.x, e.y, flCh);
-        setFacing(u, e.facing || 0);
+        if (!interpolatedRT) {
+          setPos(u, e.x, e.y, flCh);
+          setFacing(u, e.facing || 0);
+        }
         if (typeof e.hp === 'number') setHp(e.id, e.hp, e.hpMax || 6);
         if (e.status === 'down') markDown(e.id);
         if (u.g.classList) {
@@ -556,7 +566,7 @@
         var hu = units.HVT;
         var huFl = hu.floor !== (snap.hvt.floor || 0);
         hu.floor = snap.hvt.floor || 0;
-        setPos(hu, snap.hvt.x, snap.hvt.y, huFl);
+        if (!interpolatedRT) setPos(hu, snap.hvt.x, snap.hvt.y, huFl);
         if (snap.hvt.status === 'killed') markDown('HVT');
         setUnitVisible(hu, (!MULTI || hu.floor === viewFloor));
       }
@@ -564,7 +574,7 @@
         var ho = units.HOSTAGE || addUnit('HOSTAGE', 'hostage', snap.hostage.x, snap.hostage.y, 'H', 1.82);
         var hoFl = ho.floor !== (snap.hostage.floor || 0);
         ho.floor = snap.hostage.floor || 0;
-        setPos(ho, snap.hostage.x, snap.hostage.y, hoFl);
+        if (!interpolatedRT) setPos(ho, snap.hostage.x, snap.hostage.y, hoFl);
         if (snap.hostage.status === 'dead') markDown('HOSTAGE');
         setUnitVisible(ho, snap.hostage.status !== 'extracted' && onViewFloor(ho));
       } else if (units.HOSTAGE) {
@@ -910,7 +920,11 @@
         node.setAttribute('height', rm.h);
       });
       switchExplored();
-      if (RT_SESSION) syncState(state);
+      lastVisionPose = null;
+      if (RT_SESSION) {
+        if (interpolatedRT) syncRenderPoses(intentFrozen);
+        syncState(interpolatedRT ? session.snapshot() : state);
+      }
       updateFog(true);
       floorBtns.forEach(function (b, i) {
         if (b.classList) b.classList.toggle('on', i === fi);
@@ -922,8 +936,8 @@
 
     /* ---------- 单位 ---------- */
     function applyPos(unit, offsetX, offsetY) {
-      var x = unit.x + (offsetX || 0);
-      var y = unit.y + (offsetY || 0);
+      var x = Math.round((unit.x + (offsetX || 0)) * 100) / 100;
+      var y = Math.round((unit.y + (offsetY || 0)) * 100) / 100;
       if (unit.drawX === x && unit.drawY === y) return;
       unit.drawX = x;
       unit.drawY = y;
@@ -976,7 +990,7 @@
       Object.keys(units).forEach(function (id) {
         var u = units[id];
         if (!u || !u.g) return;
-        if (u.g.style.display === 'none') return;
+        if (!u.visible || !onViewFloor(u)) return;
         if (typeof u.x !== 'number' || typeof u.y !== 'number') return;
         u._sx = 0; u._sy = 0;
         list.push(u);
@@ -1000,9 +1014,44 @@
       }
       for (var k = 0; k < list.length; k++) {
         var u2 = list[k];
-        if (!u2._sx && !u2._sy) continue;
         applyPos(u2, u2._sx, u2._sy);
       }
+    }
+
+    function readRenderPose(id, floor, x, y, facing) {
+      var unit = units[id];
+      if (!unit) return;
+      unit.moving = floor === unit.floor && Math.abs(x - unit.x) + Math.abs(y - unit.y) > 0.015;
+      if (unit.moving) {
+        unit.moveDx = x - unit.x;
+        unit.moveDy = y - unit.y;
+      }
+      unit.floor = floor;
+      unit.x = x;
+      unit.y = y;
+      unit.facing = facing;
+      if (unit.visible && onViewFloor(unit)) applyFacing(unit);
+    }
+
+    function syncRenderPoses(exact) {
+      if (!interpolatedRT) return;
+      session.renderPoses(readRenderPose, exact || reduceMotion);
+      applySeparation();
+      Object.keys(units).forEach(function (id) {
+        var unit = units[id];
+        if (unit.visible && onViewFloor(unit) && unit.sayEl) moveSay(unit);
+      });
+    }
+
+    function syncRenderVision(ts) {
+      if (!interpolatedRT || ts - lastFog < 115) return;
+      var ops = visibleOps();
+      var key = ops.map(function (u) {
+        return [u.id, u.x.toFixed(1), u.y.toFixed(1), (u.facing || 0).toFixed(2)].join(',');
+      }).join(';');
+      if (key === lastVisionPose) return;
+      lastVisionPose = key;
+      updateFog(true, ops);
     }
 
     function tick(ts) {
@@ -1089,7 +1138,7 @@
     }
 
     function ensureTick() {
-      if (reduceMotion) return;
+      if (reduceMotion || interpolatedRT) return;
       if (rafId === null) {
         lastFrame = 0;
         rafId = requestAnimationFrame(tick);
@@ -1475,6 +1524,11 @@
       return { vert: best.vert, x: lx, y: ly, len: best.len };
     }
 
+    function isPoseMoving(unit) {
+      if (interpolatedRT) return unit.moving;
+      return Math.abs(unit.tx - unit.x) + Math.abs(unit.ty - unit.y) > 0.34;
+    }
+
     function syncPose(snap, ops) {
       if (!poseLayer) return;
       var live = {};
@@ -1488,13 +1542,13 @@
         if (MULTI && (o.floor || 0) !== viewFloor) return;
         var mu = units[o.id];
         if (!mu) return;
-        if (Math.abs(mu.tx - mu.x) + Math.abs(mu.ty - mu.y) > 0.34) movers.push(o);
+        if (isPoseMoving(mu)) movers.push(o);
       });
       function coverFor(o) {
         if (o.status !== 'ok') return false;
         var mu = units[o.id];
         if (!mu) return false;
-        if (Math.abs(mu.tx - mu.x) + Math.abs(mu.ty - mu.y) > 0.34) return false;
+        if (isPoseMoving(mu)) return false;
         for (var i = 0; i < movers.length; i++) {
           var m = movers[i];
           if (m.id === o.id) continue;
@@ -1516,12 +1570,13 @@
 
         /* 1. 贴墙推进：移动时放宽到 2.2（走到墙根再贴就太晚），
            静止时收紧到 1.15（真蹲在墙边才画，否则满屏都是条） */
-        var movingNow = Math.abs(u.tx - u.x) + Math.abs(u.ty - u.y) > 0.34;
+        var movingNow = isPoseMoving(u);
         var hug = wallHugAt(u.x, u.y, movingNow ? 2.2 : 1.5);
         /* 移动方向要大致平行于墙——直冲墙面的人不是「沿墙推进」，
            给他画贴墙条会把动作读成相反的意图。 */
         if (hug && movingNow) {
-          var mvx = Math.abs(u.tx - u.x), mvy = Math.abs(u.ty - u.y);
+          var mvx = Math.abs(interpolatedRT ? u.moveDx : u.tx - u.x);
+          var mvy = Math.abs(interpolatedRT ? u.moveDy : u.ty - u.y);
           var par = hug.vert ? mvy > mvx * 0.75 : mvx > mvy * 0.75;
           if (!par) hug = null;
         }
@@ -1655,8 +1710,12 @@
           if (nearSpeaking(nb.x, nb.y)) clearIntent(k);
         });
       }
-      u.sayEl.setAttribute('transform',
-        'translate(' + u.x.toFixed(2) + ',' + (u.y - 8.8).toFixed(2) + ')');
+      moveSay(u);
+    }
+
+    function moveSay(u) {
+      var transform = 'translate(' + u.x.toFixed(2) + ',' + (u.y - 8.8).toFixed(2) + ')';
+      if (u.sayEl.getAttribute('transform') !== transform) u.sayEl.setAttribute('transform', transform);
     }
 
     /* 暂停 / 继续。暂停时不清标签——玩家按暂停就是为了看清谁在干什么，
@@ -1666,7 +1725,10 @@
       v = !!v;
       if (intentFrozen === v) return;
       intentFrozen = v;
-      if (v) return;
+      if (v) {
+        syncRenderPoses(true);
+        return;
+      }
       Object.keys(units).forEach(function (k) {
         var u = units[k];
         if (!u.intentEl || u.intentEl._hold) return;
@@ -1717,7 +1779,7 @@
           unit.walking = false;
           trail(unit);
         }
-        if (typeof unit.tx === 'number') {
+        if (!interpolatedRT && typeof unit.tx === 'number') {
           unit.x = unit.tx;
           unit.y = unit.ty;
         }
@@ -2015,7 +2077,7 @@
       var seen = side !== 'enemy' || (shooter.visible && pointVisible(shooter.x, shooter.y));
       /* 迷雾中的近身来火只画靠近受击者的一小段，保留方向提示。 */
       if (!seen && (gap < 6 || gap > VISION_R || shotPathLength(shooter, target) < gap - 0.2)) return;
-      var aim = { x: target.drawX, y: target.drawY };
+      var aim = { x: target.visible ? target.drawX : target.x, y: target.visible ? target.drawY : target.y };
       if (result === 'miss') {
         var offset = Math.random() < 0.5 ? 3.8 : -3.8;
         aim.x -= Math.sin(angle) * offset;
@@ -2023,7 +2085,7 @@
       }
       var from = seen
         ? (shooter.weapon ? { x: shooter.drawX, y: shooter.drawY, weapon: true } : shooter)
-        : { x: target.drawX - Math.cos(angle) * 4, y: target.drawY - Math.sin(angle) * 4 };
+        : { x: aim.x - Math.cos(angle) * 4, y: aim.y - Math.sin(angle) * 4 };
       if (result === 'miss' && gap > 0.05 && side !== 'sniper') {
         var path = shotPathLength(from, aim);
         var length = dist2(from.x, from.y, aim.x, aim.y);
@@ -2218,23 +2280,6 @@
       later(function () { u.g.classList.remove(cls); }, ms || 1200);
     }
 
-    /* 把子树里正在跑的 CSS 动画拨回起点。
-       返回 false 表示内核没给出动画对象，调用方需退回强制重排。 */
-    function restartAnims(root) {
-      var hit = false;
-      var nodes = root.querySelectorAll('*');
-      for (var i = 0; i < nodes.length; i++) {
-        if (!nodes[i].getAnimations) continue;
-        var list = nodes[i].getAnimations();
-        for (var j = 0; j < list.length; j++) {
-          var a = list[j];
-          if (a.playState !== 'running' && a.playState !== 'finished') continue;
-          try { a.cancel(); a.play(); hit = true; } catch (e) { /* 忽略已失效动画 */ }
-        }
-      }
-      return hit;
-    }
-
     function kick(id, cls, ms) {
       var u = units[id];
       if (!u) return;
@@ -2242,18 +2287,8 @@
       var key = 'k_' + cls;
       u[key] = (u[key] || 0) + 1;
       var token = u[key];
-      /* v3.12.0：重播不再走「移除类 → getBoundingClientRect() → 加回」。
-         那句 getBoundingClientRect 会强制同步整个文档布局，一次点射 4 串
-         就是 4 次；四个队员同时开火时每帧能撞上十几次。类已在身上时
-         直接重置子元素上的动画时间线，零强制布局。 */
-      if (!u.g.classList.contains(cls)) {
-        u.g.classList.add(cls);
-      } else if (!restartAnims(u.g)) {
-        tacDbg.reflow++;
-        u.g.classList.remove(cls);
-        void u.g.offsetWidth;
-        u.g.classList.add(cls);
-      }
+      /* 连续命中延长状态提示。动画正在运行时无需查布局或重启。 */
+      u.g.classList.add(cls);
       later(function () {
         if (u[key] === token) u.g.classList.remove(cls);
       }, ms || 260);
@@ -2262,6 +2297,8 @@
     function markDown(id) {
       var u = units[id];
       if (!u) return;
+      if (u.markedDown) return;
+      u.markedDown = true;
       u.g.classList.add('down');
       if (!u.g.querySelector('.tac-dead-mark')) {
         var mark = document.createElementNS(NS, 'text');
@@ -2325,7 +2362,7 @@
     /* ---------- 事件 ---------- */
     function handleEvent(e) {
       if (!e) return;
-      scheduleFog();
+      if (!interpolatedRT) scheduleFog();
 
       if (e.kind === 'breach') {
         if (viewFloor !== 0) return;
@@ -2832,6 +2869,10 @@
       var finalState = (RT_SESSION && session.done && session.done())
         ? session.result().state
         : state;
+      if (interpolatedRT) {
+        syncRenderPoses(true);
+        syncState(finalState);
+      }
       snapAll();
       hitStopUntil = 0;
       var success = stats && stats.success;
@@ -2892,6 +2933,7 @@
     }
 
     if (RT_SESSION) {
+      syncRenderPoses(true);
       syncState(state);
       updateFog(true);
     }
@@ -2899,6 +2941,8 @@
     return {
       handleEvent: handleEvent,
       syncState: syncState,
+      syncRenderPoses: syncRenderPoses,
+      syncRenderVision: syncRenderVision,
       setFrozen: setFrozen,
       setViewFloor: setViewFloor,
       finalize: finalize,

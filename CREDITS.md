@@ -13,6 +13,8 @@
 - 4 张队员立绘、3 张异常站点场景、1 张突入主视觉由本项目的图像生成流程制作，统一为 16-bit 像素风。
 - 这些图像不包含第三方受版权保护的素材；发布时请根据发行地区的生成内容政策自行复核。
 
+- 白骑士专属立绘由本项目绘制。
+
 ## 音频
 
 - **Sector、Urgent** — SRG774，来自 [Dark Sci-Fi Audio Pack](https://opengameart.org/content/dark-sci-fi-audio-pack)，分别用于菜单和作战。授权为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。

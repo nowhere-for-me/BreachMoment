@@ -270,7 +270,7 @@ function operative(c, i) {
   check(!!run.pendingLoot, 'boss loot survives run completion');
 }
 
-// 9. 精英角色池：1% 批次判定、固定设计、唯一性
+// 9. 精英角色池：10% 批次判定、固定设计、唯一性
 {
   const elite = {
     id: 'test_elite',
@@ -293,8 +293,12 @@ function operative(c, i) {
   try {
     const meta = RUN.defaultMeta();
     meta.initialRecruitDone = true;
+    Math.random = () => 0.10;
+    check(!CHARS.makeBatch(meta, 'scout', 'normal').elite, 'Roll at 10% misses');
+    Math.random = () => 0.0999;
     const batch = CHARS.makeBatch(meta, 'scout', 'normal');
-    check(batch.elite === true, '1% roll can produce an elite batch');
+    check(batch.elite === true, 'Roll just below 10% produces an elite batch');
+    Math.random = () => 0;
     check(batch.cls === 'gunner', 'elite class becomes the batch class');
     const ec = batch.candidates[0];
     check(ec.elite === true && ec.eliteId === 'test_elite', 'elite candidate keeps fixed identity');
@@ -348,6 +352,8 @@ function operative(c, i) {
     if (batch) {
       const saved = RUN.normalizeMeta(JSON.parse(JSON.stringify(meta)));
       const candidate = saved.recruitOffers.find(b => b.id === batch.id).candidates[0];
+      check(CHARS.portraitOf(candidate) === 'img/portrait_white_knight_px.png', 'old saves resolve White Knight portrait by elite ID');
+      check(CHARS.portraitOf({ cls: 'breacher' }) !== CHARS.portraitOf(candidate), 'ordinary breachers keep their class portrait');
       check(candidate.name === 'White Knight' && candidate.codename === '白骑士', 'White Knight has fixed bilingual identity');
       check(CHARS.makeBatch(saved, 'breacher', 'normal').eliteId !== 'whiteKnight', 'pending White Knight cannot appear again');
       const knight = RUN.claimRecruit(saved, batch.id, candidate.id);

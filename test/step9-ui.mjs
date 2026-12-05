@@ -31,12 +31,22 @@ try {
   }
   await click('.tb-skip');
   await click('#btn-start-action');
-  for (let i = 0; i < 4; i++) await click('[data-recruit-candidate]');
+  for (let i = 0; i < 4; i++) {
+    await click('[data-recruit-candidate]');
+    await click('[data-recruit-confirm]');
+  }
   await click('[data-difficulty="standard"]');
+  await click('#screen-home.active [data-open-settings]');
+  await click('[data-settings-theme]');
+  assert.equal(await page.$eval('html', el => el.dataset.theme), 'light');
+  await click('[data-close-settings]');
+  await page.reload({ waitUntil: 'load' });
+  assert.equal(await page.$eval('html', el => el.dataset.theme), 'light');
+  if (!await page.$('#screen-home.active')) await click('#btn-start-action');
   await click('[data-lobby-roster]');
   await click('[data-char-detail]');
-  assert.match(await page.$eval('.cd-growth', el => el.innerText), /0 \/ 30 XP/);
-  assert.equal(await page.$eval('.cd-growth progress', el => el.value), 0);
+  assert.match(await page.$eval('#modal-root.open .cd-growth', el => el.textContent), /0 \/ 30 XP/);
+  assert.equal(await page.$eval('#modal-root.open .cd-growth progress', el => el.value), 0);
   await page.screenshot({ path: resolve(output, 'recruit-xp.png') });
   await click('.modal-actions [data-close]');
   await click('[data-overlay-back="roster"]');
@@ -72,8 +82,8 @@ try {
   await page.reload({ waitUntil: 'load' });
   await click('#btn-roster');
   await click('[data-char-detail]');
-  assert.match(await page.$eval('.cd-id', el => el.innerText), /Lv\.7/);
-  assert.match(await page.$eval('.cd-growth', el => el.innerText), /0 \/ 138 XP/);
+  assert.match(await page.$eval('#modal-root.open .cd-id', el => el.textContent), /Lv\.7/);
+  assert.match(await page.$eval('#modal-root.open .cd-growth', el => el.textContent), /0 \/ 138 XP/);
   assert.equal(errors.length, 0, errors.join('\n'));
   console.log('PASS landscape roster, live retreat AAR, unchanged retreat XP, Lv.7 XP after reload, no page errors');
 } catch (error) {

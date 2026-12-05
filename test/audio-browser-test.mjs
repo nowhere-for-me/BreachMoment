@@ -39,7 +39,12 @@ try {
       const touch = url === assets.href;
       await page.setViewport({ width: 915, height: 412, hasTouch: touch });
       const firstGesture = () => touch ? page.touchscreen.tap(20, 20) : page.mouse.click(20, 20);
-      const toggleSound = () => touch ? page.tap('#btn-sound') : page.click('#btn-sound');
+      const press = selector => touch ? page.tap(selector) : page.click(selector);
+      const toggleSound = async () => {
+        if (!await page.$('.settings-modal')) await press('#screen-landing.active [data-open-settings]');
+        await page.waitForSelector('#modal-root.open #btn-sound', { visible: true });
+        await press('#modal-root.open #btn-sound');
+      };
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('requestfailed', request => {

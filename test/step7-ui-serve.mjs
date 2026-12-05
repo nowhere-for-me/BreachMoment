@@ -24,7 +24,7 @@ const assetFiles = [
   'fonts/fusion-pixel-12px-zh_hans.woff2',
   'img/hero_breach_px.jpg',
   'img/portrait_a1_px.jpg', 'img/portrait_a2_px.jpg', 'img/portrait_a3_px.jpg',
-  'img/portrait_a4_px.jpg', 'img/portrait_a5_px.jpg',
+  'img/portrait_a4_px.jpg', 'img/portrait_a5_px.jpg', 'img/portrait_white_knight_px.png',
   'img/scene_atrium_px.jpg', 'img/scene_belfry_px.jpg', 'img/scene_drydock_px.jpg',
   'img/scene_tinhouse_px.jpg', 'img/scene_ward_px.jpg', 'img/scene_whitenoise_px.jpg',
 ];
@@ -33,6 +33,7 @@ const mimeTypes = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.jpg': 'image/jpeg',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',

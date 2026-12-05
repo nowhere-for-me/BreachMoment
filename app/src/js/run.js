@@ -2947,7 +2947,7 @@
   }
 
   /* 刷招募批次：花情报点换一批新候选，id 保持不变以免界面引用失效。
-     初始招募不可刷（那是剧情流程），精英批不刷（精英全档唯一，刷掉就没了）。 */
+     初始批与已出现精英的批次不可刷。狙击支援批刷新时保留批次类型。 */
   function rerollRecruitBatch(meta, batchId, cost) {
     cost = cost || 1;
     if (!meta || !Array.isArray(meta.recruitOffers)) return null;
@@ -2960,9 +2960,9 @@
     if (old.tag === 'initial') return { error: 'initial' };
     if (old.elite) return { error: 'elite' };
     if ((meta.intel || 0) < cost) return { error: 'intel' };
-    var reserved = {};
-    (meta.characters || []).forEach(function (c) { reserved[c.id] = true; });
-    var nb = CHARS.makeBatch(meta, old.cls, old.tag || 'normal', reserved);
+    var nb = old.sniper || old.cls === 'sniper'
+      ? CHARS.makeSniperBatch(meta, old.tag || 'normal')
+      : CHARS.makeBatch(meta, old.cls, old.tag || 'normal');
     if (!nb) return null;
     nb.id = old.id;
     nb.rerolled = (old.rerolled || 0) + 1;

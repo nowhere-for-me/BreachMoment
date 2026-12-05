@@ -233,15 +233,16 @@
   var HUES = [0, 22, 48, 96, 150, 200, 260, 310];
 
   /* 精英角色池
-   * - 每生成一批候选时判定一次 1%，命中后把 1 名候选替换为精英
+   * - 符合条件的候选批次判定一次 10%，命中后把 1 名候选替换为精英
    * - 精英全档唯一：招募后写入 meta.recruitedElites，不再出现
    * - 初始/应急批次只允许出现与批次职业相同的精英
    *
    */
-  var ELITE_RATE = 0.01;
+  var ELITE_RATE = 0.10;
   var ELITE_POOL = [
     {
       id: 'whiteKnight', name: 'White Knight', codename: '白骑士', cls: 'breacher',
+      portraitAsset: 'img/portrait_white_knight_px.png',
       hpMax: 200,
       stats: { aim: 55, mobility: 54, endurance: 56, tech: 64, will: 52 },
       bio: ['精英破门手。白骑士随队突入，以自身生命为其他出战队员提供保护。'],
@@ -689,14 +690,22 @@
     return { gained: gained, levels: levels, level: c.level };
   }
 
+  function elitePortraitOf(c) {
+    if (!c || !c.eliteId) return null;
+    var spec = ELITE_POOL.filter(function (entry) { return entry.id === c.eliteId; })[0];
+    return spec && spec.portraitAsset;
+  }
+
   function portraitOf(c) {
+    var elitePortrait = elitePortraitOf(c);
+    if (elitePortrait) return elitePortrait;
     var cls = classById(c && c.cls);
     var portrait = (c && c.portrait) || cls.portrait;
     return 'img/portrait_a' + portrait + '_px.jpg';
   }
 
   function hueOf(c) {
-    return (c && typeof c.hue === 'number') ? c.hue : 0;
+    return (c && typeof c.hue === 'number' && !elitePortraitOf(c)) ? c.hue : 0;
   }
 
   /* v3.5.4：技能短句要带数值。

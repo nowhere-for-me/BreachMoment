@@ -68,6 +68,10 @@ const rr2 = RUN.rerollRecruitBatch(m2, 'B2');
 check('初始批拒绝', !!rr2 && rr2.error === 'initial');
 const rr3 = RUN.rerollRecruitBatch(m2, 'B3');
 check('精英批拒绝', !!rr3 && rr3.error === 'elite');
+m2.recruitOffers.push({ id: 'B4', cls: 'sniper', tag: 'normal', sniper: true, candidates: [] });
+const rrSniper = RUN.rerollRecruitBatch(m2, 'B4');
+check('狙击支援刷新仍保留同职业与批次类型', rrSniper.batch.sniper && !rrSniper.batch.elite &&
+  rrSniper.batch.candidates.every(c => c.cls === 'sniper'));
 m2.intel = 0;
 const rr4 = RUN.rerollRecruitBatch(m2, 'B1');
 check('情报点不足拒绝', !!rr4 && rr4.error === 'intel');

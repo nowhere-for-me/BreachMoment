@@ -165,6 +165,10 @@
     return !!(CHARS && Array.isArray(CHARS.ELITE_POOL) && CHARS.ELITE_POOL.length);
   }
 
+  function eliteRateText() {
+    return (CHARS.ELITE_RATE * 100) + '%';
+  }
+
   var state = {
     run: null,
     meta: null,
@@ -3125,7 +3129,7 @@
     var head = '<div class="arc-summary">' +
         '<span><b>精英编制</b>' + pool.length + ' 名已建档</span>' +
         '<span><b>已归队</b>' + recruited + '</span>' +
-        '<span><b>招募判定</b>1%</span>' +
+        '<span><b>常规批招募率</b>' + eliteRateText() + '</span>' +
       '</div>';
 
     if (!pool.length) {
@@ -3140,7 +3144,7 @@
         '<div class="arc-empty">' +
           '<div class="ae-mark">ELITE / STANDBY</div>' +
           '<h4>精英档案尚未建立</h4>' +
-          '<p>这一格留给指挥官亲自设计的角色。把设定交给我，我会写进档案，并让其在招募批次里以 1% 概率出现——全档唯一，招到即从池中移除。</p>' +
+          '<p>有符合条件的精英时，常规招募可出现精英候选。每名精英在同一存档只可招募一次。</p>' +
           '<div class="arc-slots">' + slots + '</div>' +
           '<p class="fine">建档字段：姓名 / 代号 / 职业 / 属性 / 特质 / 专属技能 / 档案正文。</p>' +
         '</div>';
@@ -3151,11 +3155,9 @@
       var cls = spec.cls || 'scout';
       var roleName = '未知职业';
       ELITE_SLOTS.forEach(function (s) { if (s.cls === cls) roleName = s.role; });
-      var portrait = spec.portrait || ({ scout: 1, breacher: 2, assaulter: 3, gunner: 4 }[cls] || 1);
-      var hue = (typeof spec.hue === 'number' && isFinite(spec.hue)) ? spec.hue : 0;
+      var profile = Object.assign({}, spec, { eliteId: spec.id });
       return '<button class="arc-elite' + (owned ? ' owned' : '') + '" data-elite="' + esc(spec.id) + '">' +
-        '<img src="img/portrait_a' + portrait + '_px.jpg" alt=""' +
-          (hue ? ' style="filter:hue-rotate(' + hue + 'deg) saturate(1.05)"' : '') + '>' +
+        '<img src="' + portraitSrc(profile) + '" alt=""' + portraitStyle(profile) + '>' +
         '<span class="ae-body">' +
           '<b>' + esc(spec.codename || spec.name) + (owned ? '<i class="ae-flag">在役</i>' : '') + '</b>' +
           '<span class="ae-name">' + esc(spec.name) + ' · ' + esc(roleName) + '</span>' +
@@ -3261,7 +3263,8 @@
       '<div class="modal-kicker">ELITE / ' + esc(spec.code || spec.id) + '</div>' +
       '<h3 class="ad-title">' + esc(spec.codename || spec.name) +
         '<span class="ad-grade g-breaching">' + esc(roleName) + '</span></h3>' +
-      '<p class="ad-meta">' + esc(spec.name) + ' · ' + (owned ? '已归队' : '未招募') + '</p>' +
+      '<div class="elite-profile-heading"><img src="' + portraitSrc(Object.assign({}, spec, { eliteId: spec.id })) + '" alt="">' +
+        '<p class="ad-meta">' + esc(spec.name) + ' · ' + (owned ? '已归队' : '未招募') + '</p></div>' +
       (spec.quote ? '<blockquote class="ad-desc">' + esc(spec.quote) + '</blockquote>' : '') +
       '<div class="ad-body">' +
         '<div class="ad-col">' +
@@ -3406,6 +3409,10 @@
     root.classList.remove('open');
     root.setAttribute('aria-hidden', 'true');
     root.style.pointerEvents = 'none';
+    if (root.settingsTrigger) {
+      root.settingsTrigger.focus({ preventScroll: true });
+      root.settingsTrigger = null;
+    }
     setTimeout(function () {
       if (!root.classList.contains('open')) root.innerHTML = '';
     }, 260);
@@ -3462,7 +3469,7 @@
     }).join('') + '</div>';
   }
 
-  function candidateCardHTML(batch, c) {
+  function candidateCardHTML(c) {
     var q = c.skill ? c.skill.quality : 'common';
     var isElite = !!c.elite || !!c.eliteId;
     var isSniper = isSniperClass(c);
@@ -3480,7 +3487,7 @@
       (isElite ? traitChipsHTML(c) : '') +
       skillBlockHTML(c, { noMore: true }) +
       (isSniper ? '<div class="sniper-note">独立支援槽 · 不占出击位 · 每 20 秒充能一发</div>' : '') +
-      '<button class="btn primary small cc-recruit" data-recruit-candidate="' + esc(c.id) + '" data-batch="' + esc(batch.id) + '">' + (isElite ? '招募精英' : '招募') + '</button>' +
+      '<button class="btn ghost small cc-recruit" aria-pressed="false" data-recruit-candidate="' + esc(c.id) + '">选择</button>' +
     '</div>';
   }
 
@@ -3491,25 +3498,30 @@
     return c.cls === 'sniper';
   }
 
-  function batchHTML(batch, index, opts) {
+  function batchHTML(batch, index) {
     var isSniper = !!batch.sniper || batch.cls === 'sniper';
     var tag = batch.elite ? '精英招募'
       : isSniper ? '狙击支援'
       : batch.tag === 'initial' ? '初始招募'
       : batch.tag === 'emergency' ? '应急招募' : '常规招募';
     var cls = CHARS && CHARS.classById ? CHARS.classById(batch.cls) : { role: '未知' };
-    var skip = (batch.tag === 'initial')
-      ? ''
-      : '<button class="btn ghost small" data-skip-batch="' + esc(batch.id) + '">跳过本批</button>';
-    /* 刷新：情报点的去处（v3.7.0）。初始批与精英批不给——前者是剧情流程，
-       后者全档唯一，刷掉就真没了。 */
+    var skip = batch.tag === 'initial' ? '' :
+      '<button class="btn ghost small" data-skip-batch aria-expanded="false">跳过本批</button>';
+    var skipReview = batch.tag === 'initial' ? '' :
+      '<div class="recruit-skip-review" data-skip-review hidden><span>' +
+      (batch.elite ? '跳过将放弃当前精英候选。' : '跳过后将移除本批候选。') + '</span>' +
+      '<button class="btn ghost small" data-skip-cancel>取消</button>' +
+      '<button class="btn primary small" data-skip-confirm>确认跳过</button></div>';
+    /* 初始批与已出现精英的批次不提供刷新。 */
     var reroll = (batch.tag === 'initial' || batch.elite)
       ? ''
       : '<button class="btn ghost small" data-reroll-batch="' + esc(batch.id) + '">刷新 · 1 情报点</button>';
     return '<div class="recruit-batch ' + esc(batch.tag) + (batch.elite ? ' elite' : '') + (isSniper ? ' sniper' : '') + '">' +
       '<div class="rb-head"><span class="rb-title">批次 ' + (index + 1) + ' · ' + esc(isSniper ? '狙击支援' : cls.role) + '</span>' +
-      '<span class="rb-tag">' + tag + '</span>' + reroll + skip + '</div>' +
-      '<div class="recruit-grid">' + batch.candidates.map(function (c) { return candidateCardHTML(batch, c); }).join('') + '</div>' +
+      '<span class="rb-tag">' + tag + '</span>' + reroll + skip + '</div>' + skipReview +
+      '<div class="recruit-grid">' + batch.candidates.map(function (c) { return candidateCardHTML(c); }).join('') + '</div>' +
+      '<div class="recruit-confirm"><span data-recruit-selection aria-live="polite">选择候选人</span>' +
+      '<button type="button" class="btn primary small" data-recruit-confirm disabled>确认招募</button></div>' +
     '</div>';
   }
 
@@ -3537,7 +3549,7 @@
     if (!offers.length) {
       closeModal();
       if (opts.initial && opts.onDone) { opts.onDone(); return; }
-      toast('没有待处理的招募批次');
+      if (!opts.revealed) toast('没有待处理的招募批次');
       renderLanding();
       if (state.run) renderHome();
       return;
@@ -3554,49 +3566,92 @@
       }).join('') + '</div>';
     }
     var intro = opts.initial
-      ? '<p>每批三名同职业候选，选一名入队。四批分别覆盖尖兵、破门手、突击手、机枪手。特质在入队时揭示。</p>'
-      : '<p>每次战斗结束获得 2 批招募机会，可累积、可跳过。每批最多招募 1 人；入队时揭示 2 条特质。有概率出现<b>狙击支援批</b>——三选一狙击手，独立支援槽，不占出击位。</p>';
+      ? '<p>每批三名同职业候选，选一名入队。四批分别覆盖尖兵、破门手、突击手、机枪手。比较候选后选中一人，再确认招募。特质在入队时揭示。</p>'
+      : '<p>每次战斗结束获得 2 批招募机会，可累积、可跳过。每批最多招募 1 人；入队时揭示 2 条特质。先选人，再确认招募。有概率出现<b>狙击支援批</b>——三选一狙击手，独立支援槽，不占出击位。</p>';
     intro += elitePoolEnabled()
-      ? '<p class="elite-note">每批有 1% 概率出现精英候选。精英全档唯一，拥有固定姓名、技能与属性。</p>'
+      ? '<p class="elite-note">有可招募精英时，常规候选每批有 ' + eliteRateText() + ' 概率出现精英。狙击支援批独立抽取。</p>'
       : '';
 
     openModal(
       '<div class="modal-kicker">RECRUIT / 角色招募</div>' +
       '<h3>' + esc(title) + '</h3>' + progress + intro +
-      '<div class="recruit-list">' + offers.map(function (b, i) { return batchHTML(b, i, opts); }).join('') + '</div>' +
+      '<div class="recruit-list">' + offers.map(function (b, i) { return batchHTML(b, i); }).join('') + '</div>' +
       '<div class="modal-actions">' +
         '<button class="btn ghost" data-close-recruit>' + (opts.initial ? '稍后继续' : '关闭') + '</button>' +
       '</div>',
       function (modal) {
-        modal.querySelectorAll('[data-recruit-candidate]').forEach(function (btn) {
-          btn.onclick = function () {
-            var c = RUN.claimRecruit(meta, btn.getAttribute('data-batch'), btn.getAttribute('data-recruit-candidate'));
+        var revealed = opts.revealed || (opts.revealed = {});
+        modal.querySelectorAll('.recruit-batch').forEach(function (section, i) {
+          var batch = offers[i];
+          var key = batch.id + ':' + batch.candidates.map(function (c) { return c.id; }).join(',');
+          if (!revealed[key]) {
+            section.classList.add('recruit-reveal');
+            revealed[key] = true;
+          }
+          var choices = section.querySelectorAll('[data-recruit-candidate]');
+          var summary = section.querySelector('[data-recruit-selection]');
+          var confirm = section.querySelector('[data-recruit-confirm]');
+          var skip = section.querySelector('[data-skip-batch]');
+          var skipReview = section.querySelector('[data-skip-review]');
+          var selected = null;
+
+          function selectCandidate(candidate) {
+            selected = candidate;
+            choices.forEach(function (choice, index) {
+              var active = candidate === batch.candidates[index];
+              choice.setAttribute('aria-pressed', String(active));
+              choice.closest('.candidate-card').classList.toggle('selected', active);
+            });
+            summary.textContent = candidate ? '已选：' + candidate.codename : '选择候选人';
+            confirm.disabled = !candidate;
+          }
+
+          choices.forEach(function (btn, index) {
+            btn.onclick = function () {
+              if (skip) {
+                skipReview.hidden = true;
+                skip.setAttribute('aria-expanded', 'false');
+              }
+              var candidate = batch.candidates[index];
+              selectCandidate(selected === candidate ? null : candidate);
+            };
+          });
+          confirm.onclick = function () {
+            if (!selected) return;
+            var c = RUN.claimRecruit(meta, batch.id, selected.id);
             if (!c) { toast('招募失败'); return; }
+            confirm.disabled = true;
             RUN.saveMeta(meta);
             refreshRoster();
             var traits = (c.traits || []).map(function (t) { return t.name; }).join(' / ') || '无';
             toast((c.elite ? '精英 ' : '') + c.codename + ' 入队 · 特质：' + traits);
-            if (opts.initial) {
-              if (RUN.initialRecruitPending(meta)) {
-                openRecruit(opts);
-              } else {
-                meta.initialRecruitDone = true;
-                RUN.saveMeta(meta);
-                closeModal();
-                if (opts.onDone) opts.onDone();
-                else { openSquadManager(); }
-              }
-            } else {
+            if (!opts.initial || RUN.initialRecruitPending(meta)) {
               openRecruit(opts);
+            } else {
+              closeModal();
+              if (opts.onDone) opts.onDone();
+              else openSquadManager();
             }
           };
-        });
-        modal.querySelectorAll('[data-skip-batch]').forEach(function (btn) {
-          btn.onclick = function () {
-            RUN.skipRecruitBatch(meta, btn.getAttribute('data-skip-batch'));
-            RUN.saveMeta(meta);
-            openRecruit(opts);
-          };
+          if (skip) {
+            var cancel = skipReview.querySelector('[data-skip-cancel]');
+            skip.onclick = function () {
+              selectCandidate(null);
+              skipReview.hidden = false;
+              skip.setAttribute('aria-expanded', 'true');
+              cancel.focus();
+            };
+            cancel.onclick = function () {
+              skipReview.hidden = true;
+              skip.setAttribute('aria-expanded', 'false');
+              skip.focus();
+            };
+            skipReview.querySelector('[data-skip-confirm]').onclick = function () {
+              if (!RUN.skipRecruitBatch(meta, batch.id)) return;
+              RUN.saveMeta(meta);
+              openRecruit(opts);
+            };
+          }
         });
         modal.querySelectorAll('[data-reroll-batch]').forEach(function (btn) {
           btn.onclick = function () {
@@ -3723,7 +3778,7 @@
           (c.elite ? '' : '<button class="btn ghost small" data-rename-char="' + esc(c.id) + '">改名</button>') +
           '<button class="btn ghost small" data-dismiss-char="' + esc(c.id) + '">解雇</button>' +
         '</div>' +
-      '</div>';
+     '</div>';
     }).join('');
 
     /* 4+1 的「1」：狙击支援独立槽（黑金主题，带充能与战绩说明） */
@@ -4352,8 +4407,9 @@
   /* ---------- 声音 ---------- */
   function updateSoundBtn() {
     var b = $('btn-sound');
-    b.textContent = state.settings.sound ? 'SND' : 'OFF';
-    b.setAttribute('aria-label', state.settings.sound ? '关闭声音' : '开启声音');
+    if (!b) return;
+    b.textContent = state.settings.sound ? '开启' : '关闭';
+    b.setAttribute('aria-pressed', String(state.settings.sound));
   }
 
   function toggleSound() {
@@ -4362,6 +4418,35 @@
     saveSettings();
     updateSoundBtn();
     toast(state.settings.sound ? '声音已开启' : '声音已关闭');
+  }
+
+  function openSettings(trigger) {
+    openModal(
+      '<h3 id="settings-title">设置</h3>' +
+      '<div class="settings-row"><span>游戏声音</span><button id="btn-sound" type="button" class="btn ghost" aria-label="游戏声音"></button></div>' +
+      '<div class="settings-row"><span>界面主题</span><button type="button" class="btn ghost" data-settings-theme aria-label="浅色主题"></button></div>' +
+      '<div class="modal-actions"><button class="btn primary" data-close-settings>完成</button></div>',
+      function (modal) {
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'settings-title');
+        modal.classList.add('settings-modal');
+        var theme = modal.querySelector('[data-settings-theme]');
+        function syncThemeLabel() {
+          var light = state.settings.theme === 'light';
+          theme.textContent = light ? '浅色' : '深色';
+          theme.setAttribute('aria-pressed', String(light));
+        }
+        var close = modal.querySelector('[data-close-settings]');
+        close.onclick = closeModal;
+        theme.onclick = function () { toggleTheme(); syncThemeLabel(); };
+        $('btn-sound').onclick = toggleSound;
+        updateSoundBtn();
+        syncThemeLabel();
+        $('modal-root').settingsTrigger = trigger;
+        close.focus({ preventScroll: true });
+      }
+    );
   }
 
   /* ---------- 初始化 ---------- */
@@ -4421,7 +4506,7 @@
     var modal = $('modal-root');
     if (modal && modal.getAttribute('aria-hidden') === 'false') {
       var cancel = modal.querySelector('[data-prep-review]');
-      if (cancel) { closeModal(); return true; }
+      if (cancel || modal.querySelector('[data-close-settings]')) { closeModal(); return true; }
       if (currentScreen() === 'plan') { closeModal(); return true; }
       return false;
     }
@@ -4436,7 +4521,9 @@
   function bindEvents() {
     $('btn-roster').addEventListener('click', openRoster);
     $('btn-archive').addEventListener('click', function () { AUDIO.click(); openArchive(); });
-    $('btn-sound').addEventListener('click', toggleSound);
+    document.querySelectorAll('[data-open-settings]').forEach(function (btn) {
+      btn.addEventListener('click', function () { AUDIO.click(); openSettings(btn); });
+    });
     var themeBtns = document.querySelectorAll('[data-theme-toggle]');
     for (var ti = 0; ti < themeBtns.length; ti++) {
       themeBtns[ti].addEventListener('click', toggleTheme);

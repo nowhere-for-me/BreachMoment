@@ -54,6 +54,9 @@ try {
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.setViewport({ width: 740, height: 360, isMobile: true, deviceScaleFactor: Number(process.env.BENCH_DPR || 2) });
+        if (process.env.BENCH_REDUCED_MOTION) {
+          await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+        }
         await page.evaluateOnNewDocument((meta, run) => {
           localStorage.setItem('breachMoment.meta.v1', JSON.stringify(meta));
           localStorage.setItem('breachMoment.run.v2', JSON.stringify(run));
@@ -246,6 +249,14 @@ try {
         await click(floorButton);
         assert.equal(await page.$eval(floorButton, button => button.getAttribute('aria-pressed')), 'true');
         assert.equal(await page.evaluate(() => window.CQB_RT.session.elapsed()), pausedClock);
+        if (process.env.BENCH_VERIFY_RENDER && cwd === resolve(directories.at(-1))) {
+          await click('#btn-pause');
+          await click('#btn-speed');
+          assert.equal(await page.$eval('#btn-speed', button => button.textContent), '2×');
+          await page.waitForFunction(t => window.CQB_RT.session.elapsed() > t + 0.1, {}, pausedClock);
+          await click('#btn-speed');
+          assert.equal(await page.$eval('#btn-speed', button => button.textContent), '1×');
+        }
         assert.deepEqual(errors, []);
       } finally {
         await context.close();

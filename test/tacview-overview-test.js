@@ -230,6 +230,8 @@ try {
   view.handleEvent({ kind: 'breach', entryId: entry.id });
   advanceGround(400);
   const beforeWalk = units.alpha.style.transform;
+  const cone = svg.querySelector('.tac-vision-cone');
+  const initialPoints = cone.getAttribute('points');
   for (let x = 28; x <= 88; x += 2) {
     snap = { ...snap, clock: snap.clock + 0.04, operators: [{ ...snap.operators[0], x }, snap.operators[1]] };
     view.syncState(snap);
@@ -238,6 +240,8 @@ try {
   advanceGround(400);
   view.syncState(snap);
   assert.notEqual(units.alpha.style.transform, beforeWalk, 'the operator moved inside the fixed frame');
+  assert.equal(svg.querySelector('.tac-vision-cone'), cone, 'walking reuses the vision polygon');
+  assert.notEqual(cone.getAttribute('points'), initialPoints, 'the polygon follows the moving operator');
   assert.notEqual(units.guard.style.opacity, '0', 'the guard is in the operator’s vision cone');
   assert.equal(units.bravo.style.opacity, '0', 'the upstairs operator is hidden');
   assert.equal(units.CASE.style.opacity, '0', 'the upstairs objective is hidden');

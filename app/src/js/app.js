@@ -1708,7 +1708,7 @@
         hpMax: DATA.operatorMaxHp(o, pre ? (pre.injury || 0) : 0)
       };
     });
-    state.playback = { rt: true, speed: 1, done: false, paused: false, lastTs: 0, hudAcc: 0, rafId: null, cameraAt: -Infinity };
+    state.playback = { rt: true, speed: 1, done: false, paused: false, lastTs: 0, hudAcc: 0, lastViewAt: -Infinity, rafId: null, cameraAt: -Infinity };
     /* 宏观指令 UI 态（步骤 5）：与引擎 rtCmd 同步 */
     var cmds = sim.commands ? sim.commands() : null;
     state.cmdUi = {
@@ -1878,14 +1878,15 @@
       }
     }
 
-    if (ses) {
+    if (ses) pb.hudAcc += dt;
+    /* 逻辑按原步长推进。战术图接收约 30 次快照/秒，单位仍逐帧插值。
+       暂停时只低频同步指令标记与队员状态。 */
+    if (ses && (ts - pb.lastViewAt >= (pb.paused ? 100 : 32) || ses.done())) {
+      pb.lastViewAt = ts;
       state.hud.time = ses.elapsed();
-      /* 快照每帧只需一份：状态卡节流（400ms）与战术屏同步共用同一份，
-         旧版在节流块里另取一次，等于每 0.4 秒白建一份完整快照。 */
-      pb.hudAcc += dt;
       var hudDue = pb.hudAcc >= 0.4;
-      var needSnap = hudDue || !!(state.tac && state.tac.syncState);
-      var snapNow = needSnap ? ses.snapshot() : null;
+      var tac = state.tac;
+      var snapNow = hudDue || (tac && tac.syncState) ? ses.snapshot() : null;
       if (hudDue) {
         pb.hudAcc = 0;
         (snapNow.operators || []).forEach(function (o) {
@@ -1900,8 +1901,8 @@
         renderSkillRail();
       }
       renderHud();
-      if (state.tac && state.tac.syncState && snapNow) {
-        state.tac.syncState(snapNow);
+      if (tac && tac.syncState && snapNow) {
+        tac.syncState(snapNow);
         /* 收容指令以引擎为准：目标被打死/站起来时引擎自己撤销，界面跟着撤；
            反过来（引擎有值而界面还没跟上）也在这里补，避免出现「引擎在派人、
            界面却写着收容」的错位。只在真变化时重绘。 */
@@ -2012,6 +2013,7 @@
     }
     /* v3.5.4：暂停时把头顶意图标签冻住。暂停态的 rAF 不再刷新快照，
        若不冻结，非常驻标签会被 1.6 秒定时器清掉且无人补，暂停画面反而丢了信息。 */
+    pb.lastViewAt = -Infinity;
     if (state.tac && state.tac.setFrozen) state.tac.setFrozen(pb.paused);
     renderCmdPanel();
   }

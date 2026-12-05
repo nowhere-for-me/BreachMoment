@@ -69,7 +69,9 @@
     var lastFrame = 0;
     var fogDirty = true;
     var lastFog = 0;
-    var lastConeAt = 0;  /* v3.12.0 视锥重建闸门 */
+    var lastConeAt = 0;
+    var visionNodes = Object.create(null);
+    var fogMemoryDirty = true;
     var fogTimer = null;
     var VISION_R = 22;
     var VISION_HALF = 0.78;
@@ -206,6 +208,7 @@
     function switchExplored() {
       if (!exploredByFloor[viewFloor]) exploredByFloor[viewFloor] = {};
       explored = exploredByFloor[viewFloor];
+      fogMemoryDirty = true;
     }
     switchExplored();
 
@@ -303,25 +306,45 @@
       return d;
     }
 
-    /* v3.1.4：视锥多边形重画与迷雾格扫描解耦。锥形每帧跟转（队员位置/朝向
-       插值推进的帧里同步重画），顶点始终贴队员、扇形角跟随当前朝向；
-       迷雾探索格扫描与敌人 opacity 仍由 updateFog 走 90ms 节流。 */
-    function updateVisionCones() {
+    /* 两个视锥图层共用同一份几何，留住节点，只更新变化的坐标。 */
+    function updateVisionCones(ops) {
       if (!fogVisionGroup && !visionLayer) return;
-      var maskHtml = '';
-      var coneHtml = '';
-      var ops = visibleOps();
-      for (var i = 0; i < ops.length; i++) {
+      lastConeAt = now();
+      var count = ops.length;
+      for (var i = 0; i < count; i++) {
         var u = ops[i];
-        var pts = visionPoints(u);
-        var attr = pts.map(function (p) {
+        var nodes = visionNodes[u.id];
+        if (!nodes) {
+          nodes = visionNodes[u.id] = {};
+          if (fogVisionGroup) {
+            nodes.mask = document.createElementNS(NS, 'polygon');
+            fogVisionGroup.appendChild(nodes.mask);
+          }
+          if (visionLayer) {
+            nodes.cone = document.createElementNS(NS, 'polygon');
+            nodes.cone.setAttribute('class', 'tac-vision-cone');
+            visionLayer.appendChild(nodes.cone);
+          }
+        }
+        if (nodes.floor === viewFloor && nodes.x === u.x && nodes.y === u.y && nodes.facing === u.facing) continue;
+        nodes.floor = viewFloor;
+        nodes.x = u.x;
+        nodes.y = u.y;
+        nodes.facing = u.facing;
+        var points = visionPoints(u).map(function (p) {
           return p[0].toFixed(2) + ',' + p[1].toFixed(2);
         }).join(' ');
-        maskHtml += '<polygon points="' + attr + '"/>';
-        coneHtml += '<polygon class="tac-vision-cone" points="' + attr + '"/>';
+        if (points === nodes.points) continue;
+        nodes.points = points;
+        if (nodes.mask) nodes.mask.setAttribute('points', points);
+        if (nodes.cone) nodes.cone.setAttribute('points', points);
       }
-      if (fogVisionGroup && fogVisionGroup.innerHTML !== maskHtml) fogVisionGroup.innerHTML = maskHtml;
-      if (visionLayer && visionLayer.innerHTML !== coneHtml) visionLayer.innerHTML = coneHtml;
+      Object.keys(visionNodes).forEach(function (id) {
+        if (ops.some(function (op) { return op.id === id; })) return;
+        removeNode(visionNodes[id].mask);
+        removeNode(visionNodes[id].cone);
+        delete visionNodes[id];
+      });
     }
 
     function updateFog(force) {
@@ -331,8 +354,8 @@
       if (!force && ts - lastFog < 130) return;
       lastFog = ts;
 
-      updateVisionCones();
       var ops = visibleOps();
+      updateVisionCones(ops);
 
       var rm = getRoom();
       var cols = Math.ceil(rm.w / VISION_GRID);
@@ -343,10 +366,16 @@
           if (explored[key]) continue;
           var cx = rm.x + gx * VISION_GRID + VISION_GRID / 2;
           var cy = rm.y + gy * VISION_GRID + VISION_GRID / 2;
-          if (pointVisibleWith(ops, cx, cy)) explored[key] = true;
+          if (pointVisibleWith(ops, cx, cy)) {
+            explored[key] = true;
+            fogMemoryDirty = true;
+          }
         }
       }
-      if (fogMemoryPath) fogMemoryPath.setAttribute('d', exploredPath());
+      if (fogMemoryPath && fogMemoryDirty) {
+        fogMemoryPath.setAttribute('d', exploredPath());
+        fogMemoryDirty = false;
+      }
 
       Object.keys(units).forEach(function (id) {
         var unit = units[id];
@@ -377,17 +406,20 @@
       var active = ent.stairTarget != null && ent.stairT > 0 && ent.stairT < STAIR_SEC;
       if (active) {
         var p = Math.min(1, ent.stairT / STAIR_SEC);
-        u.stairRing.setAttribute('stroke-dashoffset', (u.ringLen * (1 - p)).toFixed(1));
-        if (u.stairRing.style) u.stairRing.style.display = '';
-        else u.stairRing.setAttribute('style', '');
-      } else {
-        u.stairRing.setAttribute('stroke-dashoffset', u.ringLen);
-        if (u.stairRing.style) u.stairRing.style.display = 'none';
-        else u.stairRing.setAttribute('style', 'display:none');
+        var offset = (u.ringLen * (1 - p)).toFixed(1);
+        if (u.stairOffset !== offset) {
+          u.stairOffset = offset;
+          u.stairRing.setAttribute('stroke-dashoffset', offset);
+        }
       }
+      if (u.stairActive === active) return;
+      u.stairActive = active;
+      if (u.stairRing.style) u.stairRing.style.display = active ? '' : 'none';
+      else u.stairRing.setAttribute('style', active ? '' : 'display:none');
     }
 
     function setUnitVisible(u, on) {
+      if (u.visible === on) return;
       u.visible = on;
       if (u.g.style) u.g.style.opacity = on ? '' : '0';
       else u.g.setAttribute('style', 'opacity:' + (on ? '1' : '0'));
@@ -437,14 +469,13 @@
           if (u.g.classList && !u.g.classList.contains('kia')) u.g.classList.add('kia');
         } else {
           setDowned(o.id, false);
-          if (u.g.classList) u.g.classList.remove('kia');
+          u.g.classList.toggle('kia', false);
         }
         updateStairRing(u, o);
         /* v3.9.0：换弹期间图形微微下沉——环表示「还有多久」，下沉表示
            「人正低头换弹」，两件事分开画才不混。 */
         if (u.g.classList) {
-          if (o.reloadT > 0) u.g.classList.add('reloading');
-          else u.g.classList.remove('reloading');
+          u.g.classList.toggle('reloading', o.reloadT > 0);
         }
         /* v3.13.0：开火前 0.22 秒把枪端起来。两枪之间人完全静止，
            是「像回合制」的另一半原因——不是没有动作，是没有准备动作。 */
@@ -489,8 +520,7 @@
         if (typeof e.hp === 'number') setHp(e.id, e.hp, e.hpMax || 6);
         if (e.status === 'down') markDown(e.id);
         if (u.g.classList) {
-          if (e.stunned) u.g.classList.add('stunned');
-          else u.g.classList.remove('stunned');
+          u.g.classList.toggle('stunned', !!e.stunned);
           /* v3.13.0：敌人也一样，开火前先把枪端起来。
              缩头期（peek=down）不算——那一段它本来就不该有攻击意图。 */
           var eAim = e.status === 'active' && !e.stunned &&
@@ -510,13 +540,10 @@
         setUnitVisible(u, seen);
         if (u.g.classList) {
           var marked = !!(snap.cmd && snap.cmd.focusId && e.id === snap.cmd.focusId && seen);
-          if (marked) u.g.classList.add('focus-mark');
-          else u.g.classList.remove('focus-mark');
+          u.g.classList.toggle('focus-mark', marked);
           /* 可收容：镀一层脉动的琥珀边，玩家一眼看出「这个能带走」 */
-          if (seen && e.containable) u.g.classList.add('containable');
-          else u.g.classList.remove('containable');
-          if (seen && snap.cmd && snap.cmd.containId === e.id) u.g.classList.add('contain-target');
-          else u.g.classList.remove('contain-target');
+          u.g.classList.toggle('containable', !!(seen && e.containable));
+          u.g.classList.toggle('contain-target', !!(seen && snap.cmd && snap.cmd.containId === e.id));
         }
       });
 
@@ -895,8 +922,11 @@
 
     /* ---------- 单位 ---------- */
     function applyPos(unit, offsetX, offsetY) {
-      unit.drawX = unit.x + (offsetX || 0);
-      unit.drawY = unit.y + (offsetY || 0);
+      var x = unit.x + (offsetX || 0);
+      var y = unit.y + (offsetY || 0);
+      if (unit.drawX === x && unit.drawY === y) return;
+      unit.drawX = x;
+      unit.drawY = y;
       unit.g.style.transform = 'translate(' + unit.drawX + 'px, ' + unit.drawY + 'px)';
     }
 
@@ -935,7 +965,7 @@
         applyFacing(unit);
         return;
       }
-      ensureTick();
+      if (unit.facing !== angle) ensureTick();
     }
 
     /* v3.2 渲染层分离：逻辑坐标不动（AI/寻路/战斗判定完全不受影响），
@@ -1043,14 +1073,7 @@
           }
         });
 
-        /* v3.1.4：视锥每帧跟转——队员位置/朝向插值推进的帧里同步重画锥形
-           （顶点贴队员、扇形角随朝向）；HTML 相同则跳过写入，站定不动不重画 */
-        /* v3.12.0：视锥重建降到 ~30Hz。每个队员 32 条射线 + 两个 innerHTML
-           字符串，60fps 下是 7680 条射线/秒，而锥形边缘的移动人眼几乎看不出。 */
-        if (moving && RT_SESSION && nowMs - lastConeAt > 32) {
-          lastConeAt = nowMs;
-          updateVisionCones();
-        }
+        if (moving && RT_SESSION && nowMs - lastConeAt >= 32) updateVisionCones(visibleOps());
         /* v3.2：重叠单位在绘制层互相推开（逻辑坐标不动），消除穿模 */
         if (moving) applySeparation();
       }
@@ -1087,7 +1110,7 @@
         applyPos(unit);
         return;
       }
-      ensureTick();
+      if (unit.x !== x || unit.y !== y) ensureTick();
     }
 
     /* 路径行走：沿折线按弧长推进，起停带缓动，避免"瞬移一格"的硬跳 */
@@ -2160,14 +2183,12 @@
     /* 血条：宽度按比例收缩，接近见底时换色 */
     function setHp(id, hp, hpMax) {
       var u = units[id];
-      if (!u || !u.hpFill) return;
+      if (!u || !u.hpFill || (hp === u.hp && hpMax === u.hpMax)) return;
       var ratio = hpMax > 0 ? Math.max(0, Math.min(1, hp / hpMax)) : 0;
       u.hpFill.setAttribute('width', Math.max(0, u.hpW * ratio).toFixed(2));
       var g = u.g;
       g.classList.toggle('hp-hurt', ratio < 0.999);
-      g.classList.toggle('hp-mid', ratio > 0.34 && ratio <= 0.66);
-      g.classList.toggle('hp-low', ratio > 0.001 && ratio <= 0.34);
-      g.classList.toggle('hp-empty', ratio <= 0.001);
+      syncHpStatus(u, ratio);
       if (u.hpValue) {
         var label = DATA.hpText(hp, hpMax);
         if (u.hpValue.textContent !== label) u.hpValue.textContent = label;
@@ -2176,14 +2197,18 @@
       u.hpMax = hpMax;
     }
 
+    function syncHpStatus(u, ratio) {
+      u.g.classList.toggle('hp-mid', !u.downed && ratio > 0.34 && ratio <= 0.66);
+      u.g.classList.toggle('hp-low', !u.downed && ratio > 0.001 && ratio <= 0.34);
+      u.g.classList.toggle('hp-empty', !!u.downed || ratio <= 0.001);
+    }
+
     function setDowned(id, on) {
       var u = units[id];
-      if (!u) return;
-      u.g.classList.toggle('downed', !!on);
-      if (on) {
-        u.g.classList.remove('hp-mid', 'hp-low');
-        u.g.classList.add('hp-empty');
-      }
+      if (!u || !!u.downed === !!on) return;
+      u.downed = !!on;
+      u.g.classList.toggle('downed', u.downed);
+      syncHpStatus(u, u.hpMax > 0 ? u.hp / u.hpMax : 0);
     }
 
     function pulse(id, cls, ms) {

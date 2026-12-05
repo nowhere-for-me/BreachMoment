@@ -29,6 +29,9 @@ try {
     meta.characters[0].injury = severe ? 3 : 2;
     const roster = DATA.SQUAD.slice(0, Math.min(count, 4)).map((op, i) => ({ ...op, id: `test-${i}`, injury: meta.characters[i].injury }));
     const run = RUN.createRun(meta, 'det:lobby-deployment-401', roster, 'standard', { single: true });
+    // Retain the deterministic layout while using a real numeric save ID.
+    run.id = meta.runs;
+    run.node.id = 'OP' + run.id + '-1';
     run.squad['test-0'].special = 'phaseClamp';
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
@@ -45,7 +48,10 @@ try {
         const simulate = engine.simulate;
         window.launches = [];
         engine.simulate = function (m, plan, loadout, seed, roster, opts) {
-          if (opts?.hold) window.launches.push({ ids: roster.map(o => o.id), loadout, specials: opts.specials });
+          if (opts?.hold) window.launches.push({
+            ids: roster.map(o => o.id), loadout, specials: opts.specials,
+            difficulty: opts.difficulty.id, missionDifficulty: m.runDifficulty
+          });
           return simulate(m, plan, loadout, initialRun.seed, roster, opts);
         };
       }, { once: true });
@@ -80,7 +86,7 @@ try {
     } finally { await context.close(); }
   }
 
-  await scenario(4, false, async ({ page, confirm, launchMission }) => {
+  await scenario(4, false, async ({ page, click, confirm, launchMission }) => {
     assert.match(await page.$eval('#lobby-squad-name', e => e.innerText), /推荐出击/);
     assert.match(await page.$eval('[data-lobby-member="test-0"]', e => e.innerText), /旧伤 2\/6/);
     await confirm();
@@ -88,7 +94,23 @@ try {
     assert.match(await page.$eval('[data-confirm-member="test-0"]', e => e.innerText), /稳相夹/);
     const launch = await launchMission();
     assert(Object.values(launch.specials).some(item => item.opId === 'test-0' && item.itemId === 'phaseClamp'));
-    console.log('PASS default two-click flow and already equipped item');
+    assert.equal(launch.difficulty, 'standard');
+    await page.waitForFunction(() => window.CQB_RT);
+    await page.evaluate(() => {
+      window.CQB_RT.session.setRetreat(true);
+      window.CQB_RT.finishAll();
+    });
+    await click('#btn-to-report');
+    await click('#screen-debrief.active #btn-return');
+    await page.waitForSelector('#screen-home.active');
+    await confirm();
+    await click('[data-review-difficulty="high"]');
+    assert.equal(await page.$eval('[data-review-difficulty="high"]', e => e.getAttribute('aria-pressed')), 'true');
+    const next = await page.evaluate(() => JSON.parse(localStorage.getItem('breachMoment.run.v2')));
+    assert.equal(next.id, 11);
+    assert.equal(next.difficulty, 'high');
+    assert.equal(next.mission.runDifficulty, 'high');
+    console.log('PASS default two-click flow, equipped item and difficulty selection on the next actual mission');
   });
 
   await scenario(5, true, async ({ page, click, lobbyIds, confirm, launchMission }) => {
@@ -103,15 +125,36 @@ try {
     await page.waitForSelector('#screen-home.active');
     assert.match(await page.$eval('#lobby-squad-name', e => e.innerText), /本场编成/);
     assert.deepEqual(await lobbyIds(), ['test-2', 'test-3', 'test-4', 'test-0']);
+    await page.setViewport({ width: 568, height: 320, isMobile: true, hasTouch: true });
     await confirm();
     assert.match(await page.$eval('.prep-confirm-risk', e => e.innerText), /重伤队员出击/);
+    const storedRun = () => page.evaluate(() => JSON.parse(localStorage.getItem('breachMoment.run.v2')));
+    const before = await storedRun();
+    const confirmDifficulty = () => page.$eval('[data-review-difficulty][aria-pressed="true"]', e => e.dataset.reviewDifficulty);
+    assert.equal(await confirmDifficulty(), 'standard');
+    assert.deepEqual(await page.$$eval('[data-review-difficulty]', buttons => buttons.map(b => b.textContent)), ['标准', '高压', '收容失效']);
     assert.equal(await page.$eval('[data-prep-launch]', e => e.disabled), true);
     await click('[data-prep-risk]');
+    await click('[data-review-difficulty="containment"]');
+    assert.equal(await confirmDifficulty(), 'containment');
+    const changed = await storedRun();
+    assert.equal(changed.id, before.id);
+    assert.equal(changed.seed, before.seed);
+    assert.equal(changed.node.id, before.node.id);
+    for (const key of ['key', 'selectedIds', 'specials', 'posture', 'edited']) {
+      assert.deepEqual(changed.preparation[key], before.preparation[key], key);
+    }
+    assert.equal(changed.mission.runDifficulty, 'containment');
+    assert(changed.mission.enemies.length > before.mission.enemies.length);
+    assert.equal(await page.$eval('[data-prep-launch]', e => e.disabled), true);
     await click('[data-prep-review]');
     await confirm();
+    assert.equal(await confirmDifficulty(), 'containment');
     assert.equal(await page.$eval('[data-prep-launch]', e => e.disabled), true);
     await click('[data-prep-risk]');
     const launch = await launchMission();
+    assert.equal(launch.difficulty, 'containment');
+    assert.equal(launch.missionDifficulty, 'containment');
     assert(Object.values(launch.specials).some(item => item.opId === 'test-2' && item.itemId === 'phaseClamp'));
     console.log('PASS recommendations, editing, persisted draft and independent severe-injury confirmation');
   });

@@ -1295,7 +1295,7 @@
     return planCheck.ok ? '' : planCheck.errors[0] || '自动方案生成失败。';
   }
 
-  function openDeploymentReview() {
+  function openDeploymentReview(focusDifficulty) {
     var origin = currentScreen();
     if (state.ordering || (origin !== 'home' && origin !== 'plan')) return;
     var d = state.prepDraft;
@@ -1329,7 +1329,13 @@
       return '<li data-confirm-member="' + esc(o.id) + '"><strong>' + esc(o.codename || o.name || o.callsign) + '</strong><span>' +
         (injury ? (injury >= PREP.SEVERE_INJURY ? '重伤 ' : '旧伤 ') + injury + '/6 · ' : '') + esc(item ? item.name : '无异常装备') + '</span></li>';
     }).join('');
+    var currentDifficulty = RUN.difficultyById(state.run.difficulty).id;
+    var difficultyButtons = RUN.DIFFICULTIES.map(function (difficulty) {
+      return '<button type="button" class="btn ghost" data-review-difficulty="' + esc(difficulty.id) +
+        '" aria-pressed="' + (difficulty.id === currentDifficulty) + '" title="' + esc(difficulty.desc) + '">' + esc(difficulty.name) + '</button>';
+    }).join('');
     openModal('<div class="prep-confirm-body"><h3 id="prep-confirm-title">出击确认</h3>' +
+      '<div class="prep-confirm-difficulty" role="group" aria-label="行动难度"><strong>行动难度</strong>' + difficultyButtons + '</div>' +
       '<p><strong>任务目标</strong> · ' + esc(objective) + '</p><p><strong>出击名单</strong> · ' + roster.length + '/4</p>' +
       (rows ? '<ul class="prep-confirm-list">' + rows + '</ul>' : '') +
       '<p><strong>自动配发</strong> · ' + esc(gear.join(' / ')) + '</p>' + riskBox +
@@ -1348,6 +1354,28 @@
       var launch = modal.querySelector('[data-prep-launch]');
       var risk = modal.querySelector('[data-prep-risk]');
       var riskKey = JSON.stringify(risks);
+      modal.querySelectorAll('[data-review-difficulty]').forEach(function (button) {
+        var id = button.getAttribute('data-review-difficulty');
+        button.onclick = function () {
+          if (!modal.isConnected || !modal.parentNode.classList.contains('open') ||
+              state.ordering || currentScreen() !== origin || state.prepDraft !== d || id === currentDifficulty) return;
+          AUDIO.click();
+          if (!RUN.changeRunDifficulty(state.run, id, contentUpdates.content())) {
+            var feedback = modal.querySelector('[data-prep-launch-feedback]');
+            feedback.hidden = false;
+            feedback.textContent = '暂时无法切换难度，请重试。';
+            return;
+          }
+          state.node = state.run.node;
+          state.mission = RUN.missionForNode(state.run, state.node, { autonomy: true });
+          state.settings.difficulty = id;
+          saveSettings();
+          savePreparation();
+          renderLobby();
+          if (origin === 'plan') renderPreparation();
+          openDeploymentReview(true);
+        };
+      });
       if (risk) risk.onchange = function () { launch.disabled = !risk.checked; };
       launch.onclick = function () {
         if (!modal.parentNode || !modal.parentNode.classList.contains('open') || launch.disabled ||
@@ -1361,7 +1389,8 @@
           feedback.textContent = error;
         }
       };
-      modal.querySelector('[data-prep-review]').focus();
+      var focus = focusDifficulty ? '[data-review-difficulty][aria-pressed="true"]' : '[data-prep-review]';
+      modal.querySelector(focus).focus();
     });
   }
 
@@ -4189,7 +4218,7 @@
         '<div class="help-section">' +
           '<h4>行动大厅</h4>' +
           '<p>大厅预览当前编成。点「战前整备」，依次选择<b>参战队员 → 异常装备 → 作战方针</b>，最后确认出击。每次新战斗都要经过三步；同一场的楼层切换不重复整备。' +
-          '<em>难度在落地页的「开始行动」里选择：影响敌量、敌命中/伤害/射速/血量、暗区概率、增援强度，以及经验与回收。</em></p>' +
+          '<em>每次「出击确认」都可切换行动难度：影响敌量、敌命中/伤害/射速/血量、暗区概率、增援强度，以及经验与回收。</em></p>' +
         '</div>' +
         '<div class="help-section">' +
           '<h4>全托管：只在战前说话</h4>' +

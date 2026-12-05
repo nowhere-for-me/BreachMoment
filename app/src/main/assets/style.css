@@ -5395,6 +5395,20 @@ html[data-theme="light"] .prep-slot { color: var(--panel); background: var(--amb
 }
 .prep-confirm-modal h3 { font-size: 17px; }
 .prep-confirm-body p { margin: 4px 0; line-height: 1.35; }
+.prep-confirm-difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.prep-confirm-difficulty .btn { min-height: 44px; padding: 4px 10px; }
+.prep-confirm-difficulty [aria-pressed="true"] {
+  color: var(--amber);
+  border-color: var(--amber);
+  box-shadow: inset 0 -2px var(--amber);
+}
 .prep-confirm-list { margin: 5px 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
 .prep-confirm-list li { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--line); padding: 5px 0; font-size: 12px; overflow-wrap: anywhere; }
 .prep-confirm-list span { color: var(--ink-dim); }

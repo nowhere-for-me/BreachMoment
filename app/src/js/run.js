@@ -1212,6 +1212,25 @@
     mission.echoFloor = target.floor || 0;
   }
 
+  function changeRunDifficulty(run, difficultyId, content) {
+    var node = run && run.node;
+    if (!run || !run.single || run.status !== 'active' || !node || !node.gen ||
+        node.completed || run.pendingLoot || (run.preparation && run.preparation.expired) ||
+        (run.records && run.records[node.id])) return false;
+    var diff = difficultyById(difficultyId);
+    if (diff.id === run.difficulty) return true;
+    var mission = makeRunMission(run.seed, diff, content);
+    if (!mission) return false;
+    placeEchoShell(mission, run.seed);
+    var nextNode = makeRunNode(mission, diff, run.id);
+    nextNode.id = node.id;
+    run.difficulty = diff.id;
+    run.mission = mission;
+    run.node = nextNode;
+    run.layers = [[nextNode]];
+    return true;
+  }
+
   function createRun(meta, id, roster, difficulty, opts) {
     meta = meta || defaultMeta();
     var diff = difficultyById(difficulty);
@@ -3000,6 +3019,7 @@
     saveMeta: saveMeta,
     unlockBlueprint: unlockBlueprint,
     createRun: createRun,
+    changeRunDifficulty: changeRunDifficulty,
     makeRunMission: makeRunMission,
     makeRunNode: makeRunNode,
     buildMap: buildMap,

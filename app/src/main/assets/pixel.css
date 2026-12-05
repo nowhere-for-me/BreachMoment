@@ -1809,10 +1809,9 @@ img, .hero-art, .brief-hero-art, .mn-art {
 
 .tac-trail {
   pointer-events: none;
-  animation: tacTrailFade 240ms steps(3) forwards;
+  animation: tacTrailFade 240ms linear forwards;
 }
 
-.tac-trail.op { fill: rgba(138, 164, 115, 0.5); }
 .tac-trail.enemy { fill: rgba(194, 84, 61, 0.38); }
 
 @keyframes tacTrailFade {
@@ -1820,12 +1819,12 @@ img, .hero-art, .brief-hero-art, .mn-art {
   to { opacity: 0; }
 }
 
-/* 后坐用两段跳变，避免把像素动作抹平 */
-.tac-unit .tac-core { transition: transform 60ms steps(2); }
+/* 后坐的回稳随显示帧连续更新。 */
+.tac-unit .tac-core { transition: transform 60ms ease-out; }
 
 #screen-exec .tac-view { overflow: hidden; }
 
-/* 单位整体不要 CSS 过渡，位置由 JS 按 12fps 网格写入 */
+/* 位置逐帧直驱，只对显隐做过渡。 */
 #screen-exec .tac-unit { transition: opacity 0.2s linear; }
 
 /* ---------- 通讯记录：字幕区吃掉卡片余量 ---------- */

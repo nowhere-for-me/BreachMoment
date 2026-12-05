@@ -152,6 +152,20 @@ try {
           console.log(JSON.stringify({ cwd, round, rate, phase, ...stats }));
         }
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        if (process.env.BENCH_VERIFY_RENDER && cwd === resolve(directories.at(-1))) {
+          const render = await page.evaluate(() => {
+            const map = document.querySelector('#tac-view');
+            const layers = [...map.querySelectorAll(':scope > svg')];
+            const box = layers[0]?.getAttribute('viewBox');
+            return {
+              aligned: layers.length === 3 && layers.every(layer => layer.getAttribute('viewBox') === box),
+              operatorGlow: map.querySelectorAll('.tac-unit.op .tac-halo, .tac-trail.op').length,
+              scan: getComputedStyle(document.querySelector('#screen-tac .tac-wrap'), '::after').display,
+              liveUnitIsClickable: getComputedStyle(map.querySelector('.tac-unit.op .tac-core')).pointerEvents === 'auto'
+            };
+          });
+          assert.deepEqual(render, { aligned: true, operatorGlow: 0, scan: 'none', liveUnitIsClickable: true });
+        }
         await click('#btn-pause');
         await page.waitForFunction(() => document.querySelector('#btn-pause').textContent === '继续');
         await click('#tac-dock-toggle[aria-expanded="true"]');

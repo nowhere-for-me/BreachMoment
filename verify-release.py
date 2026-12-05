@@ -14,7 +14,7 @@ cert = subprocess.check_output([str(tools/'apksigner'), 'verify', '--verbose', '
 assert expected_cert in cert.lower(), cert
 manifest = subprocess.check_output([str(tools/'aapt2'), 'dump', 'badging', str(apk)], universal_newlines=True)
 assert "name='com.breachmoment.game'" in manifest
-assert "versionCode='62'" in manifest and "versionName='4.0.5'" in manifest
+assert "versionCode='63'" in manifest and "versionName='4.0.6'" in manifest
 assert "application-label:'战术事态'" in manifest, manifest
 permissions = subprocess.check_output([str(tools/'aapt2'), 'dump', 'permissions', str(apk)], universal_newlines=True)
 requested = [line.strip() for line in permissions.splitlines() if line.strip().startswith('uses-permission')]
@@ -33,7 +33,7 @@ with ZipFile(apk) as z:
     assert 'CREDITS.txt' in audio
     for name, path in audio.items():
         assert z.read('assets/audio/' + name) == path.read_bytes(), name
-print('PASS: APK integrity, version 4.0.5/62, INTERNET permission only')
+print('PASS: APK integrity, version 4.0.6/63, INTERNET permission only')
 print('PASS: two BGM tracks, 18 effects and audio credits match the bundled source assets')
 print('PASS: APK certificate matches handoff; embedded HTML/JS/CSS match source build; native landscape orientation verified')
 print('APK_SHA256='+hashlib.sha256(apk.read_bytes()).hexdigest())

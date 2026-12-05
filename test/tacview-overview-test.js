@@ -174,8 +174,11 @@ let snap = {
   hostage: { x: 96, y: 40, floor: 0, status: 'safe' }
 };
 const view = browser.tac.create(container, { hold: true, snapshot: () => snap }, { primaryEntry: entry.id }, mission);
-const svg = container.querySelector('svg');
-const floorGroups = svg.querySelectorAll('.tac-floor');
+const svg = container.querySelector('.tac-live-svg');
+const fogSvg = container.querySelector('.tac-fog-svg');
+const mapSvg = container.querySelector('.tac-map-svg');
+const layers = [mapSvg, fogSvg, svg];
+const floorGroups = mapSvg.querySelectorAll('.tac-floor');
 const floorButtons = wrap.querySelectorAll('.tac-floor-btn');
 const units = Object.fromEntries(svg.querySelectorAll('.tac-unit').map(node => [node.getAttribute('data-id'), node]));
 
@@ -190,21 +193,24 @@ function overview(floor, { room }) {
   assert.equal(camera.w, w);
   assert.equal(camera.cx, x + w / 2);
   assert.equal(camera.cy, y + h / 2);
-  assert.equal(svg.getAttribute('preserveAspectRatio'), 'xMidYMid meet');
+  for (const layer of layers) {
+    assert.equal(layer.getAttribute('preserveAspectRatio'), 'xMidYMid meet');
+    assert.equal(layer.getAttribute('viewBox'), box, 'all tactical layers line up');
+  }
   floorGroups.forEach((node, i) => assert.equal(node.style.display === 'none', i !== floor));
   floorButtons.forEach((button, i) => {
     assert.equal(button.classList.contains('on'), i === floor);
     assert.equal(button.getAttribute('aria-pressed'), String(i === floor));
   });
   for (const selector of ['#tacFogRect', '#tacFogMask', '#tacFogMaskRect']) {
-    const fog = svg.querySelector(selector);
+    const fog = fogSvg.querySelector(selector);
     assert.deepEqual(['x', 'y', 'width', 'height'].map(attr => Number(fog.getAttribute(attr))),
       [room.x, room.y, room.w, room.h], `${selector} matches the selected floor`);
   }
-  const writes = svg.viewBoxWrites;
+  const writes = layers.map(layer => layer.viewBoxWrites);
   return () => {
     assert.equal(svg.getAttribute('viewBox'), box, `floor ${floor} viewBox`);
-    assert.equal(svg.viewBoxWrites, writes, `floor ${floor} should not rewrite its viewBox`);
+    assert.deepEqual(layers.map(layer => layer.viewBoxWrites), writes, `floor ${floor} should not rewrite its viewBox`);
     assert.equal(container.style.transform || '', '', 'combat and movement should not transform the viewport');
   };
 }
@@ -228,9 +234,10 @@ try {
 
   view.syncState(snap);
   view.handleEvent({ kind: 'breach', entryId: entry.id });
+  view.handleEvent({ kind: 'bound', cover: ['alpha'] });
   advanceGround(400);
   const beforeWalk = units.alpha.style.transform;
-  const cone = svg.querySelector('.tac-vision-cone');
+  const cone = fogSvg.querySelector('.tac-vision-cone');
   const initialPoints = cone.getAttribute('points');
   for (let x = 28; x <= 88; x += 2) {
     snap = { ...snap, clock: snap.clock + 0.04, operators: [{ ...snap.operators[0], x }, snap.operators[1]] };
@@ -240,7 +247,9 @@ try {
   advanceGround(400);
   view.syncState(snap);
   assert.notEqual(units.alpha.style.transform, beforeWalk, 'the operator moved inside the fixed frame');
-  assert.equal(svg.querySelector('.tac-vision-cone'), cone, 'walking reuses the vision polygon');
+  assert.equal(units.alpha.querySelector('.tac-halo'), null, 'operators have no glow even during cover rotation');
+  assert.equal(svg.querySelector('.tac-trail.op'), null, 'walking does not emit a glowing operator trail');
+  assert.equal(fogSvg.querySelector('.tac-vision-cone'), cone, 'walking reuses the vision polygon');
   assert.notEqual(cone.getAttribute('points'), initialPoints, 'the polygon follows the moving operator');
   assert.notEqual(units.guard.style.opacity, '0', 'the guard is in the operator’s vision cone');
   assert.equal(units.bravo.style.opacity, '0', 'the upstairs operator is hidden');

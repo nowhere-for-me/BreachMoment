@@ -1625,6 +1625,18 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   overflow: hidden;
 }
 
+.tac-view > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 静态几何和迷雾有各自的合成层，移动单位时不用重绘地图。 */
+.tac-view > .tac-map-svg,
+.tac-view > .tac-fog-svg { will-change: transform; }
+.tac-live-svg .tac-unit { pointer-events: auto; }
+#screen-tac .tac-wrap::after { display: none; }
+
 /* 画幅暗角：不动地图本身，只在容器上压一层，避免 SVG 里多几十个节点 */
 .tac-view::after {
   content: "";
@@ -2077,23 +2089,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   opacity: 0.55;
 }
 
-/* 掩护组保留静态虚线环，队员轮换移动时外圈不再闪烁。 */
-.tac-unit.op.covering .tac-op-ring {
-  stroke-dasharray: 2 1.3;
-  stroke-width: 0.62;
-  stroke: #dbe8c8;
-}
-
-.tac-unit.op.covering .tac-halo {
-  fill: none;
-  stroke: #dbe8c8;
-  stroke-width: 0.55;
-  stroke-dasharray: 2 1.3;
-  opacity: 0.65;
-}
-
 .tac-unit.op .tac-core { fill: #8aa473; stroke: #e2ecd7; }
-.tac-unit.op .tac-halo { fill: #8aa473; }
 .tac-unit.op .tac-unit-label {
   fill: #d7e4c8;
   font-family: var(--mono);
@@ -2124,7 +2120,6 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   stroke: rgba(24, 8, 6, 0.75);
 }
 .tac-unit.aiming .tac-core { stroke-width: 0.68; }
-.tac-unit.aiming .tac-op-ring { opacity: 0.92; }
 
 .tac-unit.enemy.trait-armor .tac-core {
   stroke: #e6c47f;
@@ -2351,7 +2346,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   stroke-width: 0.62;
   stroke-linecap: square;
   paint-order: stroke;
-  animation: tacImpact 0.32s steps(3, end) forwards;
+  animation: tacImpact 0.32s ease-out forwards;
 }
 .tac-impact.armor { stroke: #f6d785; }
 .tac-impact.miss { stroke: #bbb49c; stroke-width: 0.48; }
@@ -2454,19 +2449,15 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 
 /* ---------- 动态演出：交火特效与单位状态 ---------- */
 .tac-unit.hit .tac-core,
-.tac-unit.suppressed .tac-halo,
 .tac-unit.down .tac-core,
 .tac-unit.down .tac-halo {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.tac-unit.firing .tac-facing { animation: tacKick 0.15s steps(2, end); }
-.tac-unit.hit .tac-core { animation: tacUnitHit 0.26s steps(2, end); }
-.tac-unit.suppressed .tac-halo {
-  opacity: 0.34;
-  animation: tacSuppressed 0.36s ease-in-out 2;
-}
+.tac-unit.firing .tac-facing { animation: tacKick 0.15s ease-out; }
+.tac-unit.hit .tac-core { animation: tacUnitHit 0.26s ease-out; }
+.tac-unit.op.suppressed .tac-core { stroke: #e2be78; }
 .tac-unit.down .tac-core { animation: tacUnitDown 0.5s ease-out both; }
 .tac-unit.down .tac-halo { animation: tacHaloFade 0.5s ease-out both; }
 
@@ -2544,11 +2535,6 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
   100% { stroke-width: 0.35; }
 }
 
-@keyframes tacSuppressed {
-  0%, 100% { opacity: 0.2; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.55); }
-}
-
 @keyframes tacUnitDown {
   from { opacity: 1; transform: scale(1) rotate(0deg); }
   to { opacity: 0.85; transform: scale(0.62) rotate(38deg); }
@@ -2595,8 +2581,7 @@ html[data-theme="light"] .theme-btn .th-moon { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .tac-unit.firing .tac-facing,
   .tac-unit.hit .tac-core,
-  .tac-unit.suppressed .tac-halo,
-  .tac-unit.down .tac-core,
+    .tac-unit.down .tac-core,
   .tac-unit.down .tac-halo { animation: none; }
 
   .tac-tracer,

@@ -65,7 +65,7 @@
     var timers = {};
     var timerSeq = 0;
     var effectsLayer, impactLayer, unitsLayer, marksLayer, sayLayer, overlayLayer, svgEl, aiLayer, poseLayer;
-    var fogLayer, visionLayer, fogMemoryPath, fogVisionGroup;
+    var mapSvg, fogSvg, visionLayer, fogMemoryPath, fogVisionGroup;
     var rafId = null;
     var lastFrame = 0;
     var fogDirty = true;
@@ -362,15 +362,24 @@
       var rm = getRoom();
       var cols = Math.ceil(rm.w / VISION_GRID);
       var rows = Math.ceil(rm.h / VISION_GRID);
-      for (var gy = 0; gy < rows; gy++) {
-        for (var gx = 0; gx < cols; gx++) {
-          var key = gx + ',' + gy;
-          if (explored[key]) continue;
-          var cx = rm.x + gx * VISION_GRID + VISION_GRID / 2;
-          var cy = rm.y + gy * VISION_GRID + VISION_GRID / 2;
-          if (pointVisibleWith(ops, cx, cy)) {
-            explored[key] = true;
-            fogMemoryDirty = true;
+      /* 只检查各队员最大视距内的格子，沿用原来的格心与墙体裁决。 */
+      for (var i = 0; i < ops.length; i++) {
+        var u = ops[i];
+        var gx0 = Math.max(0, Math.floor((u.x - VISION_R - rm.x) / VISION_GRID));
+        var gy0 = Math.max(0, Math.floor((u.y - VISION_R - rm.y) / VISION_GRID));
+        var gx1 = Math.min(cols - 1, Math.floor((u.x + VISION_R - rm.x) / VISION_GRID));
+        var gy1 = Math.min(rows - 1, Math.floor((u.y + VISION_R - rm.y) / VISION_GRID));
+        var observer = [u];
+        for (var gy = gy0; gy <= gy1; gy++) {
+          for (var gx = gx0; gx <= gx1; gx++) {
+            var key = gx + ',' + gy;
+            if (explored[key]) continue;
+            var cx = rm.x + gx * VISION_GRID + VISION_GRID / 2;
+            var cy = rm.y + gy * VISION_GRID + VISION_GRID / 2;
+            if (pointVisibleWith(observer, cx, cy)) {
+              explored[key] = true;
+              fogMemoryDirty = true;
+            }
           }
         }
       }
@@ -558,9 +567,9 @@
       });
 
       /* AI 行为标记：包抄弧线 / 压制 / 换弹，画在单位之下不挡图标 */
-      syncAiMarks(snap, ops);
+      syncAiMarks(snap);
       /* 战术动作：贴墙 / 手势 / 掩护，同样在单位之下 */
-      syncPose(snap, ops);
+      syncPose(snap);
 
       if (snap.hvt && units.HVT) {
         var hu = units.HVT;
@@ -752,8 +761,12 @@
       return html;
     }
 
-    var html = '<svg viewBox="' + overviewViewBox(overview) +
-      '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+    function openLayer(className) {
+      return '<svg class="' + className + '" viewBox="' + overviewViewBox(overview) +
+        '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    }
+    /* 地图、迷雾、单位分别绘制，同一套 viewBox 保证切层和缩放时仍对齐。 */
+    var html = openLayer('tac-map-svg') +
       '<defs>' +
         '<pattern id="tacGridFine" width="2" height="2" patternUnits="userSpaceOnUse">' +
           '<path d="M2 0H0V2" fill="none" stroke="rgba(146,178,122,0.26)" stroke-width="0.062"/>' +
@@ -795,7 +808,7 @@
     }
 
     var fogRoom = getRoom();
-    html += '<defs>' +
+    html += '</svg>' + openLayer('tac-fog-svg') + '<defs>' +
       '<mask id="' + FOG_ID + '" maskUnits="userSpaceOnUse" x="' + fogRoom.x + '" y="' + fogRoom.y + '" width="' + fogRoom.w + '" height="' + fogRoom.h + '">' +
         '<rect id="tacFogMaskRect" x="' + fogRoom.x + '" y="' + fogRoom.y + '" width="' + fogRoom.w + '" height="' + fogRoom.h + '" fill="#fff"/>' +
         '<path class="tac-fog-memory" fill="#d6d6d6" d=""/>' +
@@ -804,7 +817,7 @@
     '</defs>';
     html += '<g class="tac-fog-layer"><rect id="tacFogRect" class="tac-fog" x="' + fogRoom.x + '" y="' + fogRoom.y +
       '" width="' + fogRoom.w + '" height="' + fogRoom.h + '" fill="#060a07" opacity="0.87" mask="url(#' + FOG_ID + ')"/></g>';
-    html += '<g class="tac-vision"></g>';
+    html += '<g class="tac-vision"></g></svg>' + openLayer('tac-live-svg');
     /* v3.7.0：tac-marks 是「必须盖在单位之上」的战术标记层（投掷警示圈）。
        单位层之上、覆盖层之下的独立 g，避免警示圈被队员图标压住看不清。 */
     /* v3.9.0：tac-pose-layer 是战术动作层——贴墙条、手势指向、掩护符号。
@@ -812,7 +825,9 @@
     html += '<g class="tac-ai-layer"></g><g class="tac-pose-layer"></g><g class="tac-effects"></g><g class="tac-units"></g><g class="tac-marks"></g>' +
       '<g class="tac-impacts" pointer-events="none"></g><g class="tac-say-layer"></g><g class="tac-overlay"></g></svg>';
     container.innerHTML = html;
-    svgEl = container.querySelector('svg');
+    mapSvg = container.querySelector('.tac-map-svg');
+    fogSvg = container.querySelector('.tac-fog-svg');
+    svgEl = container.querySelector('.tac-live-svg');
     aiLayer = container.querySelector('.tac-ai-layer');
     poseLayer = container.querySelector('.tac-pose-layer');
     effectsLayer = container.querySelector('.tac-effects');
@@ -821,7 +836,6 @@
     marksLayer = container.querySelector('.tac-marks');
     sayLayer = container.querySelector('.tac-say-layer');
     overlayLayer = container.querySelector('.tac-overlay');
-    fogLayer = container.querySelector('.tac-fog-layer');
     visionLayer = container.querySelector('.tac-vision');
     fogMemoryPath = container.querySelector('.tac-fog-memory');
     fogVisionGroup = container.querySelector('.tac-fog-vision');
@@ -882,7 +896,7 @@
       if (!MULTI || !svgEl || fi === viewFloor ||
           !Number.isInteger(fi) || fi < 0 || fi >= FLOORS.length) return;
       viewFloor = fi;
-      var groups = svgEl.querySelectorAll('.tac-floor');
+      var groups = mapSvg.querySelectorAll('.tac-floor');
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i];
         var on = Number(g.getAttribute('data-floor')) === fi;
@@ -908,11 +922,13 @@
       var viewBox = overviewViewBox(overview);
       if (svgEl.getAttribute('viewBox') !== viewBox) {
         tacDbg.view++;
+        mapSvg.setAttribute('viewBox', viewBox);
+        fogSvg.setAttribute('viewBox', viewBox);
         svgEl.setAttribute('viewBox', viewBox);
       }
       /* 蒙版及其矩形都要使用新层几何，楼层大小不必相同。 */
       ['#tacFogRect', '#tacFogMaskRect', '#' + FOG_ID].forEach(function (selector) {
-        var node = svgEl.querySelector(selector);
+        var node = fogSvg.querySelector(selector);
         if (!node) return;
         node.setAttribute('x', rm.x);
         node.setAttribute('y', rm.y);
@@ -922,7 +938,7 @@
       switchExplored();
       lastVisionPose = null;
       if (RT_SESSION) {
-        if (interpolatedRT) syncRenderPoses(intentFrozen);
+        if (interpolatedRT) syncRenderPoses(false);
         syncState(interpolatedRT ? session.snapshot() : state);
       }
       updateFog(true);
@@ -1035,7 +1051,7 @@
 
     function syncRenderPoses(exact) {
       if (!interpolatedRT) return;
-      session.renderPoses(readRenderPose, exact || reduceMotion);
+      session.renderPoses(readRenderPose, exact);
       applySeparation();
       Object.keys(units).forEach(function (id) {
         var unit = units[id];
@@ -1336,15 +1352,13 @@
       delete aiMarks[id];
     }
 
-    function syncAiMarks(snap, ops) {
+    function syncAiMarks(snap) {
       if (!aiLayer) return;
       var live = {};
 
       snap.enemies.forEach(function (e) {
         if (e.status !== 'active' || e.hp <= 0) return;
-        if (MULTI && (e.floor || 0) !== viewFloor) return;
-        if (e.hidden) return;
-        if (!pointVisibleWith(ops, e.x, e.y)) return;
+        if (!units[e.id] || !units[e.id].visible) return;
         live[e.id] = true;
 
         /* 1. 包抄弧线：从当前位置弯到路线终点 */
@@ -1529,7 +1543,7 @@
       return Math.abs(unit.tx - unit.x) + Math.abs(unit.ty - unit.y) > 0.34;
     }
 
-    function syncPose(snap, ops) {
+    function syncPose(snap) {
       if (!poseLayer) return;
       var live = {};
 
@@ -1641,7 +1655,7 @@
 
         /* 3. 掩护符号：被 bound 事件点名、或按姿态推断成立的人，脚边画一个小盾。
            盾朝向他面向的方向——「掩护的是哪个方向」比「他在掩护」更有用。 */
-        var cov = (u.g.classList && u.g.classList.contains('covering')) || coverFor(o);
+        var cov = !movingNow && (u.g.classList.contains('covering') || coverFor(o));
         if (cov) {
           var f = u.facing || 0;
           var sxp = u.x + Math.cos(f) * 1.85, syp = u.y + Math.sin(f) * 1.85;
@@ -1725,10 +1739,7 @@
       v = !!v;
       if (intentFrozen === v) return;
       intentFrozen = v;
-      if (v) {
-        syncRenderPoses(true);
-        return;
-      }
+      if (v) return; // Freeze the last displayed pose without jumping a tick forward.
       Object.keys(units).forEach(function (k) {
         var u = units[k];
         if (!u.intentEl || u.intentEl._hold) return;
@@ -1800,10 +1811,12 @@
       pool.setAttribute('class', 'tac-pool');
       g.appendChild(pool);
 
-      var halo = document.createElementNS(NS, 'circle');
-      halo.setAttribute('r', coreR + 1.35);
-      halo.setAttribute('class', 'tac-halo');
-      g.appendChild(halo);
+      if (type !== 'op') {
+        var halo = document.createElementNS(NS, 'circle');
+        halo.setAttribute('r', coreR + 1.35);
+        halo.setAttribute('class', 'tac-halo');
+        g.appendChild(halo);
+      }
 
       var core;
       if (type === 'enemy') {
@@ -1946,7 +1959,7 @@
     }
 
     function trail(unit) {
-      if (!onViewFloor(unit) || !unit.visible || !fxRoom(1)) return;
+      if (unit.type === 'op' || !onViewFloor(unit) || !unit.visible || !fxRoom(1)) return;
       var c = document.createElementNS(NS, 'circle');
       c.setAttribute('cx', unit.x.toFixed(2));
       c.setAttribute('cy', unit.y.toFixed(2));
@@ -2577,15 +2590,8 @@
         return;
       }
 
-      if (e.kind === 'advance') {
-        /* 位置交给 move 事件，这里只给一个"压上去"的小提示 */
-        var u = units[e.opId];
-        if (u) pulse(e.opId, 'treated', 360);
-        return;
-      }
-
       if (e.kind === 'bound') {
-        /* 掩护组：虚线环常亮，和「正在移动的人」形成一静一动的对比 */
+        /* 掩护组用脚边的小盾提示。 */
         Object.keys(units).forEach(function (id) {
           if (units[id].type === 'op') units[id].g.classList.remove('covering');
         });

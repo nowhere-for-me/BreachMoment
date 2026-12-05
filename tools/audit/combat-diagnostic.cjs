@@ -25,7 +25,8 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step10 = engineSource !== undefined && digest === '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4';
   const step11 = digest === '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0';
   const sacrifice = digest === '7f7fca2cf9207d2794ba99a793ff1f0716300169312aba243486e012dc950159';
-  const autonomy = digest === '427aaa79aa8119d2b5ee2d7dcc3b40cd2dbe4b83336160f3adaa75fdd514fc36';
+  const contactRecovery = digest === '72c8dd5ccb05e0e75337c56b2029501c9db81352f5266413cb8265614b27e978';
+  const autonomy = contactRecovery || digest === '427aaa79aa8119d2b5ee2d7dcc3b40cd2dbe4b83336160f3adaa75fdd514fc36';
   const aiPlaytest = autonomy || digest === '7e640f9c17868ed7f5f79cf8d600bd2200040d699eb8d616c93b23b27a21329c';
   const teamAI = digest === '697d1cf78cd56e31f129382df521e783d46dcc1ee0878dfde6d50b65d3b09290' || aiPlaytest;
   if (current && !teamAI && !step6 && !step7 && !step8 && !step10 && !step11 && !sacrifice) throw Error('Engine changed: review diagnostic branch labels before rebasing.');
@@ -57,7 +58,7 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
     source = source.slice(0,start)+part+source.slice(end);
   }
   tagReturns('opMove',teamAI ? 'retreatGain' : 'routSpot', teamAI ? [
-    'contain_or_rescue_busy','reload_wait','emergency_route','dragging_route','route_in_progress','inactive_or_not_entered',
+    'contain_or_rescue_busy','reload_wait','emergency_route',...(contactRecovery ? ['contact_lane_recovery'] : []),'dragging_route','route_in_progress','inactive_or_not_entered',
     'emergency_cover','retreat_delegate','assigned_cover',...(autonomy ? ['doorway_recovery','objective_delegate'] : ['rescue_handled',...(aiPlaytest ? ['doorway_recovery'] : [])]),'stair_wait','stair_route','stair_no_path','stair_edge_wait',
     'no_local_goal','no_foe','rescue_handled','clear_lane_step',...(aiPlaytest ? ['hold_for_shot'] : []),'cautious_cover','covered_advance','safe_reposition','hold_in_contact','hunt_route',
     'cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path'

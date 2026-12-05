@@ -254,6 +254,18 @@ try {
   advanceGround(400);
   assert.notEqual(weapon.getAttribute('transform'), aimEast, 'weapon follows the operator’s aim');
 
+  const healthy = snap;
+  snap = { ...snap, operators: [{ ...snap.operators[0], hp: 40, status: 'downed' }, snap.operators[1]] };
+  view.syncState(snap);
+  assert(units.alpha.classList.contains('hp-empty'));
+  assert(!units.alpha.classList.contains('hp-mid'));
+  snap = { ...snap, operators: [{ ...snap.operators[0], status: 'ok' }, snap.operators[1]] };
+  view.syncState(snap);
+  assert(!units.alpha.classList.contains('hp-empty'));
+  assert(units.alpha.classList.contains('hp-mid'), 'recovery restores the cached HP class');
+  snap = healthy;
+  view.syncState(snap);
+
   const friendly = { kind: 'engage', opId: 'alpha', targetId: 'guard', shots: 1, targetHp: 75, targetHpMax: 100 };
   const wound = { kind: 'wound', opId: 'alpha', sourceId: 'guard', hp: 75, hpMax: 100 };
   const sniper = { kind: 'sniperShot', targetId: 'guard', result: 'armor', floor: 0 };

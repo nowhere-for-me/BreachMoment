@@ -79,7 +79,7 @@ if (rt.valid) {
 /* ---------- 2. 100 局快进（时长落位 + 零异常） ---------- */
 console.log('\n== 100 局快进 ==');
 const N = 100;
-let success = 0, errs = 0, times = [], kia = 0, downed = 0, shots = 0, enemiesTotal = 0;
+let success = 0, errs = 0, times = [], kia = 0, downed = 0, shots = 0, enemiesTotal = 0, rescued = 0, unresolved = 0;
 const t0 = Date.now();
 for (let i = 0; i < N; i++) {
   try {
@@ -89,7 +89,9 @@ for (let i = 0; i < N; i++) {
     if (r.stats.success) success++;
     times.push(r.stats.time);
     kia += r.stats.kia;
-    downed += r.stats.downed;
+    downed += r.events.filter(e => e.kind === 'downed').length;
+    rescued += r.events.filter(e => e.kind === 'revive' || e.kind === 'casualtyEvacuated').length;
+    unresolved += r.stats.downed;
     shots += r.stats.roundsFired;
     enemiesTotal += r.stats.enemiesTotal;
   } catch (e) {
@@ -117,7 +119,9 @@ if (process.argv.includes('--balance')) {
 } else if (success / N > 0.85) {
   console.log('  WARN 胜率超过 85% 平衡上限', success + '/' + N);
 }
-check('救援循环生效', downed / N > 0.3 && kia / N < 0.3, '倒 ' + (downed / N).toFixed(2) + ' 亡 ' + (kia / N).toFixed(2));
+check('救援循环生效', downed > 0 && rescued > 0 && unresolved === 0,
+  '倒地 ' + downed + ' 次，救回或撤出 ' + rescued + ' 次，结算仍倒地 ' + unresolved + ' 人');
+check('固定百局阵亡 < 0.3 人/局', kia / N < 0.3, (kia / N).toFixed(2));
 check('快进性能 < 200ms/局', elapsed / N < 200, '');
 
 /* ---------- 3. 双模式共存：回合制路径不受影响 ---------- */

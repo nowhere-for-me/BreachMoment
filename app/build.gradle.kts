@@ -18,8 +18,8 @@ android {
         applicationId = "com.breachmoment.game"
         minSdk = 24
         targetSdk = 35
-        versionCode = 55
-        versionName = "3.17.0"
+        versionCode = 56
+        versionName = "3.18.0"
         buildConfigField("String", "CONTENT_REPO", "\"$contentRepo\"")
         buildConfigField("String", "CONTENT_PUBLIC_KEY", "\"$contentPublicKey\"")
     }

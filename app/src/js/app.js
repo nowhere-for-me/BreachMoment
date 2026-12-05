@@ -1471,6 +1471,12 @@
     } else if (event.kind === 'revive') {
       text = (event.victimCallsign || '队员') + ' 已救起 · ' + event.hp + '/' + event.hpMax;
       tone = 'good';
+    } else if (event.kind === 'casualtyEvacuated') {
+      text = (event.callsign || '队员') + ' 已后送 · 重伤';
+      tone = 'good';
+    } else if (event.kind === 'cmd' && event.what === 'autoRetreat' && event.reason === 'casualty') {
+      text = '伤员后送窗口将关闭 · 小队撤离';
+      tone = 'alert';
     } else if (event.kind === 'medkit') {
       text = (event.callsign || '队员') + ' 治疗 +' + event.heal;
       tone = 'good';
@@ -1775,6 +1781,10 @@
     if (state.tac) {
       state.tacEvent = e;
       state.tac.handleEvent(e);
+    }
+    if (e.kind === 'cmd' && e.what === 'autoRetreat' && state.cmdUi) {
+      state.cmdUi.retreat = true;
+      renderCmdPanel();
     }
     updateTacBanner(e);
     updateHudFromEvent(e);
@@ -2183,6 +2193,10 @@
         if (vd) { vd.hp = 0; }
         renderSkillRail();
       }
+      if (e.kind === 'casualtyEvacuated') {
+        h.ops[e.opId] = 'wia';
+        renderSkillRail();
+      }
       if (e.kind === 'bleedout') {
         h.ops[e.opId] = 'kia';
         renderSkillRail();
@@ -2503,6 +2517,7 @@
         (stats.samples ? ' · 样本 ' + stats.samples : '')) +
       statCell('突入噪音', stats.noise === 0 ? '无声' : stats.noise);
     if (stats.downed) statsHtml += statCell('倒地', stats.downed + ' <small>人</small>');
+    if (stats.casualtyEvacuated) statsHtml += statCell('重伤撤出', stats.casualtyEvacuated + ' <small>人</small>');
     if (stats.kia) statsHtml += statCell('阵亡', stats.kia + ' <small>人</small>');
 
     if (stats.hostage) statsHtml += statCell('人质', stats.hostage === 'safe' ? '安全' : '死亡');
@@ -2527,11 +2542,12 @@
       var hasHp = typeof o.hp === 'number' && o.hpMax;
       var hpTxt = hasHp ? (o.hp + '/' + o.hpMax) : '—';
       var hpLow = hasHp && o.hp / o.hpMax <= 0.34;
+      var statusText = o.casualtyEvacuated ? '重伤撤出' : (ROLE_LABEL[o.status] || o.status);
       return '<tr>' +
         '<td class="name">' + esc(o.callsign) +
           (o.name ? '<span class="op-name">' + esc(o.name) + '</span>' : '') + '</td>' +
         '<td>' + esc(o.role) + '</td>' +
-        '<td class="' + cls + '">' + (ROLE_LABEL[o.status] || o.status) + '</td>' +
+        '<td class="' + cls + '">' + esc(statusText) + '</td>' +
         '<td class="hp-cell' + (hpLow ? ' low' : '') + '">' + hpTxt + '</td>' +
         '<td>' + o.shots + '</td>' +
         '<td>' + o.hits + '</td>' +

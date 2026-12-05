@@ -114,6 +114,7 @@ function setup(id = 'drydock') {
   Object.assign(foe, { x: 31, y: 20, status: 'active', hp: 60, hidden: false, stun: 0 });
   h.ops.slice(2).forEach(o => { o.entered = false; });
   Object.assign(cover, { x: 20, y: 16 });
+  mover.acc = -1; // Make this a positioning opportunity rather than a high-chance shot.
   sp.coverSpots = () => [{ x: 24, y: 23 }];
   sp.coverAt = (x, y) => x >= 24 && y >= 23 ? 0.55 : 0;
   h.commands.posture = 'balanced';

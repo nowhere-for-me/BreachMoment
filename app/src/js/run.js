@@ -2140,6 +2140,7 @@
      这里在移除前留一条记录，但只留姓名与死因——榜上记的是人，不是属性面板。 */
   function honorCauseText(o) {
     var by = o.downBy ? String(o.downBy).slice(0, 20) : '';
+    if (o.casualtyLost) return by ? '被 ' + by + ' 击倒，未能救回或撤出' : '倒地后未能救回或撤出';
     if (o.downCause === 'blast') {
       return by ? '被 ' + by + ' 的自爆冲击掀翻，失血过多' : '被自爆冲击掀翻，失血过多';
     }
@@ -2206,6 +2207,7 @@
     var retreat = false;
     return events.some(function (e) {
       if (e.kind === 'cmd' && e.what === 'retreat') retreat = e.value === true;
+      if (e.kind === 'cmd' && e.what === 'autoRetreat') retreat = true;
       return e.kind === 'retreatDone';
     }) || retreat;
   }
@@ -2348,11 +2350,10 @@
         notes.push(o.callsign + ' 确认阵亡（' + honorCauseText(o) + '），永久移出角色池' +
           (hadSpecial ? (recovered ? '；异常装备已回收至库存。' : '；异常装备遗失。') : '。'));
       } else {
-        /* 血量模式：旧伤按「本局结束时剩多少血」累积，不再有重伤分级。
-           倒地未被救起算重创，因为那是差一点就没回来。 */
+        /* 旧伤通常按剩余血量累积，拖出现场的伤员按重创结算。 */
         var hpRatio = o.hpMax ? (o.hp || 0) / o.hpMax : 1;
         var penalty = 0;
-        if (o.status === 'downed') penalty = 3;
+        if (o.casualtyEvacuated || o.status === 'downed') penalty = 3;
         else if (hpRatio < 0.35) penalty = 2;
         else if (hpRatio < 0.65) penalty = 1;
         if (penalty) {
@@ -2396,7 +2397,7 @@
       var deduction = entry.character
         ? DATA.operatorMaxHp(entry.character, 0) - DATA.operatorMaxHp(entry.character, injury)
         : null;
-      notes.push(o.callsign + ' 本局失血 ' + (o.hpLost || 0) + ' 点；结算后旧伤 ' + injury + '/6' +
+      notes.push(o.callsign + (o.casualtyEvacuated ? ' 重伤撤出，' : ' ') + '本局失血 ' + (o.hpLost || 0) + ' 点；结算后旧伤 ' + injury + '/6' +
         (deduction === null ? '' : '（下局上限扣减 ' + deduction + ' 点）') + '。');
     });
 

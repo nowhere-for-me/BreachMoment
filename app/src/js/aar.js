@@ -13,6 +13,8 @@
   var KIND = {
     engageDown: { lab: '击倒收容体', tone: 'hit', mark: '×' },
     downed:     { lab: '队员倒地',   tone: 'bad', mark: '!' },
+    casualtyEvacuated: { lab: '伤员重伤撤出', tone: 'good', mark: '→' },
+    casualtyLost: { lab: '伤员未能救回', tone: 'bad', mark: '!' },
     kia:        { lab: '队员阵亡',   tone: 'bad', mark: '!' },
     teamDown:   { lab: '小队失去行动能力', tone: 'bad', mark: '!' },
     sniper:     { lab: '狙击命中',   tone: 'hit', mark: '◎' },

@@ -25,7 +25,8 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   const step10 = engineSource !== undefined && digest === '3a3f182c9ccf577b6bd17f4a4963f98cf2a6a17e70912c5d6a3d4c013b717bf4';
   const step11 = digest === '68ea7d02ea0c909b88e321edcd9020a7c827ee5ff2d11afe803dda66c840cfc0';
   const sacrifice = digest === '7f7fca2cf9207d2794ba99a793ff1f0716300169312aba243486e012dc950159';
-  const teamAI = digest === '697d1cf78cd56e31f129382df521e783d46dcc1ee0878dfde6d50b65d3b09290';
+  const aiPlaytest = digest === '7e640f9c17868ed7f5f79cf8d600bd2200040d699eb8d616c93b23b27a21329c';
+  const teamAI = digest === '697d1cf78cd56e31f129382df521e783d46dcc1ee0878dfde6d50b65d3b09290' || aiPlaytest;
   if (current && !teamAI && !step6 && !step7 && !step8 && !step10 && !step11 && !sacrifice) throw Error('Engine changed: review diagnostic branch labels before rebasing.');
   let source = original;
   const records = []; let dropped = 0, seq = 0;
@@ -56,8 +57,8 @@ function load({ enabled = true, limit = 120000, rngOnly = false, engineSource } 
   }
   tagReturns('opMove',teamAI ? 'retreatGain' : 'routSpot', teamAI ? [
     'contain_or_rescue_busy','reload_wait','emergency_route','dragging_route','route_in_progress','inactive_or_not_entered',
-    'emergency_cover','retreat_delegate','assigned_cover','rescue_handled','stair_wait','stair_route','stair_no_path','stair_edge_wait',
-    'no_local_goal','no_foe','rescue_handled','clear_lane_step','cautious_cover','covered_advance','safe_reposition','hold_in_contact','hunt_route',
+    'emergency_cover','retreat_delegate','assigned_cover','rescue_handled',...(aiPlaytest ? ['doorway_recovery'] : []),'stair_wait','stair_route','stair_no_path','stair_edge_wait',
+    'no_local_goal','no_foe','rescue_handled','clear_lane_step',...(aiPlaytest ? ['hold_for_shot'] : []),'cautious_cover','covered_advance','safe_reposition','hold_in_contact','hunt_route',
     'cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path'
   ] : [historical ? 'contain_busy' : 'contain_or_rescue_busy','reload_wait','dragging_route','route_in_progress','inactive_or_not_entered','retreat_delegate',...(historical ? [] : ['rescue_handled']),'stair_wait','stair_route','stair_no_path','stair_edge_wait','no_local_goal','no_foe','rescue_handled','hunt_route','cautious_los','cover_hold','bounding_cover','los_route','no_spot','near_spot_with_los','near_spot_without_los','no_path']);
   function tagShoot() { tagReturns('opShoot','noteOpCross', ['inactive','retreat','busy_rescue_or_contain','not_entered','reload_wait','tactical_reload','no_targetable','contain_target_excluded','other_floor_excluded',...(legacy ? ['out_of_range_excluded'] : []),'no_visible_pool',...(teamAI ? ['no_clear_lane'] : []),'no_zone_targets',...(teamAI ? ['no_eligible_shot'] : []),'empty_reload','dry','jam','armor_absorbed','shot_resolved']); }

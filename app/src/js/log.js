@@ -355,6 +355,8 @@
               kind: 'prose', t: t, important: true, event: e,
               text: dWho + ' 抓住' + dVictim + ' 的背带，卡着腋下把人拖进掩体后。'
             });
+          } else if (e.phase === 'evacuate') {
+            prose(lines, t, dWho + ' 拖着 ' + dVictim + ' 向撤离点移动。', true);
           } else {
             push(lines, {
               kind: 'prose', t: t, event: e,
@@ -479,6 +481,14 @@
         case 'bleedout':
           radio(lines, t, e.callsign, '……没有脉搏。', true);
           prose(lines, t, e.callsign + ' 的血流干了。确认阵亡。', true);
+          break;
+
+        case 'casualtyEvacuated':
+          radio(lines, t, e.carrierCallsign, e.callsign + ' 已撤出，重伤生还。', true);
+          break;
+
+        case 'casualtyLost':
+          prose(lines, t, e.callsign + ' 未能救回或撤出，确认阵亡。', true);
           break;
 
         case 'revive': {

@@ -33,7 +33,7 @@ function loadout(flash) {
 
 /* E1 贴在第一组队员的起点旁（13,39 一带），E2 远在角落保证战斗不会立刻结束 */
 function buildMission(seed, hp) {
-  const run = RUN.createRun(RUN.defaultMeta(), seed, roster);
+  const run = RUN.createRun(RUN.defaultMeta(), 'det:' + seed, roster);
   let node = null;
   run.layers.forEach(layer => layer.forEach(n => { if (!node) node = n; }));
   const m = RUN.missionForNode(run, node);
@@ -102,7 +102,7 @@ console.log('\n== 2. 闪光眩晕后可收容 ==');
 console.log('\n== 3. 归档匣把样本翻倍 ==');
 {
   const evts = [];
-  const run = RUN.createRun(RUN.defaultMeta(), 'contain-box', roster);
+  const run = RUN.createRun(RUN.defaultMeta(), 'det:contain-box', roster);
   run.squad.A1.special = 'archiveBox';
   const fx = RUN.effectsFor(run, roster);
   check('归档匣进入 effects', !!fx.sampleBox);

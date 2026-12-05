@@ -197,6 +197,31 @@ try {
           console.log(JSON.stringify({ cwd, round, rate, phase, ...stats }));
         }
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        if (process.env.BENCH_STALL && cwd === resolve(directories.at(-1))) {
+          const stall = await page.evaluate(() => new Promise(resolve => {
+            const { session } = window.CQB_RT;
+            requestAnimationFrame(() => {
+              const before = session.elapsed();
+              const until = performance.now() + 170;
+              while (performance.now() < until) { /* simulate a blocked main thread */ }
+              requestAnimationFrame(() => {
+                const elapsed = +(session.elapsed() - before).toFixed(3);
+                const map = document.querySelector('#tac-view');
+                const operators = [...map.querySelectorAll('.tac-unit.op')];
+                const cones = [...map.querySelectorAll('.tac-vision-cone')];
+                const aligned = cones.length > 0 && cones.every(cone => {
+                  const operator = operators.find(op => op.dataset.id === cone.dataset.id);
+                  const [x, y] = cone.getAttribute('points').split(' ')[0].split(',');
+                  return operator?.style.transform === `translate(${x}px, ${y}px)`;
+                });
+                resolve({ elapsed, aligned });
+              });
+            });
+          }));
+          assert(stall.elapsed > 0 && stall.elapsed <= 0.06, `Bounded physics catch-up: ${JSON.stringify(stall)}`);
+          assert(stall.aligned, 'Units and cones stay aligned after the long frame');
+          console.log(JSON.stringify({ cwd, stalledForMs: 170, ...stall }));
+        }
         if (process.env.BENCH_VERIFY_RENDER && cwd === resolve(directories.at(-1))) {
           const render = await page.evaluate(() => {
             const map = document.querySelector('#tac-view');

@@ -197,6 +197,12 @@ try {
           assert(!stats.done && stats.gameSeconds >= duration / 1000 - 0.25, 'Battle must advance throughout the sample');
           if (phase === 'entry') assert(stats.movingFrames > 0, 'Entry sample must show movement');
           else assert(stats.fireEvents > 0, 'Engagement sample must include active combat');
+          if (process.env.BENCH_VERIFY_RENDER && cwd === resolve(directories.at(-1))) {
+            assert(stats.matchedCones > 100, 'Sample must include visible operator poses');
+            assert.equal(stats.mismatchedCones, 0, 'Cone origin follows operator position');
+            assert.equal(stats.mismatchedMasks, 0, 'Fog cutout shares the cone geometry');
+            assert(stats.maxConeAngle <= 2, 'Cone center follows the displayed weapon heading');
+          }
           console.log(JSON.stringify({ cwd, round, rate, phase, ...stats }));
         }
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

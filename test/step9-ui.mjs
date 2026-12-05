@@ -32,6 +32,9 @@ try {
   await click('.tb-skip');
   await click('#btn-start-action');
   for (let i = 0; i < 4; i++) {
+    assert.equal(await page.$$eval('.candidate-card', cards => cards.length), 0);
+    await click('[data-reveal-batch]');
+    assert.equal(await page.$$eval('.candidate-card', cards => cards.length), 3);
     await click('[data-recruit-candidate]');
     await click('[data-recruit-confirm]');
   }

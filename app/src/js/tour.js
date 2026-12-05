@@ -203,6 +203,11 @@
     b.setAttribute('data-side', side);
     b.style.visibility = 'visible';
     b.classList.add('in');
+    if (s.reserveTop) {
+      document.documentElement.style.setProperty('--tour-top-clearance', (top + bh + 8) + 'px');
+    } else {
+      document.documentElement.style.removeProperty('--tour-top-clearance');
+    }
   }
 
   function paint(s) {
@@ -213,6 +218,7 @@
     ui.prev.disabled = idx <= 0;
     ui.prev.style.visibility = idx <= 0 ? 'hidden' : 'visible';
     ui.next.textContent = s.nextLabel || (idx === plan.length - 1 ? '完成' : '下一步');
+    ui.next.hidden = !!s.requireReady;
     ui.root.classList.toggle('pass', !!s.pass);
     ui.bubble.classList.toggle('wide', !!s.wide);
     ui.bubble.classList.remove('in');
@@ -263,6 +269,7 @@
   function stepForward() {
     if (!running) return;
     var s = plan[idx];
+    if (s && s.requireReady && !s.waitFor()) return;
     if (s && s.nextDo) {
       try { s.nextDo(); } catch (e) { /* 动作失败也要能继续往前 */ }
     }
@@ -282,6 +289,7 @@
     if (!running) return;
     running = false;
     clearWait();
+    document.documentElement.style.removeProperty('--tour-top-clearance');
     if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
     if (ui && ui.root && ui.root.parentNode) ui.root.parentNode.removeChild(ui.root);
     ui = null;

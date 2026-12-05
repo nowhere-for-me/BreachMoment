@@ -16,7 +16,9 @@ const random = Math.random;
 Math.random = () => 0;
 const batch = CHARS.makeBatch(meta, 'scout', 'normal');
 Math.random = random;
-meta.recruitOffers = [batch];
+meta.intel = 1;
+const sniperBatch = CHARS.makeSniperBatch(meta, 'normal');
+meta.recruitOffers = [batch, sniperBatch];
 const id = batch.candidates[0].id;
 (async () => {
   const preview = spawn(process.execPath, ['test/step7-ui-serve.mjs', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -72,26 +74,74 @@ const id = batch.candidates[0].id;
     await page.reload({ waitUntil: 'load' });
     await click('#btn-roster');
     await click('[data-open-recruit]');
+    const eliteBatch = '.recruit-batch.elite';
+    const sniper = '.recruit-batch.sniper';
     const candidate = '.candidate-card.elite';
+    const loadSave = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), RUN.META_KEY);
+    const assertSealed = async section => {
+      assert.equal(await page.$$eval(`${section} .recruit-card-back`, cards => cards.length), 3);
+      assert.equal(await page.$(`${section} .candidate-card`), null);
+    };
+    await assertSealed(eliteBatch);
+    assert.match(await text('.elite-note'), /10%/);
+    assert.equal(await page.$(`${eliteBatch} [data-reroll-batch]`), null);
+    const oldSave = await loadSave();
+    await click(`${eliteBatch} [data-reveal-batch]`);
     assert.match(await text(candidate), /白骑士White Knight破门手 · Lv\.1 · 生命 200/);
     assert.match(await text(candidate + ' .char-skill'), /舍己.*被动 · 无需充能/);
     await page.waitForFunction(() => document.querySelector('.candidate-card.elite img')?.naturalWidth === 512);
-    assert.match(await text('.elite-note'), /10%/);
-    assert.equal(await page.$eval('.candidate-card.elite img', img => getComputedStyle(img).animationName), 'none');
+    assert.equal(await page.$eval(candidate, card => getComputedStyle(card).animationName), 'none');
+    assert.equal(await page.$eval(`${eliteBatch} [data-recruit-revealing]`, el => el.hidden), true);
+    assert.deepEqual(await loadSave(), oldSave);
+
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-    assert.equal(await page.$eval('.candidate-card.elite img', img => getComputedStyle(img).animationName), 'recruit-elite-in');
-    assert.equal(await page.$eval('.candidate-card:not(.elite) img', img => getComputedStyle(img).animationName), 'recruit-portrait-in');
     await page.setViewport({ width: 568, height: 320 });
-    await click('[data-skip-batch]');
+    await click('[data-close-recruit]');
+    await click('[data-open-recruit]');
+    await assertSealed(eliteBatch);
+    // Pause CSS animations in the click event to inspect the active stagger without timing races.
+    const revealStyle = await page.$eval(`${eliteBatch} [data-reveal-batch]`, button => {
+      const section = button.closest('.recruit-batch');
+      button.click();
+      return [...section.querySelectorAll('.candidate-card')].map(card => {
+        card.style.animationPlayState = 'paused';
+        const css = getComputedStyle(card);
+        return [css.animationName, css.animationDelay, card.querySelector('button').disabled];
+      });
+    });
+    assert.deepEqual(revealStyle, [
+      ['recruit-elite-in', '0s', true], ['recruit-card-in', '0.065s', true], ['recruit-card-in', '0.13s', true]
+    ]);
+    await click(`${eliteBatch} [data-skip-reveal]`);
+    assert.equal(await page.$eval(candidate, card => getComputedStyle(card).animationName), 'none');
+    assert.equal(await page.$eval(`${candidate} [data-recruit-candidate]`, el => el.disabled), false);
+    assert.deepEqual(await loadSave(), oldSave);
+    await click(`${eliteBatch} [data-skip-batch]`);
     assert.match(await text('[data-skip-review]'), /放弃当前精英/);
     await click('[data-skip-cancel]');
     await click(`[data-recruit-candidate="${id}"]`);
     assert.equal(await page.$eval(`[data-recruit-candidate="${id}"]`, el => el.getAttribute('aria-pressed')), 'true');
-    const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), RUN.META_KEY);
-    assert.equal(before.recruitOffers.length, 1);
+    const before = await loadSave();
+    assert.equal(before.recruitOffers.length, 2);
     assert.equal(before.characters.some(c => c.id === id), false);
-    await click('[data-recruit-confirm]');
+    await click(`${eliteBatch} [data-recruit-confirm]`);
     await page.waitForFunction((key, id) => JSON.parse(localStorage.getItem(key)).characters.some(c => c.id === id), {}, RUN.META_KEY, id);
+
+    await assertSealed(sniper);
+    await click(`${sniper} [data-reveal-batch]`);
+    await page.waitForSelector(`${sniper} [data-recruit-candidate]:not(:disabled)`, { visible: true });
+    assert.equal(await page.$$eval(`${sniper} .candidate-card.sniper`, cards => cards.length), 3);
+    assert.match(await text(`${sniper} .sniper-note`), /独立支援槽 · 不占出击位/);
+    await click(`${sniper} [data-reroll-batch]`);
+    await assertSealed(sniper);
+    const refreshed = await loadSave();
+    assert.equal(refreshed.intel, 0);
+    assert.equal(refreshed.recruitOffers[0].id, sniperBatch.id);
+    assert.equal(refreshed.recruitOffers[0].sniper, true);
+    assert.notDeepEqual(refreshed.recruitOffers[0].candidates.map(c => c.id), sniperBatch.candidates.map(c => c.id));
+    await click(`${sniper} [data-skip-batch]`);
+    await click(`${sniper} [data-skip-confirm]`);
+    assert.equal((await loadSave()).recruitOffers.length, 0);
     await page.reload({ waitUntil: 'load' });
     const card = `[data-char-detail="${id}"]`;
     await click('#btn-roster');

@@ -3500,7 +3500,7 @@
     return c.cls === 'sniper';
   }
 
-  function batchHTML(batch, index) {
+  function batchHTML(batch, index, revealed) {
     var isSniper = !!batch.sniper || batch.cls === 'sniper';
     var tag = batch.elite ? '精英招募'
       : isSniper ? '狙击支援'
@@ -3518,13 +3518,21 @@
     var reroll = (batch.tag === 'initial' || batch.elite)
       ? ''
       : '<button class="btn ghost small" data-reroll-batch="' + esc(batch.id) + '">刷新 · 1 情报点</button>';
-    return '<div class="recruit-batch ' + esc(batch.tag) + (batch.elite ? ' elite' : '') + (isSniper ? ' sniper' : '') + '">' +
+    var sealed = revealed ? '' : '<div data-recruit-sealed>' +
+      '<button type="button" class="btn primary small" data-reveal-batch>揭晓候选</button>' +
+      '<div class="recruit-grid" aria-hidden="true">' + batch.candidates.map(function () {
+        return '<div class="recruit-card-back"><i></i></div>';
+      }).join('') + '</div></div>';
+    return '<section class="recruit-batch ' + esc(batch.tag) + (batch.elite ? ' elite' : '') + (isSniper ? ' sniper' : '') + '">' +
       '<div class="rb-head"><span class="rb-title">批次 ' + (index + 1) + ' · ' + esc(isSniper ? '狙击支援' : cls.role) + '</span>' +
-      '<span class="rb-tag">' + tag + '</span>' + reroll + skip + '</div>' + skipReview +
-      '<div class="recruit-grid">' + batch.candidates.map(function (c) { return candidateCardHTML(c); }).join('') + '</div>' +
-      '<div class="recruit-confirm"><span data-recruit-selection aria-live="polite">选择候选人</span>' +
+      '<span class="rb-tag">' + tag + '</span>' + reroll + skip + '</div>' + skipReview + sealed +
+      '<div class="recruit-reveal-controls" data-recruit-revealing hidden><span role="status">候选揭晓中</span>' +
+      '<button type="button" class="btn ghost small" data-skip-reveal>跳过动画</button></div>' +
+      '<div class="recruit-grid" data-recruit-grid' + (revealed ? '' : ' hidden') + '>' +
+        (revealed ? batch.candidates.map(candidateCardHTML).join('') : '') + '</div>' +
+      '<div class="recruit-confirm"' + (revealed ? '' : ' hidden') + '><span data-recruit-selection aria-live="polite">选择候选人</span>' +
       '<button type="button" class="btn primary small" data-recruit-confirm disabled>确认招募</button></div>' +
-    '</div>';
+    '</section>';
   }
 
   function openInitialRecruit(onDone) {
@@ -3540,7 +3548,7 @@
     openRecruit({ initial: true, onDone: onDone });
   }
 
-  function openRecruit(opts) {
+  function openRecruit(opts, focusBatchId) {
     opts = opts || {};
     var meta = state.meta;
     if (!meta) return;
@@ -3556,6 +3564,8 @@
       if (state.run) renderHome();
       return;
     }
+    // The batch object is replaced on refresh, even though its saved ID stays the same.
+    var revealed = opts.revealed || (opts.revealed = new WeakSet());
     var pendingInitial = RUN.initialRecruitPending(meta);
     var title = opts.initial
       ? '初始招募 · 第 ' + (5 - pendingInitial) + ' / 4 批'
@@ -3568,8 +3578,8 @@
       }).join('') + '</div>';
     }
     var intro = opts.initial
-      ? '<p>每批三名同职业候选，选一名入队。四批分别覆盖尖兵、破门手、突击手、机枪手。比较候选后选中一人，再确认招募。特质在入队时揭示。</p>'
-      : '<p>每次战斗结束获得 2 批招募机会，可累积、可跳过。每批最多招募 1 人；入队时揭示 2 条特质。先选人，再确认招募。有概率出现<b>狙击支援批</b>——三选一狙击手，独立支援槽，不占出击位。</p>';
+      ? '<p>揭晓候选后，每批选一名干员并确认。四批分别覆盖尖兵、破门手、突击手、机枪手。特质在入队时揭示。</p>'
+      : '<p>战后获得 2 批招募机会，可累积、可跳过。每批揭晓后最多选 1 人并确认，入队时揭示 2 条特质。<b>狙击支援批</b>三选一，独立支援槽，不占出击位。</p>';
     intro += elitePoolEnabled()
       ? '<p class="elite-note">有可招募精英时，常规候选每批有 ' + eliteRateText() + ' 概率出现精英。狙击支援批独立抽取。</p>'
       : '';
@@ -3577,25 +3587,72 @@
     openModal(
       '<div class="modal-kicker">RECRUIT / 角色招募</div>' +
       '<h3>' + esc(title) + '</h3>' + progress + intro +
-      '<div class="recruit-list">' + offers.map(function (b, i) { return batchHTML(b, i); }).join('') + '</div>' +
+      '<div class="recruit-list">' + offers.map(function (b, i) { return batchHTML(b, i, revealed.has(b)); }).join('') + '</div>' +
       '<div class="modal-actions">' +
         '<button class="btn ghost" data-close-recruit>' + (opts.initial ? '稍后继续' : '关闭') + '</button>' +
       '</div>',
       function (modal) {
-        var revealed = opts.revealed || (opts.revealed = {});
+        modal.classList.add('recruit-modal');
         modal.querySelectorAll('.recruit-batch').forEach(function (section, i) {
           var batch = offers[i];
-          var key = batch.id + ':' + batch.candidates.map(function (c) { return c.id; }).join(',');
-          if (!revealed[key]) {
-            section.classList.add('recruit-reveal');
-            revealed[key] = true;
-          }
-          var choices = section.querySelectorAll('[data-recruit-candidate]');
+          var sealed = section.querySelector('[data-recruit-sealed]');
+          var grid = section.querySelector('[data-recruit-grid]');
+          var revealControls = section.querySelector('[data-recruit-revealing]');
+          var skipReveal = section.querySelector('[data-skip-reveal]');
           var summary = section.querySelector('[data-recruit-selection]');
           var confirm = section.querySelector('[data-recruit-confirm]');
           var skip = section.querySelector('[data-skip-batch]');
           var skipReview = section.querySelector('[data-skip-review]');
           var selected = null;
+          var choices = [];
+          var revealTimer;
+
+          function finishReveal(moveFocus) {
+            clearTimeout(revealTimer);
+            moveFocus = moveFocus || document.activeElement === skipReveal;
+            section.classList.remove('recruit-reveal');
+            grid.onanimationend = null;
+            revealControls.hidden = true;
+            confirm.parentElement.hidden = false;
+            choices.forEach(function (btn) { btn.disabled = false; });
+            if (moveFocus && choices.length && modal.isConnected && modal.parentElement.classList.contains('open')) {
+              choices[0].focus({ preventScroll: true });
+            }
+          }
+
+          function revealBatch() {
+            if (!sealed) return;
+            var moveFocus = sealed.contains(document.activeElement);
+            sealed.remove();
+            sealed = null;
+            grid.innerHTML = batch.candidates.map(candidateCardHTML).join('');
+            revealed.add(batch);
+            bindChoices();
+            grid.hidden = false;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              finishReveal(moveFocus);
+              grid.scrollIntoView({ block: 'start' });
+              return;
+            }
+            choices.forEach(function (btn) { btn.disabled = true; });
+            revealControls.hidden = false;
+            section.classList.add('recruit-reveal');
+            revealControls.scrollIntoView({ block: 'start' });
+            var remaining = choices.length;
+            grid.onanimationend = function (event) {
+              if (event.target.parentElement === grid && --remaining === 0) finishReveal();
+            };
+            // A removed modal or a changed motion preference may cancel CSS animation events.
+            revealTimer = setTimeout(finishReveal, 650);
+            if (moveFocus) skipReveal.focus({ preventScroll: true });
+          }
+
+          if (sealed) {
+            var revealButton = sealed.querySelector('[data-reveal-batch]');
+            revealButton.onclick = revealBatch;
+            if (focusBatchId === true || batch.id === focusBatchId) revealButton.focus();
+          } else bindChoices();
+          skipReveal.onclick = function () { finishReveal(true); };
 
           function selectCandidate(candidate) {
             selected = candidate;
@@ -3608,16 +3665,19 @@
             confirm.disabled = !candidate;
           }
 
-          choices.forEach(function (btn, index) {
-            btn.onclick = function () {
-              if (skip) {
-                skipReview.hidden = true;
-                skip.setAttribute('aria-expanded', 'false');
-              }
-              var candidate = batch.candidates[index];
-              selectCandidate(selected === candidate ? null : candidate);
-            };
-          });
+          function bindChoices() {
+            choices = grid.querySelectorAll('[data-recruit-candidate]');
+            choices.forEach(function (btn, index) {
+              btn.onclick = function () {
+                if (skip) {
+                  skipReview.hidden = true;
+                  skip.setAttribute('aria-expanded', 'false');
+                }
+                var candidate = batch.candidates[index];
+                selectCandidate(selected === candidate ? null : candidate);
+              };
+            });
+          }
           confirm.onclick = function () {
             if (!selected) return;
             var c = RUN.claimRecruit(meta, batch.id, selected.id);
@@ -3628,7 +3688,7 @@
             var traits = (c.traits || []).map(function (t) { return t.name; }).join(' / ') || '无';
             toast((c.elite ? '精英 ' : '') + c.codename + ' 入队 · 特质：' + traits);
             if (!opts.initial || RUN.initialRecruitPending(meta)) {
-              openRecruit(opts);
+              openRecruit(opts, opts.initial);
             } else {
               closeModal();
               if (opts.onDone) opts.onDone();
@@ -3657,14 +3717,15 @@
         });
         modal.querySelectorAll('[data-reroll-batch]').forEach(function (btn) {
           btn.onclick = function () {
-            var r = RUN.rerollRecruitBatch(meta, btn.getAttribute('data-reroll-batch'));
+            var batchId = btn.getAttribute('data-reroll-batch');
+            var r = RUN.rerollRecruitBatch(meta, batchId);
             if (!r) { toast('刷新失败'); return; }
             if (r.error === 'intel') { toast('情报点不足（需要 1 点）'); return; }
             if (r.error) { toast('该批次不可刷新'); return; }
             RUN.saveMeta(meta);
             AUDIO.click();
             toast('候选已刷新 · 情报点 -' + r.cost);
-            openRecruit(opts);
+            openRecruit(opts, batchId);
           };
         });
         var closeBtn = modal.querySelector('[data-close-recruit]');
@@ -4155,11 +4216,12 @@
         dock: 'top',
         wide: true,
         pass: true,
+        reserveTop: true,
+        requireReady: true,
         title: '先挑 4 名干员',
-        body: '四批候选、每批三人同职业，<b>各选一名</b>：尖兵开路、破门手管门与投掷、' +
-              '突击手打正面、机枪手压火力。直接点下面的候选卡，选完自动继续。',
+        body: '每批点<b>揭晓候选</b>，选一名干员并确认。四批选完后自动继续。',
         enter: function (done) {
-          if (!document.querySelector('.recruit-list')) openInitialRecruit();
+          if (!document.querySelector('#modal-root.open .recruit-list')) openInitialRecruit();
           done();
         },
         waitFor: recruitDone

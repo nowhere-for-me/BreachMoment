@@ -96,17 +96,22 @@ for (const vp of [{ tag: 'land', w: 915, h: 412 }, { tag: 'small-land', w: 568, 
   st = await tourState(page);
   ok(/先挑 4 名干员/.test(st.title), '第 2 步是初始招募', st.title);
   ok(st.pass === true, '招募步开启穿透（可点候选卡）');
-  const candCount = await page.evaluate(() => document.querySelectorAll('[data-recruit-candidate]').length);
-  ok(candCount === 3, '招募面板有 3 名候选', String(candCount));
-  if (SHOTS) await page.screenshot({ path: OUT + '/tour-2-recruit-' + vp.tag + '.png' });
+  const recruit = '#modal-root.open .recruit-list';
+  const initialCount = await page.$$eval(`${recruit} [data-recruit-candidate]`, buttons => buttons.length);
+  ok(initialCount === 0, '首次招募等待玩家揭晓');
 
-  /* 3. 连点 4 批候选，每批选第一个 */
+  /* 3. 用真实点击检验提示条没有挡住窄横屏操作。 */
   for (let i = 0; i < 4; i++) {
-    await page.evaluate(() => {
-      const b = document.querySelector('[data-recruit-candidate]');
-      if (b) b.click();
-    });
-    await sleep(420);
+    await page.locator(`${recruit} [data-reveal-batch]`).setTimeout(3000).click();
+    const candidate = `${recruit} [data-recruit-candidate]:not(:disabled)`;
+    await page.waitForSelector(candidate, { visible: true, timeout: 3000 });
+    const count = await page.$$eval(candidate, buttons => buttons.length);
+    ok(count === 3, `第 ${i + 1} 批揭晓 3 名候选`, String(count));
+    if (SHOTS && i === 0) await page.screenshot({ path: OUT + '/tour-2-recruit-' + vp.tag + '.png' });
+    const [first] = await page.$$(candidate);
+    await first.click();
+    const confirm = `${recruit} [data-recruit-confirm]:not(:disabled)`;
+    await page.locator(confirm).setTimeout(3000).click();
   }
   await sleep(900);
   st = await tourState(page);

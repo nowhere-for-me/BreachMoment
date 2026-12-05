@@ -5444,22 +5444,67 @@ html[data-theme="light"] .prep-slot { color: var(--panel); background: var(--amb
 .rb-head { flex-wrap: wrap; }
 .recruit-confirm { margin-top: 8px; }
 .candidate-card.selected { outline: 2px solid var(--amber); outline-offset: -2px; }
-.recruit-reveal .cc-head img { animation: recruit-portrait-in 230ms ease-out both; }
-.recruit-reveal .candidate-card:nth-child(2) .cc-head img { animation-delay: 55ms; }
-.recruit-reveal .candidate-card:nth-child(3) .cc-head img { animation-delay: 110ms; }
-.recruit-reveal .candidate-card.elite .cc-head img {
-  animation: recruit-elite-in 560ms ease-out both;
+.recruit-modal {
+  width: min(100%, 700px);
+  max-width: none;
+  max-height: min(86vh, calc(100vh - var(--tour-top-clearance, 0px) - 8px));
+  margin-top: var(--tour-top-clearance, 0px);
+  overscroll-behavior: contain;
 }
-@keyframes recruit-portrait-in {
-  from { opacity: .45; clip-path: inset(0 0 65% 0); }
-  to { opacity: 1; clip-path: inset(0); }
+.recruit-modal [hidden] { display: none; }
+.recruit-modal .rb-head .btn { margin-left: 0; }
+.recruit-modal .rb-head .rb-tag { margin-right: auto; }
+.recruit-modal .cc-id { overflow-wrap: anywhere; }
+.recruit-modal .cc-recruit, .recruit-modal [data-reveal-batch],
+.recruit-modal [data-skip-reveal] { min-height: 44px; }
+[data-recruit-sealed] { display: grid; gap: 6px; }
+[data-recruit-sealed] .btn { justify-self: center; }
+.recruit-card-back {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border: 1px dashed var(--line);
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--line-soft) 8px 9px);
+}
+.recruit-card-back i {
+  width: 16px;
+  height: 20px;
+  border: 1px solid var(--amber);
+  background: var(--panel);
+  transform: rotate(12deg);
+}
+.recruit-reveal-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ink-dim);
+}
+.recruit-reveal .candidate-card { animation: recruit-card-in 220ms ease-out both; }
+.recruit-reveal .candidate-card.elite {
+  animation-name: recruit-elite-in;
+  animation-duration: 470ms;
+}
+.recruit-reveal .candidate-card:nth-child(2) { animation-delay: 65ms; }
+.recruit-reveal .candidate-card:nth-child(3) { animation-delay: 130ms; }
+@keyframes recruit-card-in {
+  from { opacity: 0; transform: translateY(6px); clip-path: inset(0 0 85% 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
 }
 @keyframes recruit-elite-in {
-  0% { opacity: .65; clip-path: inset(0 0 75% 0); box-shadow: 0 0 12px var(--amber); }
-  52% { opacity: 1; clip-path: inset(0); box-shadow: 0 0 12px var(--amber); }
-  100% { box-shadow: none; }
+  0% { opacity: 0; transform: translateY(6px); clip-path: inset(0 0 85% 0); }
+  55% { opacity: 1; transform: none; clip-path: inset(0); box-shadow: inset 0 0 24px var(--amber); }
+  100% { clip-path: inset(0); }
+}
+@media (max-height: 360px) {
+  .recruit-modal { padding: 8px 10px calc(8px + var(--safe-b)); }
+  .recruit-modal .modal-kicker { margin-bottom: 4px; }
+  .recruit-modal h3 { font-size: 17px; }
+  .recruit-modal > p { margin: 4px 0; line-height: 1.45; }
+  .recruit-list { gap: 8px; margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .recruit-reveal .cc-head img,
-  .recruit-reveal .candidate-card.elite .cc-head img { animation: none; }
+  .recruit-reveal .candidate-card,
+  .recruit-reveal .candidate-card.elite { animation: none; }
 }
